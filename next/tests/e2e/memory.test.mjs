@@ -74,8 +74,8 @@ test("the horse's own day: a paper crown and a balloon when your first film here
   const page = await openPage(context, "/");
   const horse = () =>
     page.evaluate(() => ({
-      wear: [...new Set([...document.querySelectorAll("svg.dala")].map((svg) => svg.dataset.wear || "nothing"))].join(),
-      worn: [...new Set([...document.querySelectorAll("svg.dala")].map((svg) => [...svg.querySelectorAll(".h-wear")].map((g) => g.classList[1]).join()))].join("|"),
+      wear: [...new Set([...document.querySelectorAll("svg.dala:not([data-fixed])")].map((svg) => svg.dataset.wear || "nothing"))].join(),
+      worn: [...new Set([...document.querySelectorAll("svg.dala:not([data-fixed])")].map((svg) => [...svg.querySelectorAll(".h-wear")].map((g) => g.classList[1]).join()))].join("|"),
       says: document.getElementById("hast").title.replace(/^.*?(Next: [^.]*\.|Fully painted\.)\s*/, ""),
     }));
   const pat = async () => {

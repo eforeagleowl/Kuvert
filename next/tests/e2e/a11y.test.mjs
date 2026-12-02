@@ -78,7 +78,7 @@ for (const [lang, mode, width] of [
     await page.waitForSelector("#watchedPanel:not([hidden])");
     await page.click("#wpMore");
     await check("the stub");
-    for (const name of mode === "seagal" ? ["station", "library", "stats", "settings"] : ["station", "journeys", "library", "stats", "settings"]) {
+    for (const name of mode === "seagal" ? ["station", "library", "stats", "diary", "settings"] : ["station", "journeys", "library", "stats", "diary", "settings"]) {
       await page.evaluate((n) => window.kuvert.app.router.show(n), name);
       if (name === "library") await page.evaluate(() => (document.getElementById("watchedArchive").open = true));
       // Ticking off films seen before Kuvert: the bar that says so.

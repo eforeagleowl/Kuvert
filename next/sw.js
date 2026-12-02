@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "b15cc49f954b";
+const VERSION = "e91be8ba0b77";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -16,6 +16,7 @@ const FILES = [
   "./css/after.css",
   "./css/base.css",
   "./css/components.css",
+  "./css/diary.css",
   "./css/fonts.css",
   "./css/journeys.css",
   "./css/library.css",
@@ -69,6 +70,8 @@ const FILES = [
   "./js/state/calendar.js",
   "./js/state/catalog.js",
   "./js/state/dates.js",
+  "./js/state/diary-words.js",
+  "./js/state/diary.js",
   "./js/state/draw.js",
   "./js/state/facts.js",
   "./js/state/group.js",
@@ -103,6 +106,7 @@ const FILES = [
   "./js/vendor/qrcode.js",
   "./js/views/club.js",
   "./js/views/context.js",
+  "./js/views/diary.js",
   "./js/views/evening.js",
   "./js/views/group.js",
   "./js/views/journeys.js",

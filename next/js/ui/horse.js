@@ -103,7 +103,8 @@ export class Horse {
       total = this.store.catalog.films.length,
       stage = paintStage(n, total),
       next = nextPaint(n, total);
-    for (const svg of document.querySelectorAll("svg.dala")) for (let k = 1; k <= 5; k++) svg.classList.toggle("p" + k, stage >= k);
+    // Every horse but those painted as of another day or for another list (data-fixed: the diary's look back).
+    for (const svg of document.querySelectorAll("svg.dala:not([data-fixed])")) for (let k = 1; k <= 5; k++) svg.classList.toggle("p" + k, stage >= k);
     this.dress();
     this.el.title =
       "Dalahäst · " +
@@ -132,7 +133,7 @@ export class Horse {
     this.own = this.seagal ? null : ownDay(this.store.p, this.store.catalog);
     const id = this.today?.id || (this.own ? "kalas" : "");
     for (const svg of svgs) {
-      if ((svg.dataset.wear || "") === id || svg.closest(".passport")) continue;
+      if ((svg.dataset.wear || "") === id || svg.closest(".passport") || "fixed" in svg.dataset) continue;
       svg.querySelector(".h-wear")?.remove();
       if (id) svg.append(s("g", { class: "h-wear w-" + id }, OUTFITS[id]()));
       if (id) svg.dataset.wear = id;

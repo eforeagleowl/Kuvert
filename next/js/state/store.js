@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS, AVAILABILITY_TTL, DIRECTORY_TTL, validTime, finishDea
 import { defaultWatchDate } from "./dates.js";
 import { earnedIds, computeMilestones, ratingOf, watchedFilms } from "./stats.js";
 import { emptyProgress, keepLocal, replace, bySync } from "./merge.js";
+import { setFact } from "./diary.js";
 import { t } from "../i18n/index.js";
 
 const FILTERS = ["unseen", "all", "skipped", "recent", "missing", "shelf"];
@@ -58,6 +59,8 @@ export class Store extends EventTarget {
     this.foreignClock = 0;
     this.pendingSnapshots = new Set();
     this.undoStates = new WeakMap();
+    this.saved = [];
+    this.undone = null;
     this.lastConflict = null;
     this.storageListener = null;
   }
@@ -144,13 +147,15 @@ export class Store extends EventTarget {
     this.storageListener = (event) => {
       if (event.key !== this.list.storageKey || (event.storageArea && event.storageArea !== this.storage)) return;
       const changed = this.reconcileStorage();
+      // Put retained local records back if a simultaneous write left them out of the stored copy.
+      // Stamps are unchanged, so the other tab converges without creating another personal edit.
+      // Only then: a tab that merely took in what the other one saved writes nothing, for writing the
+      // same thing back can land on top of the other tab's next save and leave that one out.
+      if (this.holdsMore()) this.persist();
       if (!changed) {
         if (this.writeLocked && this.lastConflict?.source === "unreadable-storage") this.emit("storage-error");
         return;
       }
-      // Put retained local records back if a simultaneous write left them out of the stored copy.
-      // Stamps are unchanged, so the other tab converges without creating another personal edit.
-      this.persist();
       this.emit(this.lastConflict ? "cross-tab-conflict" : "cross-tab", true);
     };
     globalThis.addEventListener("storage", this.storageListener);
@@ -158,6 +163,11 @@ export class Store extends EventTarget {
   dispose() {
     if (this.storageListener) globalThis.removeEventListener?.("storage", this.storageListener);
     this.storageListener = null;
+  }
+  /** Whether this tab holds progress or settings that the stored copy, as last read, does not. */
+  holdsMore() {
+    if (!this.storageOK || this.writeLocked || !this.persistedProgress) return false;
+    return progressSignature(this.persistedProgress) !== this.signature() || JSON.stringify(this.settings) !== JSON.stringify(this.persistedSettings);
   }
   reconcileStorage() {
     if (!this.storageOK || this.writeLocked || !this.storage) return false;
@@ -279,7 +289,7 @@ export class Store extends EventTarget {
     return p;
   }
 
-  persist() {
+  persist(roomMade = false) {
     if (!this.storageOK || this.writeLocked) return false;
     this.reconcileStorage();
     if (this.writeLocked) return false;
@@ -294,6 +304,8 @@ export class Store extends EventTarget {
       this.persistedSettings = structuredClone(this.settings);
       return true;
     } catch {
+      // No room. What Kuvert keeps beside the save and can do without (the diary) gives up its place, once.
+      if (!roomMade && this.makeRoom?.()) return this.persist(true);
       this.storageOK = false;
       return false;
     }
@@ -312,6 +324,8 @@ export class Store extends EventTarget {
       meta.afterStamps = { ...this.p.stamps };
       meta.afterForeign = { ...this.foreignRevisions };
     }
+    // The undos handed out for this save, for the diary (js/state/diary.js): each takes back the turn it writes now.
+    this.saved = [...this.pendingSnapshots];
     this.pendingSnapshots.clear();
     this.dirty = !this.persist();
     this.emit(kind, true);
@@ -394,6 +408,7 @@ export class Store extends EventTarget {
     if (p.current && p.seen.has(p.current)) { p.current = null; p.drawnOn = null; }
     this.touch(...changed);
     if (conflicts.length) this.lastConflict = { source: "undo", ids: conflicts, at: this.now().toISOString() };
+    this.undone = s; // for the diary: which action this takes back
     this.save("undo");
     return { conflicts, changed };
   }
@@ -659,7 +674,37 @@ export class Store extends EventTarget {
     for (const k of ["runtimes", "matches", "posterPaths", "moodSuggestions"]) fresh[k] = keep[k];
     this.p = fresh;
     this.touch(...this.catalog.ids, "$current", "$ranking");
-    this.save("restore");
+    this.save("reset");
+    return undo;
+  }
+  /**
+   * Sets facts as the diary names them (js/state/diary.js): how a turn is stepped back. One save, like
+   * any other action, and the same undo to offer.
+   * @param {{ f: string, k: string, v?: unknown }[]} changes
+   */
+  amend(changes, kind = "undo") {
+    const undo = this.snapshot();
+    const p = this.p,
+      touched = new Set();
+    for (const change of changes) {
+      if (!change.f.startsWith("$") && !this.catalog.byId.has(change.f)) continue; // a film this list no longer has
+      setFact(p, change);
+      touched.add(change.k === "ticket" ? "$current" : change.k === "rank" || change.k === "order" ? "$ranking" : change.f);
+    }
+    // What always holds: a watched film is not set aside, and is not tonight's ticket.
+    for (const id of p.seen) p.skipped.delete(id);
+    if (p.current && (p.seen.has(p.current) || !this.catalog.byId.has(p.current))) {
+      p.current = null;
+      p.drawnOn = null;
+      touched.add("$current");
+    }
+    const ranked = p.rankings.filter((id) => p.seen.has(id));
+    if (ranked.length !== p.rankings.length) {
+      p.rankings = ranked;
+      touched.add("$ranking");
+    }
+    this.touch(...touched);
+    this.save(kind);
     return undo;
   }
   /** Restore from a backup or code: "merge" keeps this device's choices, "replace" uses the backup's. */

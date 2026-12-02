@@ -197,6 +197,7 @@ export class Settings {
       writeCustomLists(storage, lists);
       try {
         storage.removeItem(app.list.storageKey);
+        storage.removeItem(KEYS.diary(app.list.id)); // its diary goes with it
       } catch {}
       storage.setItem(KEYS.activeList, "builtin");
       location.reload();
@@ -309,7 +310,7 @@ export class Settings {
 
   // ------------------------------------------------ backup status and the save line
   renderBackup() {
-    const { store, sync, files } = this.app;
+    const { store, sync } = this.app;
     const last = store.lastBackup;
     const stale = !last || last.signature !== progressSignature(store.data());
     let text = !last
@@ -324,9 +325,7 @@ export class Settings {
     $("backupStatus").textContent = text;
     $("storageStatus").textContent = this.app.safekeeping.statusText();
     $("backupStatus").classList.toggle("warn", warn);
-    const line = $("saveState");
-    line.textContent = this.app.seagal ? files.message().replace(/Saved in this browser/, "Intel secured").replace(/ watched/, " neutralized") : files.message();
-    line.classList.toggle("warn", files.warn || store.dirty);
+    this.app.saveLine(); // the line under every page says the same (js/main.js)
   }
 
   // ------------------------------------------------ sync

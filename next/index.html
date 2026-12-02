@@ -42,6 +42,7 @@
      when the page first opens (js/lazy.js). Each keeps its place here, and so its place in the cascade. -->
 <link rel="stylesheet" href="css/library.css" media="not all" id="css-library">
 <link rel="stylesheet" href="css/stats.css" media="not all" id="css-stats">
+<link rel="stylesheet" href="css/diary.css" media="not all" id="css-diary">
 <link rel="stylesheet" href="css/settings.css" media="not all" id="css-settings">
 <link rel="stylesheet" href="css/wide.css">
 <link rel="stylesheet" href="css/station.css" media="not all" id="css-station">
@@ -73,6 +74,7 @@
 <link rel="modulepreload" href="js/compat/codes.js">
 <link rel="modulepreload" href="js/state/draw.js">
 <link rel="modulepreload" href="js/state/merge.js">
+<link rel="modulepreload" href="js/state/diary.js">
 <link rel="modulepreload" href="js/storage/sync.js">
 <link rel="modulepreload" href="js/storage/files.js">
 <link rel="modulepreload" href="js/storage/safekeeping.js">
@@ -589,6 +591,14 @@
       <p class="sg-record" id="sgRecord" hidden></p>
     </div>
     <button class="btn" id="viewFinale" type="button" hidden>Open your final ticket</button>
+    <!-- Doors to the pages that belong to this one (each fetched when first opened). -->
+    <nav class="doors" aria-label="More of your watchthrough">
+      <a class="door" href="#diary" data-route="diary">
+        <svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>
+        <strong data-sg="Mission log">The diary</strong>
+        <span data-sg="Every operation, in order. Roll one back, or look back.">Everything that has happened, evening by evening. Step back, or look back.</span>
+      </a>
+    </nav>
     <nav class="jump" aria-label="Jump to a section of your stats">
       <a href="#rankSection">Ranking</a><a href="#verdictBox" id="jumpVerdicts">Verdicts</a><a href="#watchDays">Watch days</a><a href="#milestoneSection">Milestones</a><a href="#shelfSection" id="jumpShelves">Award shelves</a><a href="#decadeSection">Decades</a>
     </nav>
@@ -666,6 +676,46 @@
       <div class="row"><button class="btn" id="openPassport" type="button">Open cinema passport</button><button class="btn" id="shareYear" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span id="shareYearLabel">Share your film year</span></button></div>
       <p class="fine">A printable journal of your films, stars and favorite discoveries. Your film year is a picture to share: the year's films, hours and best five.</p>
     </div>
+  </section>
+
+  <!-- ============================================================ THE DIARY (a page of Stats: js/views/diary.js) -->
+  <section class="page page-diary" id="page-diary" aria-labelledby="diaryHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Dagboken</p>
+      <h1 class="page-title" id="diaryHeading" tabindex="-1" data-sg="Mission log">The diary</h1>
+      <p class="page-lede">Everything that has happened in this list, in the order it happened. Any of it can be taken back, and any day looked back on.</p>
+    </header>
+    <a class="back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+
+    <section class="block" aria-labelledby="stepHeading">
+      <div class="block-head"><h2 id="stepHeading">Step back</h2></div>
+      <p class="step-text" id="diaryStepText" role="status"></p>
+      <div class="row">
+        <button class="btn" id="diaryStep" type="button" data-key="diary-step"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>Step back</button>
+        <span class="fine keys-hint"><kbd>Ctrl</kbd> <kbd>Z</kbd> <span>steps back too, anywhere in Kuvert.</span></span>
+      </div>
+    </section>
+
+    <section class="block" id="diaryThen" aria-labelledby="thenHeading" hidden>
+      <div class="block-head"><h2 id="thenHeading">Look back</h2><span class="fine">How things stood at the end of an evening.</span></div>
+      <div class="then-card" id="thenCard"></div>
+      <input class="then-day" type="range" id="thenDay" min="0" max="0" step="1" value="0" aria-label="The evening to look back on" data-key="then-day">
+      <div class="then-jumps" id="thenJumps" role="group" aria-label="Jump to an evening"></div>
+    </section>
+
+    <section class="block" aria-labelledby="daysHeading">
+      <div class="block-head"><h2 id="daysHeading">Evening by evening</h2><span class="fine" id="diarySummary"></span></div>
+      <p class="fine" id="diaryEmpty" hidden>Nothing here yet. Open the envelope: the diary starts with the first film you draw.</p>
+      <ol class="diary-days" id="diaryDays"></ol>
+      <button class="link list-more" id="diaryMore" type="button" aria-controls="diaryDays" data-key="diary-more" hidden>Show earlier evenings</button>
+    </section>
+
+    <section class="block" aria-labelledby="keptHeading">
+      <div class="block-head"><h2 id="keptHeading">Where it is kept</h2></div>
+      <p class="fine warn" id="diaryBroken" hidden>This browser's storage is full, so the diary can't be kept just now. What you do is still saved, and you can step back until you close Kuvert.</p>
+      <p class="fine diary-kept">In this browser, beside your progress, one diary for each list. It goes into your backup file and comes back with it, and two devices that sync share theirs. What was there before the diary began is filed under the evening each film was watched.</p>
+      <div class="row"><button class="btn btn-sm btn-danger" id="diaryErase" type="button" data-key="diary-erase">Erase the diary</button></div>
+    </section>
   </section>
 
   <!-- ============================================================ SETTINGS -->

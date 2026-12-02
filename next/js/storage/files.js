@@ -40,11 +40,27 @@ export function download(text, fileName, type = "application/json") {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+/**
+ * A backup file's text: the progress laid out to be read, as it always was, and after it whatever travels
+ * with the progress without being part of its format (`also`: the diary), each on one line. Older copies
+ * of Kuvert read the progress and pass over the rest.
+ */
+export function backupText(data, also = {}) {
+  const text = JSON.stringify(data, null, 2),
+    more = Object.entries(also).filter(([, value]) => value !== undefined && value !== null);
+  if (!more.length) return text;
+  return text.slice(0, text.lastIndexOf("}")).trimEnd() + more.map(([key, value]) => ",\n  " + JSON.stringify(key) + ": " + JSON.stringify(value)).join("") + "\n}";
+}
+
 export class FileBackup extends EventTarget {
-  /** @param {{ store: import("../state/store.js").Store }} o */
-  constructor({ store }) {
+  /**
+   * @param {{ store: import("../state/store.js").Store, travels?: { out: () => object }|null }} o
+   *   `travels.out()` is what goes into the file beside the progress (the diary).
+   */
+  constructor({ store, travels = null }) {
     super();
     this.store = store;
+    this.travels = travels;
     this.handle = null;
     this.storedHandle = null;
     this.fileRevision = -1;
@@ -66,7 +82,7 @@ export class FileBackup extends EventTarget {
     const handle = this.handle,
       rev = this.store.revision,
       data = this.store.data(),
-      body = JSON.stringify(data, null, 2);
+      body = backupText(data, this.travels?.out());
     this.chain = this.chain.then(async () => {
       if (handle !== this.handle) return;
       try {
@@ -112,7 +128,7 @@ export class FileBackup extends EventTarget {
       }
     }
     const data = this.store.data();
-    download(JSON.stringify(data, null, 2), BACKUP_FILE);
+    download(backupText(data, this.travels?.out()), BACKUP_FILE);
     this.store.recordBackup(data, "download");
     return "download";
   }
@@ -159,8 +175,9 @@ export class FileBackup extends EventTarget {
   }
 }
 
-// Reads a backup file's text, with the size limit the original app uses.
+// Reads a backup file's text. The original app's limit was a megabyte; a backup that carries a long diary
+// can be larger than that.
 export async function readBackupFile(file) {
-  if (file.size > 1000000) throw Error("That file is too large to be a Kuvert backup.");
+  if (file.size > 8000000) throw Error("That file is too large to be a Kuvert backup.");
   return JSON.parse(await file.text());
 }

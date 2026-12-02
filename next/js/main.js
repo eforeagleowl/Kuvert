@@ -16,6 +16,7 @@ import { makeSounds } from "./ui/sounds.js";
 import { resolveList, readCustomLists, GALA_LIST_ID } from "./data/lists.js";
 import { makeCatalog, freshPosters } from "./state/catalog.js";
 import { Store } from "./state/store.js";
+import { Diary, SYNC_ENTRIES } from "./state/diary.js";
 import { weekStreak, tallyNote, plural } from "./state/stats.js";
 import { Sync } from "./storage/sync.js";
 import { FileBackup, download } from "./storage/files.js";
@@ -36,9 +37,11 @@ import { learnFacts, seedBasics } from "./state/facts.js";
 import { later, sheet } from "./lazy.js";
 
 const arrivalHash = location.hash;
-const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "settings"];
+const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "settings"];
 /** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
-const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], settings: ["settings"] };
+const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage"], settings: ["settings"] };
+/** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, the diary to Stats. */
+const TAB = { station: "tonight", club: "journeys", diary: "stats" };
 
 function safeStorage() {
   try {
@@ -70,6 +73,12 @@ const list = resolveList(storage || { getItem: () => null });
 const catalog = makeCatalog(list);
 const store = new Store({ list, catalog, storage });
 const loadError = store.load();
+// The diary of this list (js/state/diary.js). At the start it writes down whatever changed while this
+// Kuvert was closed (the Kuvert at the site's root keeps no diary), and from here on every change as it
+// is made. If the browser's storage ever runs out, it is the diary that gives up its place, not the save.
+const diary = new Diary({ store, storage, key: KEYS.diary(list.id), deviceKey: KEYS.device });
+store.makeRoom = () => diary.release();
+diary.record("elsewhere");
 
 /** Everything the views share. */
 const app = {
@@ -78,6 +87,7 @@ const app = {
   list,
   catalog,
   store,
+  diary,
   sg: (normal, sgWord) => (seagal ? sgWord : t(normal)),
   play: makeSounds(storage),
   announce,
@@ -95,8 +105,15 @@ app.facts = learnFacts().then(
 );
 app.facts.then(() => app.renderSoon?.());
 app.details = new Details({ store });
-app.sync = new Sync({ store, storage: storage || { getItem: () => null, setItem() {}, removeItem() {} } });
-app.files = new FileBackup({ store });
+// The diary travels with the progress: all of it in a backup file, and its latest entries in the file two
+// devices sync through (each takes in what it lacks; js/storage/sync.js).
+app.travels = { out: () => ({ diary: diary.export() }), in: (file) => diary.absorb(file?.diary) };
+app.sync = new Sync({
+  store,
+  storage: storage || { getItem: () => null, setItem() {}, removeItem() {} },
+  travels: { out: () => ({ diary: diary.export({ newest: SYNC_ENTRIES }) }), in: (file) => diary.absorb(file?.diary, { newest: SYNC_ENTRIES }) },
+});
+app.files = new FileBackup({ store, travels: app.travels });
 app.safekeeping = new Safekeeping({ store, storage, files: app.files, sync: app.sync });
 app.toast = new Toast({
   onUndo: (snapshot) => {
@@ -134,6 +151,8 @@ part("library", async () => (await app.facts, new (await import("./views/library
 // Stats shows films with the Library's own thumbnails, so it brings the Library along.
 part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"], ["css-stats"]);
 part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile"], ["css-settings"]);
+// The diary's page is one of Stats' and wears its styles.
+part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);
 part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
 part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys"]);
 part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
@@ -174,6 +193,20 @@ app.fillShouldHaveWon = (select, wrap, f, verdict = store.p.verdicts[f.id]) => {
   const rivals = catalog.ceremonyFilms(f.c).filter((x) => x !== f && !catalog.isWinner(x));
   select.replaceChildren(new Option(t("Pick a film…"), ""), ...rivals.map((x) => new Option(x.t, x.id)), new Option(t("A nominee not on my list"), "other"));
   select.value = store.p.snubs[f.id] || "";
+};
+// Step back: the latest turn of yours is taken back, whatever it was and however long ago (the diary knows;
+// js/state/diary.js). From the diary's page, or with Ctrl/⌘+Z anywhere. The toast's Undo puts it forward again.
+app.stepBack = async () => {
+  if (store.writeLocked || app.stage.busy) return null;
+  const shown = app.stage.shown,
+    step = diary.stepBack();
+  if (!step) return void app.toast.show(t("Nothing to step back."));
+  // A stub stays up if its film is still watched; otherwise tonight's ticket catches up.
+  if (app.stage.mode === "watched" && shown && store.p.seen.has(shown.id)) app.stage.renderWatched();
+  else app.stage.syncPick();
+  const words = await import("./state/diary-words.js").catch(() => null);
+  app.toast.show(words ? t("Stepped back: {what}", { what: words.say(step.turn, app) }) : t("Stepped back."), step.undo);
+  return step;
 };
 app.confetti = () => {
   if (seagal || reduceMotion()) return;
@@ -235,7 +268,7 @@ function place(name, { focus = true, push = true } = {}) {
   const dir = name === "station" ? "station" : from === "station" && name === "tonight" ? "envelope" : from && PAGES.indexOf(name) < PAGES.indexOf(from) ? "back" : "forward";
   page = name;
   if (push && from) history.pushState({ page: name }, "", "#" + name);
-  const tab = name === "station" ? "tonight" : name === "club" ? "journeys" : name;
+  const tab = TAB[name] || name;
   const swap = () => {
     for (const p of PAGES) $("page-" + p).hidden = p !== name;
     document.documentElement.dataset.page = name;
@@ -255,7 +288,7 @@ function place(name, { focus = true, push = true } = {}) {
     if (name === "journeys") checkClub();
   });
   if (focus && from) {
-    const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
+    const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", diary: "diaryHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
     requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
   }
   return shown;
@@ -301,6 +334,13 @@ for (const id of ["standDown", "standDownFooter"]) $(id).addEventListener("click
 if (gala || seagal) await app.station.ready();
 
 // ---------------------------------------------------------------- rendering
+// The line under every page: where your progress is saved, and a warning when it isn't.
+app.saveLine = () => {
+  const line = $("saveState"),
+    text = app.files.message();
+  line.textContent = seagal ? text.replace(/Saved in this browser/, "Intel secured").replace(/ watched/, " neutralized") : text;
+  line.classList.toggle("warn", app.files.warn || store.dirty);
+};
 let scheduled = false;
 app.renderSoon = () => {
   if (scheduled) return;
@@ -336,13 +376,23 @@ function render() {
   if (page === "club" && !app.club.client.room) app.club.render();
   if (page === "library") app.library.render();
   if (page === "stats") app.stats.render();
+  if (page === "diary") app.diaryPage.render();
   if (page === "settings") app.settings.render();
   app.settings.loaded?.renderBackup();
+  app.saveLine();
 }
 app.render = render;
 
-let shownConflict = null;
+let shownConflict = null,
+  carrying = false, // films are coming along from the other lists (below): the diary says so
+  elsewhere = 0;
 store.addEventListener("change", (e) => {
+  // The diary writes down what changed, as the kind of turn the store says it was. A change from another
+  // tab waits a moment: a Kuvert there writes its own turn down, and only what none did is written here.
+  if (e.detail.kind.startsWith("cross-tab")) {
+    clearTimeout(elsewhere);
+    elsewhere = setTimeout(() => diary.record("cross-tab"), 500);
+  } else if (e.detail.saved) diary.record(carrying ? "carried" : e.detail.kind);
   if (e.detail.kind.startsWith("cross-tab")) app.stage.syncPick();
   if (e.detail.conflict && e.detail.conflict !== shownConflict) {
     shownConflict = e.detail.conflict;
@@ -401,9 +451,14 @@ if (!seagal) {
 
 // ---------------------------------------------------------------- keyboard
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
   const t = e.target,
     typing = t?.matches?.("input,textarea,select") || t?.isContentEditable;
+  // Ctrl/⌘+Z steps back, anywhere but in a field (where it is the field's own undo) or over a dialog.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z" && !e.repeat && !typing && !document.querySelector("dialog[open]")) {
+    e.preventDefault();
+    return void app.stepBack();
+  }
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
   if (e.key === "/" && !typing) {
     e.preventDefault();
     app.router.show("library", { focus: false }).then(() => requestAnimationFrame(() => $("search").focus()));
@@ -461,7 +516,9 @@ app.stage.syncPick();
 render();
 if (loadError && !store.writeLocked) app.toast.show(loadError);
 app.safekeeping.check().then(() => app.renderSoon());
+carrying = true;
 carryWatched(app); // a film watched in one list is watched in every list that has it (js/state/shared.js)
+carrying = false;
 try {
   if (sessionStorage.getItem(KEYS.pendingRestore)) app.dialogs.resumePendingRestore();
 } catch {}

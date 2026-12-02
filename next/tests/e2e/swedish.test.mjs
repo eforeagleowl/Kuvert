@@ -65,7 +65,7 @@ test("in Swedish: every page, the ticket and both boards, and back to English fr
   assert.deepEqual(await page.$$eval("#stHead th", (th) => th.map((x) => x.textContent)), ["Datum", "Film", "År", "Betyg"]);
   assert.deepEqual(await leftovers(page), [], "the arrivals board");
 
-  for (const name of ["journeys", "library", "stats", "settings"]) {
+  for (const name of ["journeys", "library", "stats", "diary", "settings"]) {
     await page.evaluate((n) => window.kuvert.app.router.show(n), name);
     await page.waitForFunction((n) => document.documentElement.dataset.page === n, name);
     assert.deepEqual(await leftovers(page), [], name);

@@ -1,0 +1,234 @@
+/* The diary's page (a page of Stats). Linked from the start without being applied; turned on when the
+   page first opens (js/lazy.js). */
+@layer pages {
+  /* ---------------------------------------------------------------- the way back to Stats */
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    color: var(--muted);
+    font-size: var(--fs-2);
+    text-decoration: none;
+  }
+  .back:hover {
+    color: var(--text);
+  }
+  .back .icon {
+    width: 16px;
+    height: 16px;
+    rotate: 90deg;
+  }
+  .page-diary .block:first-of-type {
+    margin-top: var(--s-5);
+  }
+
+  /* ---------------------------------------------------------------- step back */
+  .step-text {
+    max-width: 62ch;
+    color: var(--text);
+    font-size: var(--fs-4);
+  }
+  @media (hover: none) {
+    .keys-hint {
+      display: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------- look back
+     A card of paper, as the ticket is: the horse as it was painted that evening, and the count beside it. */
+  .then-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-4) var(--s-5);
+    padding: var(--s-5);
+    border-radius: var(--r-2);
+    background: var(--paper) var(--paper-texture);
+    background-size: 480px;
+    color: var(--ink);
+    box-shadow: var(--shadow-2);
+  }
+  .then-card:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .then-horse {
+    width: clamp(88px, 22vw, 150px);
+  }
+  .then-horse .dala {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .then-facts {
+    display: grid;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .then-facts .kicker {
+    color: var(--ink-3);
+  }
+  .then-count {
+    color: var(--ink-2);
+    font-size: var(--fs-4);
+  }
+  .then-count b {
+    margin-right: 0.18em;
+    color: var(--ink);
+    font: 700 var(--fs-7) / 1 var(--font-display);
+    font-variant-numeric: lining-nums;
+  }
+  .then-bar {
+    height: 6px;
+    border-radius: var(--r-pill);
+    background: var(--paper-line);
+    overflow: hidden;
+  }
+  .then-bar i {
+    display: block;
+    width: var(--p, 0%);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--stamp);
+  }
+  /* One column for the labels, as wide as the widest of them; every row keeps to it. */
+  .then-list {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px var(--s-4);
+    margin-top: var(--s-1);
+    font-size: var(--fs-3);
+  }
+  .then-list div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .then-list dt {
+    color: var(--ink-3);
+  }
+  .then-list dd {
+    margin: 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  /* The slider is the browser's own, in the house brass. */
+  input[type="range"].then-day {
+    width: 100%;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    accent-color: var(--brass);
+  }
+  .then-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .then-jumps button {
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-pill);
+    background: none;
+    color: var(--muted);
+    font-size: var(--fs-2);
+  }
+  .then-jumps button:hover {
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .then-jumps button[aria-pressed="true"] {
+    border-color: var(--brass-lo);
+    background: var(--brass-wash);
+    color: var(--brass-hi);
+  }
+
+  /* ---------------------------------------------------------------- evening by evening
+     A ledger: each evening a heading, under it the hour and what happened. */
+  .diary-days {
+    display: grid;
+    gap: var(--s-5);
+    padding: 0;
+    list-style: none;
+  }
+  .diary-day {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .diary-day h3 {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--brass);
+    font: 600 var(--fs-3) / 1.2 var(--font-ui);
+    letter-spacing: 0.02em;
+  }
+  /* The hours stand in a column as wide as the widest of the evening's ("21:14", "11:21 PM"). */
+  .diary-day ol {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px var(--s-3);
+    padding: 0;
+    list-style: none;
+  }
+  .diary-line {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    padding: 3px 0;
+  }
+  .diary-line time {
+    color: var(--faint);
+    font: var(--fs-2) / 1.4 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .diary-what {
+    overflow-wrap: anywhere;
+  }
+  /* What was there before the diary began has an evening and no hour: it takes the whole line. */
+  .diary-line:not(:has(time)) .diary-what {
+    grid-column: 1 / -1;
+  }
+  /* A turn that was taken back, and the step that took it: both stay in the diary, quietly. */
+  .diary-line.taken .diary-what {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--faint);
+  }
+  .diary-line.taken .diary-taken {
+    display: inline-block;
+    text-decoration: none;
+  }
+  .diary-line.undo .diary-what {
+    color: var(--muted);
+  }
+  .diary-kept {
+    max-width: 68ch;
+  }
+  @media (max-width: 520px) {
+    .then-card {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      padding: var(--s-4);
+    }
+    .then-horse {
+      width: 96px;
+    }
+    .then-facts {
+      width: 100%;
+    }
+  }
+  @media print {
+    .back,
+    #diaryStep,
+    .then-day,
+    .then-jumps,
+    #diaryErase {
+      display: none;
+    }
+  }
+}

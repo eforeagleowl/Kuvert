@@ -162,6 +162,57 @@ test("a storage event refreshes views and detached stores remove their listeners
   }
 });
 
+test("a tab that takes in another tab's save writes nothing back; a tab whose save was written over puts its own back", () => {
+  const add = globalThis.addEventListener, remove = globalThis.removeEventListener;
+  const listen = (target) => {
+    globalThis.addEventListener = target.addEventListener.bind(target);
+    globalThis.removeEventListener = target.removeEventListener.bind(target);
+  };
+  try {
+    const storage = new MemoryStorage(), ears = { a: new EventTarget(), b: new EventTarget() };
+    listen(ears.a);
+    const a = tab(storage);
+    listen(ears.b);
+    const b = tab(storage);
+    const hears = (who) => ears[who].dispatchEvent(Object.assign(new Event("storage"), { key: KEYS.builtin, storageArea: storage }));
+    // Two things done in A one right after the other: a draw, and the film watched.
+    a.pick("1942-casablanca");
+    const first = storage.getItem(KEYS.builtin);
+    a.markSeen("1942-casablanca", true);
+    const second = storage.getItem(KEYS.builtin);
+    // B hears of the first while its own view of the storage still ends there (a browser tells each tab in
+    // turn). It takes the ticket in and writes nothing: a save written now would land on top of A's second.
+    storage.setItem(KEYS.builtin, first);
+    hears("b");
+    assert.equal(b.p.current, "1942-casablanca");
+    assert.equal(storage.getItem(KEYS.builtin), first, "nothing written back");
+    storage.setItem(KEYS.builtin, second);
+    hears("b");
+    assert.ok(b.p.seen.has("1942-casablanca"));
+    assert.equal(storage.getItem(KEYS.builtin), second, "and nothing again");
+    // An older copy does get written over A's save (a tab of the Kuvert before this one does that). A hears of
+    // it, still holds what the stored copy now lacks, and puts it back.
+    storage.setItem(KEYS.builtin, first);
+    hears("a");
+    assert.ok(a.p.seen.has("1942-casablanca"));
+    assert.deepEqual(JSON.parse(storage.getItem(KEYS.builtin)).seen, ["1942-casablanca"], "back in the stored copy");
+    assert.equal(JSON.parse(storage.getItem(KEYS.builtin)).current, null);
+    // B hears of that, already agrees, and the two fall quiet.
+    const settled = storage.getItem(KEYS.builtin);
+    hears("b");
+    hears("a");
+    assert.equal(storage.getItem(KEYS.builtin), settled);
+    a.dispose();
+    listen(ears.a);
+    a.dispose();
+    listen(ears.b);
+    b.dispose();
+  } finally {
+    if (add) globalThis.addEventListener = add; else delete globalThis.addEventListener;
+    if (remove) globalThis.removeEventListener = remove; else delete globalThis.removeEventListener;
+  }
+});
+
 function gistServer() {
   const state = { remote: null, reads: 0, patches: 0, beforeRead: null, afterPatch: null };
   state.fetch = async (_url, { method = "GET", body } = {}) => {

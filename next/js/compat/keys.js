@@ -21,6 +21,8 @@ export const KEYS = Object.freeze({
   station: (k) => "kuvert:station:" + k, // the station's "sound" and "voice" switches: "on" | "off"
   lang: "kuvert:lang", // "sv" for Swedish; English otherwise
   installHint: "kuvert:installHint", // "1" once the Home Screen hint on Tonight is put away
+  diary: (listId) => "kuvert:diary:" + listId, // the diary of a list (js/state/diary.js): { v: 1, entries: [...] }
+  device: "kuvert:device", // this browser's own short name, which signs its entries in every diary
   // sessionStorage
   clearance: "kuvert:clearance", // show the SEAGAL boot screen once
   pendingRestore: "kuvert:pendingRestore", // a backup to preview after switching lists

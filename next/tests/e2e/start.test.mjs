@@ -84,11 +84,13 @@ test("a first visit fetches Tonight and nothing of the other pages, and each pag
   const fetched = new Set();
   context.on("request", (r) => fetched.add(new URL(r.url()).pathname));
   const page = await openPage(context, "/", { cold: true });
-  for (const late of ["/js/views/library.js", "/js/views/stats.js", "/js/views/settings.js", "/js/views/station.js", "/js/views/journeys.js", "/js/ui/dialogs.js", "/js/share/images.js", "/js/vendor/qrcode.js", "/js/data/ceremonies.js", "/js/i18n/sv.js", "/js/i18n/titles-sv.js", "/js/fun/seagal.js", "/js/fun/gala.js"])
+  for (const late of ["/js/views/library.js", "/js/views/stats.js", "/js/views/diary.js", "/js/state/diary-words.js", "/js/views/settings.js", "/js/views/station.js", "/js/views/journeys.js", "/js/ui/dialogs.js", "/js/share/images.js", "/js/vendor/qrcode.js", "/js/data/ceremonies.js", "/js/i18n/sv.js", "/js/i18n/titles-sv.js", "/js/fun/seagal.js", "/js/fun/gala.js"])
     assert.ok(!fetched.has(late), late + " was fetched before anything asked for it");
   // What Kuvert knows about each film came just after the start, and the envelope didn't wait for it.
   for (const facts of ["/js/data/basics.js", "/js/data/posters.js"]) assert.ok(fetched.has(facts), facts);
-  assert.deepEqual(await page.evaluate(() => ["library", "stats", "settings", "station", "journeys", "dialogs", "share"].filter((part) => window.kuvert.app[part].loaded)), []);
+  assert.deepEqual(await page.evaluate(() => ["library", "stats", "diaryPage", "settings", "station", "journeys", "dialogs", "share"].filter((part) => window.kuvert.app[part].loaded)), []);
+  // The line under every page says where the progress is kept, from the start: it is not Settings' to say.
+  assert.equal(await page.textContent("#saveState"), "Saved in this browser · 0 watched");
 
   const pages = [
     ["library", 'a[data-route="library"]:visible', "/js/views/library.js", "css-library", "#list li"],

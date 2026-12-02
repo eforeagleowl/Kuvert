@@ -3,9 +3,10 @@
 // look of the app itself: the ticket is on its decade's paper with the film's own engraving, in the light
 // of its poster; the best of a ranking or a year are stamps from the album, postmarked on the day.
 import { imageUrl } from "../tmdb/client.js";
-import { STAR_PATH } from "../ui/stars.js";
 import { HORSE_BODY } from "../ui/horse.js";
-import { engraving, stockOf, strikeTurn } from "../ui/engraving.js";
+import { inkOn } from "../print/shop.js";
+import * as printed from "../print/paper.js";
+import { engraving, stockOf } from "../ui/engraving.js";
 import { lightOf } from "../ui/light.js";
 import { slugify } from "../data/lists.js";
 import { dayLong, dateFull } from "../state/dates.js";
@@ -76,25 +77,8 @@ function spaced(ctx, text, x, y, spacing, align = "left") {
   ctx.fillText(text, x, y);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 }
-function drawStars(ctx, x, y, size, rating, fill, empty, count = 5) {
-  const path = new Path2D(STAR_PATH);
-  for (let i = 0; i < count; i++) {
-    const part = Math.max(0, Math.min(1, rating - i));
-    ctx.save();
-    ctx.translate(x + i * size * 1.12, y);
-    ctx.scale(size / 24, size / 24);
-    ctx.fillStyle = empty;
-    ctx.fill(path);
-    if (part > 0) {
-      ctx.beginPath();
-      ctx.rect(0, 0, 24 * part, 24);
-      ctx.clip();
-      ctx.fillStyle = fill;
-      ctx.fill(path);
-    }
-    ctx.restore();
-  }
-}
+// Stars and the postmark are the print shop's (js/print/paper.js): drawn once, for pictures as for paper.
+const drawStars = (ctx, x, y, size, rating, fill, empty, count = 5) => inkOn(ctx, printed.stars(x, y, size, rating, fill, empty, count));
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -210,36 +194,7 @@ function stampCanvas({ w, poster, value, rank, c, F }) {
  * rings and the date, in dark ink with a pale edge, so it reads on the paper, on a dark poster and on the
  * dark of the picture beside it. `d` is the mark's width.
  */
-function postmark(ctx, cx, cy, d, date, id, c, F) {
-  const [year, month, day] = /^\d{4}-\d\d-\d\d$/.test(date || "") ? date.split("-") : [];
-  if (!year) return;
-  const k = d / 46,
-    pale = (alpha) => "rgba(" + hexRgb(c.paper).join(",") + "," + alpha + ")";
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate((strikeTurn(id) * Math.PI) / 180);
-  for (const [radius, width] of [[d / 2 - 0.65 * k, 1.3 * k], [d / 2 - 5.7 * k, 0.8 * k]]) {
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.lineWidth = width + 1.6 * k;
-    ctx.strokeStyle = pale(0.5);
-    ctx.stroke();
-    ctx.lineWidth = width;
-    ctx.strokeStyle = c.postmark;
-    ctx.stroke();
-  }
-  ctx.font = "700 " + (8.4 * k).toFixed(1) + "px " + F.mono;
-  ctx.textAlign = "center";
-  ctx.lineJoin = "round";
-  for (const [text, y] of [[day + "." + month, -1.9 * k], [year, 7.9 * k]]) {
-    ctx.lineWidth = 2.2 * k;
-    ctx.strokeStyle = pale(0.9);
-    ctx.strokeText(text, 0, y);
-    ctx.fillStyle = c.postmark;
-    ctx.fillText(text, 0, y);
-  }
-  ctx.restore();
-}
+const postmark = (ctx, cx, cy, d, date, id, c, F) => inkOn(ctx, printed.postmark(cx, cy, d, date, id, c), F);
 
 export class Share {
   constructor(app) {

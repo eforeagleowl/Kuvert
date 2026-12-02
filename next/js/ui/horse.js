@@ -10,19 +10,12 @@ import { occasion } from "../state/calendar.js";
 import { ownDay } from "../state/memory.js";
 import { OUTFITS } from "./outfits.js";
 import { t } from "../i18n/index.js";
+import { HORSE, petalsOf } from "../print/shapes.js";
 
-export const HORSE_BODY =
-  "M8 30 L12 20 L20 10 L24 4 L28 9 C40 10 50 18 54 30 L68 27 C78 28 83 32 84 36 L92 42 L87 54 L79 50 L84 84 L73 84 L71 53 L46 54 L49 84 L38 84 L38 50 L33 45 C28 40 26 34 24 30 L14 34 Z";
+// The horse's shapes are kept where the print shop can draw them too (js/print/shapes.js).
+export const HORSE_BODY = HORSE.body;
 
-function flower(x, y, r) {
-  const parts = [];
-  for (let i = 0; i < 5; i++) {
-    const a = ((i * 72 - 90) * Math.PI) / 180;
-    parts.push(s("circle", { class: "petal", cx: (x + Math.cos(a) * r).toFixed(2), cy: (y + Math.sin(a) * r).toFixed(2), r: (r * 0.62).toFixed(2) }));
-  }
-  parts.push(s("circle", { class: "heart", cx: x, cy: y, r: (r * 0.55).toFixed(2) }));
-  return parts;
-}
+const flower = (x, y, r) => petalsOf(x, y, r).map(([cx, cy, pr, heart]) => s("circle", { class: heart ? "heart" : "petal", cx, cy, r: pr }));
 // What it wears on each day it keeps, as its tooltip tells it. The drawings are in ./outfits.js.
 const WEARS = {
   pask: () => t("Today it wears an Easter witch's kerchief, for Easter."),
@@ -40,25 +33,14 @@ export function paintedHorse() {
   return s(
     "svg",
     { class: "dala", viewBox: "0 0 100 90", "aria-hidden": "true" },
-    s("path", { class: "h-wood", d: HORSE_BODY }),
-    s("path", { class: "h-grain", d: "M40 38 C50 36 60 37 76 38 M41 44 C52 42 62 44 75 44 M44 50 C52 49 60 50 70 50 M42.5 58 L43.5 82 M76 56 L78 82 M13 27 C16 22 19 18 22 13 M31 20 C35 26 36 34 35 42" }),
-    s("path", { class: "h-coat", d: HORSE_BODY }),
-    s("g", { class: "h-eye" }, s("ellipse", { cx: 18.6, cy: 17.5, rx: 2.1, ry: 1.6 }), s("circle", { cx: 18.9, cy: 17.6, r: 0.9 })),
-    s(
-      "g",
-      { class: "h-harness" },
-      s("path", { d: "M11.6 21.5 L14.2 33.6 M13 27.5 L26 13 M37 12.5 C35 22 31.5 30 28.8 38.8" }),
-      s("g", { class: "h-studs" }, s("circle", { cx: 35.2, cy: 19.4, r: 0.9 }), s("circle", { cx: 33.1, cy: 25.9, r: 0.9 }), s("circle", { cx: 30.9, cy: 32.4, r: 0.9 })),
-    ),
-    s("path", { class: "h-saddle", d: "M53 31 L67 28 C68.5 36 68.5 42 67 48 C61 50 56 50 51 48.5 C50 42 51 36 53 31 Z" }),
-    s("g", { class: "h-flowers" }, flower(60, 38, 2.4), flower(55.2, 44.6, 1.5), flower(64.6, 44.2, 1.5)),
-    s(
-      "g",
-      { class: "h-gold" },
-      s("path", { class: "h-mane", d: "M29 11.6 C40 12.6 48.4 19.6 52 29" }),
-      s("path", { d: "M38 80.5 H48.6 L49 84 H38 Z M72.8 80.5 H83.5 L84 84 H73 Z" }),
-      s("path", { fill: "none", d: "M84.8 39 L89.2 44 L86.4 50.5" }),
-    ),
+    s("path", { class: "h-wood", d: HORSE.body }),
+    s("path", { class: "h-grain", d: HORSE.grain }),
+    s("path", { class: "h-coat", d: HORSE.body }),
+    s("g", { class: "h-eye" }, s("ellipse", { cx: HORSE.eye.white[0], cy: HORSE.eye.white[1], rx: HORSE.eye.white[2], ry: HORSE.eye.white[3] }), s("circle", { cx: HORSE.eye.pupil[0], cy: HORSE.eye.pupil[1], r: HORSE.eye.pupil[2] })),
+    s("g", { class: "h-harness" }, s("path", { d: HORSE.harness }), s("g", { class: "h-studs" }, ...HORSE.studs.map(([cx, cy]) => s("circle", { cx, cy, r: 0.9 })))),
+    s("path", { class: "h-saddle", d: HORSE.saddle }),
+    s("g", { class: "h-flowers" }, ...HORSE.flowers.map(([x, y, r]) => flower(x, y, r))),
+    s("g", { class: "h-gold" }, s("path", { class: "h-mane", d: HORSE.mane }), s("path", { d: HORSE.hooves }), s("path", { fill: "none", d: HORSE.tail })),
   );
 }
 export const reticle = () => s("svg", { viewBox: "0 0 100 90", "aria-hidden": "true" }, s("use", { href: "#reticle" }));

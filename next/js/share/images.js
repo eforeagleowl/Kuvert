@@ -14,7 +14,7 @@ import { download } from "../storage/files.js";
 import { t, plural, LOCALE } from "../i18n/index.js";
 import { exportLibrary } from "../storage/library-backup.js";
 import { passportRecords } from "../journeys/passport.js";
-import { reviewYears, pickYear, yearReview } from "../state/year.js";
+import { reviewYears, pickYear, yearReview, yearOnOffer } from "../state/year.js";
 
 const F_SEAGAL = '"Michroma", "Arial Black", sans-serif';
 const RETICLE = "M50 3a42 42 0 1 0 0.01 0zM50 10a35 35 0 1 1 -0.01 0z M47 0h6v30h-6zM47 60h6v30h-6zM4 42h30v6h-30zM66 42h30v6h-30zM50 40a5 5 0 1 0 0.01 0z";
@@ -672,8 +672,7 @@ export class Share {
   }
   /** The year the picture would show, or null when nothing is dated. Cheap: the open list's own dates. */
   yearOnOffer(now = new Date()) {
-    const { p } = this.app.store;
-    return pickYear(reviewYears([...p.seen].map((id) => ({ date: p.dates[id] || "" }))), now);
+    return yearOnOffer(this.app.store.p, now);
   }
   /** The film year as a picture: how much was watched, the best five, and a few facts. */
   async yearCanvas(r) {

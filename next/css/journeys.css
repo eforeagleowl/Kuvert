@@ -1,5 +1,6 @@
+/* The Envelopes page, the film club, and the dialogs they open (an envelope's films, an invitation, the passport).
+   Linked from the start without being applied; turned on when any of them is first asked for (js/lazy.js). */
 @layer pages {
-  html:not([data-gala]) .gala-only { display: none; }
   .curated-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; margin: 24px 0 48px; }
   .collection-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   /* The envelope's films as a row of little stubs across its band: posters where there are some. */
@@ -47,23 +48,11 @@
   .invite-output { display: grid; justify-items: start; gap: 18px; overflow-wrap: anywhere; }
   .invite-output:empty { display: none; }
   .invite-qr { width: 220px; max-width: 100%; border: 8px solid white; border-radius: 6px; }
+  /* Where a code will stand while its encoder is fetched (js/journeys/qr-later.js): the same square, so nothing moves when it lands. */
+  .qr-wait { display: block; box-sizing: border-box; width: 220px; max-width: 100%; aspect-ratio: 1; border: 8px solid white; border-radius: 6px; background: white; }
   .sealed-invite { display: grid; place-items: center; height: 180px; border: 1px solid var(--brass-lo); background: var(--brass-wash); }
   .sealed-invite .icon { width: 120px; height: 120px; color: var(--brass); stroke-width: .8; }
   .invited-title { font: 600 3rem var(--font-display); color: var(--paper); }
-  .film-context { border-top: 1px dashed var(--paper-line); margin: 18px 0; padding-top: 18px; display: grid; gap: 12px; }
-  .film-context a { color: var(--ink); font-size: .78rem; }
-  .film-context details { font-size: .9rem; }
-  .film-context ol { padding-left: 22px; }
-  .film-context li { margin: 8px 0; }
-  /* Fitted to its card by js/views/stage.js fitCard(), which measures each size as it goes: never transitioned. */
-  .film-card-title { position: absolute; inset: auto 12px 26px; font: 600 clamp(1.3rem,3cqi,2rem)/1.05 var(--font-display); color: var(--paper); text-align: center; transition: none; }
-  .film-card-year { position: absolute; inset: 16px 0 auto; font: 12px var(--font-mono); color: var(--brass); text-align: center; letter-spacing: .2em; }
-  .t-poster:has(img:not([hidden])) :is(.film-card-title,.film-card-year) { display: none; }
-  .t-poster:has(.film-card-title) { background: linear-gradient(140deg,var(--navy),var(--deep)); border: 1px solid var(--brass-lo); }
-  .t-poster:has(.film-card-title) .poster-mark { color: var(--brass); opacity: .3; width: 50%; }
-  .ticket.no-details .t-poster:has(.film-card-title) { display: block; }
-  .ticket.no-details .t-body:has(.film-card-title) { grid-template-columns: clamp(84px,25cqi,170px) minmax(0,1fr) auto; }
-  .passport-action { display: grid; gap: 10px; margin-bottom: 24px; justify-items: start; }
   .passport-dialog { width: min(1020px,calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
   #passportControls { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
   #passportCount { margin: 20px 0; }
@@ -88,10 +77,8 @@
   .club-scrapbook .club-session { margin: 18px 0; }
   #clubStatus { min-height: 28px; margin-bottom: 12px; }
   .filter-alternatives { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  html[data-mode='seagal'] :is(.journeys-nav,.passport-action) { display: none; }
   @media(max-width:900px) { .curated-grid { grid-template-columns: 1fr; } }
-  @media(max-width:760px) { .tabbar { grid-template-columns: repeat(5,minmax(0,1fr)); } .tabbar a { font-size: 10px; } .club-teaser { flex-direction: column; align-items: start; } #clubBody .card { padding: 20px; } html[data-mode='seagal'] .tabbar { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-  @media(max-width:520px) { .film-card-title { font-size: 1.1rem; inset-inline: 5px; } }
+  @media(max-width:760px) { .club-teaser { flex-direction: column; align-items: start; } #clubBody .card { padding: 20px; } }
   /* On a phone an envelope's films overlap into one row, like stubs fanned in a hand, and its card is tighter. */
   @media(max-width:520px) {
     .curated-grid { gap: 16px; margin-top: 16px; }

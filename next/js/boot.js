@@ -4,6 +4,10 @@
 // seconds: so the masthead is already the size it will be, and a tap on the envelope's button is kept.
 (function () {
   var root = document.documentElement;
+  // The address may ask for another page than Tonight. That page's code is fetched when the app starts
+  // (js/main.js); until it is in place the page shows the app's frame, not Tonight for a blink (css/base.css).
+  var asked = location.hash.slice(1);
+  if (/^(station|journeys|club|library|stats|settings)$/.test(asked)) root.dataset.page = asked;
   // A tap on the envelope's button before anything answers it: the button shows it was pressed
   // (css/tonight.css), and js/main.js opens the envelope as soon as the app is up.
   document.addEventListener("click", function early(e) {
@@ -26,6 +30,9 @@
     if (seagal || localStorage.getItem("kuvert:welcomed")) root.setAttribute("data-returning", "");
     if (seagal) {
       root.dataset.mode = "seagal";
+      // Its stylesheet is linked just above this script, not applied: applied now, it is part of the first paint.
+      var skin = document.getElementById("css-seagal");
+      if (skin) skin.media = "all";
       return;
     }
     // Swedish: the page stays hidden until main.js has translated it (css/base.css), so it never
@@ -33,6 +40,16 @@
     if (localStorage.getItem("kuvert:lang") === "sv") {
       root.lang = "sv";
       root.dataset.lang = "sv";
+      // The dictionary and the titles are fetched only in Swedish (js/i18n/index.js, titles.js): asked for
+      // now, they are on their way with the rest instead of after it. tests/unit/start.test.mjs holds this
+      // list to what those files import.
+      var swedish = ["js/i18n/sv.js", "js/i18n/journeys.js", "js/i18n/sv-more.js", "js/i18n/titles-sv.js"];
+      for (var i = 0; i < swedish.length; i++) {
+        var link = document.createElement("link");
+        link.rel = "modulepreload";
+        link.href = swedish[i];
+        document.head.appendChild(link);
+      }
     }
     var active = localStorage.getItem("kuvert:activeList");
     if (!active || active === "builtin") return;

@@ -1,7 +1,7 @@
 // The rebuild in a real browser: it starts clean on every page, and the evening works end to end.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { env, newContext, openPage, go, problems, nextProgress } from "./helpers.mjs";
+import { env, newContext, openPage, go, problems, nextProgress, started } from "./helpers.mjs";
 
 test("every page starts without errors or policy violations", async () => {
   const context = await newContext();
@@ -100,7 +100,7 @@ test("a saved ticket stays sealed: nothing names it or its year until the envelo
   };
   await sealed("saved");
   await page.reload();
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   await sealed("after a reload");
   // Opening the envelope reveals that film, not a new one.
   await page.click("#drawBtn");
@@ -135,14 +135,14 @@ test("SEAGAL: in through the brave link, out on the second request", async () =>
   const context = await newContext();
   const page = await openPage(context, "/#settings");
   await page.click("#braveLink");
-  await page.waitForFunction(() => document.documentElement.dataset.mode === "seagal" && window.kuvert?.app);
+  await started(page, { mode: "seagal" });
   assert.equal(await page.evaluate(() => window.kuvert.app.list.id), "seagal");
   assert.equal(await page.title(), "SEAGAL — Classified");
 
   await page.click("#standDownFooter");
   assert.match(await page.textContent("#toastText"), /Request denied/);
   await Promise.all([page.waitForEvent("load"), page.click("#standDownFooter")]);
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode ?? null), null);
   assert.equal(await page.evaluate(() => window.kuvert.app.list.id), "builtin");
   assert.deepEqual(await problems(page), []);

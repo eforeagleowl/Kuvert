@@ -180,6 +180,8 @@ export function exportableList(list) {
 
 // SEAGAL mode's list: Steven Seagal's filmography, deployed at random.
 export const SEAGAL_LIST_ID = "seagal";
+/** Galan, the full Best Picture ballot (js/fun/gala.js builds it): named here, so asking whether it is the list open costs nothing. */
+export const GALA_LIST_ID = "gala";
 export function installSeagalList(storage) {
   const lists = readCustomLists(storage);
   if (lists[SEAGAL_LIST_ID]?.version >= SEAGAL_LIST_VERSION) return;

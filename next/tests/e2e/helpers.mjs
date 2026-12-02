@@ -87,20 +87,36 @@ export async function servePosters(context, png) {
   return only;
 }
 
-/** Opens a page and collects everything that went wrong on it. */
-export async function openPage(context, path) {
+/** Opens a page and collects everything that went wrong on it. `cold`: see go(). */
+export async function openPage(context, path, options) {
   const page = await context.newPage();
   page.problems = [];
   page.on("pageerror", (e) => page.problems.push("pageerror: " + e.message));
   page.on("console", (m) => m.type() === "error" && !/net::ERR_FAILED|Failed to load resource/.test(m.text()) && page.problems.push("console: " + m.text()));
-  await go(page, path);
+  await go(page, path, options);
   return page;
 }
 
-export async function go(page, path) {
+/**
+ * Kuvert starts with Tonight alone: the other pages, the dialogs and the pictures are fetched when first
+ * asked for, and the film facts just after the start (js/main.js). A test about a page is not a test about
+ * its arrival, so by default everything is fetched before the test goes on, as it is on a device once the
+ * service worker has the app. `cold: true` leaves the page as a first visit finds it (tests/e2e/start.test.mjs
+ * is about that).
+ */
+export async function go(page, path, { cold = false } = {}) {
   await page.goto(env.url + path);
-  if (path.startsWith("/classic/")) await page.waitForFunction(() => typeof encode === "function" && document.readyState === "complete");
-  else await page.waitForFunction(() => window.kuvert?.app);
+  if (path.startsWith("/classic/")) return page.waitForFunction(() => typeof encode === "function" && document.readyState === "complete");
+  await started(page, { cold });
+}
+
+/**
+ * Waits for Kuvert to have started on a page (after the test opened it, or after Kuvert started again by
+ * itself: a new list, another mode), on the list or in the mode named if one is. Fetches the rest, as go() does.
+ */
+export async function started(page, { list = null, mode = null, cold = false } = {}) {
+  await page.waitForFunction(([list, mode]) => window.kuvert?.settled && (!list || window.kuvert.app.list.id === list) && (!mode || document.documentElement.dataset.mode === mode), [list, mode]);
+  if (!cold) await page.evaluate(() => window.kuvert.app.warm({ patient: false }));
 }
 
 /** Script errors, console errors and policy violations seen so far. */

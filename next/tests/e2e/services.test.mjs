@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newContext, openPage, withoutShippedPosters } from "./helpers.mjs";
+import { newContext, openPage, withoutShippedPosters, started } from "./helpers.mjs";
 import { FILMS } from "../../js/data/catalogue.js";
 
 const golden = JSON.parse(readFileSync(new URL("../fixtures/golden.json", import.meta.url), "utf8"));
@@ -200,6 +200,7 @@ test("GitHub sync: connecting and syncing sends what Kuvert Classic sends", asyn
       await page.evaluate((save) => localStorage.setItem("kuvert:v4", save), golden.builtin.full.browser);
       await page.reload();
       await page.waitForLoadState("load");
+      if (path === "/") await started(page);
       await page.evaluate((t) => {
         document.getElementById("syncToken").value = t;
         document.getElementById("syncConnect").click();

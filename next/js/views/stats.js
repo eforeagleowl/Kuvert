@@ -7,6 +7,7 @@ import { byYear } from "../state/catalog.js";
 import { dayShort, dateFull, isoDay, isoToDate, defaultWatchDate } from "../state/dates.js";
 import { t, LOCALE, swedish, decimal, listOf } from "../i18n/index.js";
 import { titleParts } from "../i18n/titles.js";
+import { yearOnOffer } from "../state/year.js";
 import { plural, starText, statsData, paceData, paceText, computeMilestones, rankedFilms, unrankedFilms, watchDayCounts, eveningFacts, watchedFilms, ratingOf, punchCard, CLIPS, decadeStrips } from "../state/stats.js";
 
 // A 5×7 dot font for the LED board.
@@ -278,7 +279,7 @@ export class Stats {
     $("rankSummary").textContent = t("{n} ranked", { n: ranked.length }) + (unranked.length ? t(" · {n} to place", { n: unranked.length }) : "");
     $("copyRanking").hidden = $("shareRanking").hidden = !ranked.length;
     // The film year: on offer once a watch has a date. In January it is the year that just ended.
-    const year = this.app.share.yearOnOffer();
+    const year = yearOnOffer(p);
     $("shareYear").hidden = !year;
     if (year) $("shareYearLabel").textContent = t("Share your film year · {year}", { year });
     // The top ten, with the rest a tap away. A list only a little longer is shown whole.

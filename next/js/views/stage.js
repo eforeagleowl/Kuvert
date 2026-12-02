@@ -14,7 +14,7 @@ import { starText, ratingWord, allWatched, finaleData, plural, envelopeMarks } f
 import { fmtDay, dayLong, dateFull, defaultWatchDate } from "../state/dates.js";
 import { t, decimal } from "../i18n/index.js";
 import { titleParts } from "../i18n/titles.js";
-import { metadataFor } from "./journeys.js";
+import { metadataFor } from "../state/facts.js";
 import { premises } from "../i18n/premises.js";
 
 const VERDICTS = [
@@ -930,6 +930,9 @@ export class Stage {
     this.app.seagalCassette?.(f);
     this.paintPremise(f, req);
     if (!f) return;
+    // What Kuvert knows about the film (js/state/facts.js) may still be on its way just after the start.
+    await this.app.facts;
+    if (req !== this.infoReq) return;
     if (f.kind === "album") {
       // An album on the list: nothing to look up on TMDB.
       this.ticket.classList.add("no-details");

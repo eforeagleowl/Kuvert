@@ -1,13 +1,13 @@
 import { $, h, s, icon, copyText, keepFocus } from "../ui/dom.js";
-import { t, swedish, LOCALE } from "../i18n/index.js";
+import { t, LOCALE, localized } from "../i18n/index.js";
+import { metadataFor } from "../state/facts.js";
 import { localFilm, titleParts } from "../i18n/titles.js";
-import { CURATED_COLLECTIONS, CURATED_METADATA } from "../data/curated.js";
+import { CURATED_COLLECTIONS } from "../data/curated.js";
 import { AWARD_LISTS } from "../data/award-lists.js";
-import { BASIC_METADATA } from "../data/basics.js";
 import { buildListDefinition, readCustomLists, writeCustomLists, supersede, renameSave } from "../data/lists.js";
 import { KEYS } from "../compat/keys.js";
 import { invitationURL, decodeInvitation } from "../journeys/invitations.js";
-import { qrSVG } from "../journeys/qr.js";
+import { qrLater } from "../journeys/qr-later.js";
 import { download } from "../storage/files.js";
 import { exportLibrary, readLibraryBackup, previewLibraryRestore, restoreLibrary } from "../storage/library-backup.js";
 import { Passport } from "../journeys/passport.js";
@@ -21,48 +21,10 @@ import { imageUrl } from "../tmdb/client.js";
 // The built-in list's posters, for the envelopes' films that are on it too.
 const BUILTIN_POSTERS = freshPosters(POSTERS, POSTERS_AT);
 
-export const localized = value => typeof value === "string" ? value : value?.[swedish ? "sv" : "en"] || value?.en || "";
-export function metadataFor(id) { return CURATED_METADATA[id] || BASIC_METADATA[id] || null; }
-export function seedBasics(store) {
-  let changed = false;
-  for (const f of store.catalog.films) {
-    const data = metadataFor(f.id);
-    if (!data) continue;
-    if (!store.p.runtimes[f.id] && Number.isFinite(data.runtime)) { store.p.runtimes[f.id] = data.runtime; changed = true; }
-    if (!Object.hasOwn(store.p.moodSuggestions, f.id) && data.moods?.length) { store.p.moodSuggestions[f.id] = [...data.moods]; changed = true; }
-  }
-  // Metadata is not a watched mark and must not cause sync, milestones, or backup reminders.
-  if (changed && !store.writeLocked) store.persist();
-}
-
-// An envelope's films can change in a later version (A Swedish Winter's version 2 swapped a film), and an
-// award list grows by a winner a year. A copy installed earlier is brought up to date when Kuvert starts,
-// unless its progress mentions a film that's no longer in it: then it stays as it was, so nothing
-// recorded there is lost.
-export function upgradeCurated(storage, packs = [...CURATED_COLLECTIONS, ...AWARD_LISTS]) {
-  let lists;
-  try { lists = readCustomLists(storage); } catch { return; }
-  const rebuilt = [];
-  for (const pack of packs) {
-    const old = lists[pack.id];
-    if (!old || (old.version || 1) >= (pack.version || 1)) continue;
-    const keep = new Set(pack.films.map((f) => f.id));
-    const gone = (old.films || []).map((f) => f.id).filter((id) => !keep.has(id));
-    // The save carries a copy of the list itself; only its progress counts here.
-    let progress = "";
-    try {
-      const { list: _l, definition: _d, catalogue: _c, ...rest } = JSON.parse(storage.getItem(KEYS.list(pack.id)) || "{}");
-      progress = JSON.stringify(rest);
-    } catch { continue; }
-    if (gone.some((id) => progress.includes('"' + id + '"'))) continue;
-    lists[pack.id] = supersede(old, { ...buildListDefinition(pack), version: pack.version || 1 });
-    rebuilt.push([old, lists[pack.id]]);
-  }
-  if (!rebuilt.length) return;
-  try { writeCustomLists(storage, lists); } catch { return; }
-  // A list that changed length has a new catalogue name: its save takes it too (js/data/lists.js).
-  for (const [old, fresh] of rebuilt) renameSave(storage, old, fresh);
-}
+// What other modules used to find here, where it lived before the page became one that loads when opened.
+export { localized };
+export { metadataFor, seedBasics } from "../state/facts.js";
+export { upgradeCurated } from "../journeys/upgrade.js";
 
 // An envelope with a season leads the shelf while it lasts: the Christmas envelope from November to Epiphany.
 export function inSeason(pack, now = new Date()) {
@@ -76,10 +38,6 @@ export function inSeason(pack, now = new Date()) {
 export const shelfOrder = (packs, now = new Date()) => [...packs.filter((p) => inSeason(p, now)), ...packs.filter((p) => !inSeason(p, now))];
 
 const button = (text, fn, cls = "btn") => h("button", { type: "button", class: cls, text: t(text), on: { click: fn } });
-const sourceLink = source => {
-  const url = typeof source === "string" ? source : source?.url;
-  try { const u = new URL(url); return u.protocol === "https:" ? h("a", { href:u.href,target:"_blank",rel:"noopener",text:t("Source") }) : null; } catch { return null; }
-};
 
 export class Journeys {
   constructor(app) {
@@ -88,8 +46,6 @@ export class Journeys {
     this.dialog = $("journeyDialog");
     $("journeyClose").addEventListener("click", () => this.dialog.close());
     this.dialog.addEventListener("close", () => { if (this.pendingLibraryRestore) { this.pendingLibraryRestore = null; location.reload(); } });
-    $("saveLibrary").addEventListener("click", () => this.backup());
-    this.contextKey = null;
   }
   open(title, ...children) {
     $("journeyTitle").textContent = title;
@@ -189,19 +145,6 @@ export class Journeys {
       h("ol",{class:"journey-film-list"},...pack.films.map(f=>h("li",{},h("strong",{},...titleParts(localFilm(f))),h("span",{text:f.y+" · "+(metadataFor(f.id)?.runtime || "—")+" min"})))),
       ...(here ? [] : [button(kind === "list" ? "Start this list" : "Start this envelope",()=>this.start(pack),"btn btn-primary")]));
   }
-  context(f) {
-    const data = f && metadataFor(f.id), key = f?.id+":"+this.app.store.p.seen.has(f?.id)+":"+this.app.stage.open;
-    if (key===this.contextKey) return;
-    this.contextKey=key;
-    const target=$("filmContext");target.hidden=!data || !this.app.stage.open || this.app.stage.finale;
-    if(target.hidden) return;
-    const watched=this.app.store.p.seen.has(f.id);
-    // replaceChildren would print a null as the word "null": only real nodes go in.
-    target.replaceChildren(...[h("p",{class:"kicker",text:t(data.context?"A note from the curator":"About this presentation")}),data.context?h("p",{text:localized(data.context)}):null,
-      data.editionNote || data.editionNotes ? h("p",{class:"fine",text:localized(data.editionNote || data.editionNotes)}):null,
-      data.questions ? watched ? h("details",{},h("summary",{text:t("After the film · conversation starters")}),h("ol",{},...(localized(data.questions) instanceof Array?localized(data.questions):data.questions?.[swedish?"sv":"en"] || []).map(q=>h("li",{text:q})))) :
-      h("p",{class:"fine",text:t("Discussion prompts open after you mark the film watched.")}) : null,sourceLink(data.source)].filter(Boolean));
-  }
   // Share on the ticket: the ticket as a picture, or a sealed invitation.
   shareChoice(f) {
     this.open(t("Share tonight’s film"),h("p",{text:t("Send the ticket as a picture, or as a sealed invitation: your friend opens an envelope to see the film.")}),
@@ -219,7 +162,7 @@ export class Journeys {
           // The original title travels: the friend's Kuvert shows it in their own language.
           const url=invitationURL(location.href,{v:1,film:{id:f.id,t:f.orig??f.t,y:f.y},date:date.value,message:message.value});
           const field=h("textarea",{readOnly:true,value:url,rows:3,attrs:{"aria-label":t("Invitation link")}});
-          output.replaceChildren(qrSVG(url,t("Scan to open the sealed invitation")),field,
+          output.replaceChildren(qrLater(url,t("Scan to open the sealed invitation")),field,
             h("div",{class:"row"},button("Copy link",async()=>{if(await copyText(url,field))this.app.toast.show(t("Invitation link copied."));}),
               button("Share invitation",async()=>{try{if(navigator.share)await navigator.share({title:"Kuvert",url});else await copyText(url,field);}catch(e){if(e.name!=="AbortError")this.app.toast.show(t("Could not share the invitation."));}})),
             h("p",{class:"fine",text:t("The seal hides the title during the reveal; the link is not encrypted. Anyone with it can open it.")}));

@@ -201,6 +201,9 @@
   }
   .field {
     display: grid;
+    /* Its one column is as wide as the field's place, never as wide as what is in it: a select with a long
+       option (a list with a long name) is cut short instead of pushing past the screen's edge. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     font-size: var(--fs-2);
     color: var(--muted);

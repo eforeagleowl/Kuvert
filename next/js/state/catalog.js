@@ -48,7 +48,8 @@ export function freshPosters(posters, at, now = new Date()) {
 
 /**
  * @param {ReturnType<import("../data/lists.js").resolveList>} list
- * @param {{ posters?: Record<string, [number, string]> }} [o] Kuvert's own posters (js/data/posters.js)
+ * @param {{ posters?: Record<string, [number, string]> }} [o] Kuvert's own posters (js/data/posters.js),
+ *   where they are at hand already; the app hands them over once it is up (learnPosters).
  */
 export function makeCatalog(list, { posters = {} } = {}) {
   // In Swedish mode the catalog's own copies carry the Swedish title, the original in `orig`
@@ -164,7 +165,13 @@ export function makeCatalog(list, { posters = {} } = {}) {
     // (js/data/posters.js), starting from the entry the film table names and checking it is the film.
     // They are keyed by film id, like Swedish titles, so every list with the film has them. Your own
     // match and poster still come first (js/state/store.js, js/tmdb/client.js).
-    hasPosters: films.some((f) => Object.hasOwn(posters, f.id)),
+    get hasPosters() {
+      return films.some((f) => Object.hasOwn(posters, f.id));
+    },
+    /** The list's posters, once fetched (js/state/facts.js): film id → [TMDB id, poster path]. */
+    learnPosters(fresh) {
+      posters = fresh || {};
+    },
     tmdbId: (id) => (Object.hasOwn(posters, id) ? posters[id][0] : null),
     poster: (id) => (Object.hasOwn(posters, id) ? posters[id][1] : null),
     matchesSearch,

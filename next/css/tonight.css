@@ -681,6 +681,10 @@
   .case-no {
     display: none;
   }
+  /* SEAGAL's stamps on the ticket (css/seagal.css): in any other mode the place kept for them takes no room. */
+  .case-stamps:empty {
+    display: none;
+  }
   /* The envelope collects a mark for each milestone earned (js/ui/marks.js), each in its own place on
      the front: labels on the left, ink and a gold seal on the right. Sized with the envelope. */
   .env-marks {
@@ -2049,5 +2053,50 @@
   }
   .welcome .fine {
     font-size: var(--fs-2);
+  }
+}
+
+/* The way to the station stands on Tonight, so its rules are here from the start. They keep the station's place
+   in the cascade; the rest of the station is in css/station.css, which arrives with the station. */
+@layer station {
+  /* ---------------------------------------------------------------- the way there, from Tonight */
+  /* A quiet link under the draw button: the station draws the same film, a different way. */
+  .to-station {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 0 var(--s-2);
+    border-radius: var(--r-1);
+    color: var(--muted);
+    font-size: var(--fs-2);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--t-1);
+  }
+  .to-station span {
+    color: var(--brass);
+    font: italic 600 var(--fs-3) / 1 var(--font-display);
+  }
+  .to-station .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--brass);
+  }
+  .to-station:hover {
+    color: var(--text);
+  }
+  .to-station:hover .icon {
+    animation: st-chug 0.5s var(--ease) 2;
+  }
+  @keyframes st-chug {
+    50% {
+      transform: translateY(-2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .to-station:hover .icon {
+      animation: none;
+    }
   }
 }

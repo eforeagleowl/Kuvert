@@ -1,0 +1,154 @@
+/* The Settings page. Linked from the start without being applied; turned on when the page first opens (js/lazy.js). */
+@layer pages {
+  /* ---------------------------------------------------------------- settings */
+  .settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+  @media (min-width: 900px) {
+    .settings {
+      grid-template-columns: 190px minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .settings-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  @media (min-width: 900px) {
+    .settings-nav {
+      position: sticky;
+      top: calc(90px + env(safe-area-inset-top, 0px));
+      flex-direction: column;
+    }
+  }
+  .settings-nav a {
+    padding: 8px 12px;
+    border-radius: var(--r-1);
+    color: var(--muted);
+    font-size: var(--fs-3);
+    text-decoration: none;
+  }
+  .settings-nav a:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .settings-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+  .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+    outline: none;
+  }
+  .group > h2 {
+    color: var(--paper);
+    font: 600 var(--fs-6) / 1.1 var(--font-display);
+  }
+  .setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* as wide as the card, whatever is in it (see .field) */
+    gap: var(--s-3);
+    padding: var(--s-5);
+  }
+  .setting-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .setting-head .icon {
+    color: var(--brass);
+  }
+  .setting-title {
+    color: var(--paper);
+    font-size: var(--fs-4);
+    font-weight: 600;
+  }
+  details.setting > summary {
+    color: var(--paper);
+    font-size: var(--fs-4);
+    font-weight: 600;
+  }
+  details.setting[open] > summary {
+    margin-bottom: var(--s-2);
+  }
+  details.setting > :not(summary) + :not(summary) {
+    margin-top: var(--s-3);
+  }
+  .setting input:not([type="checkbox"], [type="radio"]) {
+    width: 100%;
+  }
+  .reset-row {
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line-soft);
+  }
+  .services {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 4px 12px;
+    max-height: 320px;
+    overflow: auto;
+    padding: 4px;
+  }
+  .service-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    font-size: var(--fs-2);
+  }
+  .loader-meter {
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--well);
+    overflow: hidden;
+  }
+  .loader-meter i {
+    display: block;
+    height: 100%;
+    width: var(--p, 0%);
+    background: var(--brass);
+    transition: --p 0.5s var(--ease);
+  }
+  .about-meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 18px;
+    margin: 0;
+    font-size: var(--fs-3);
+  }
+  .about-meta dt {
+    color: var(--muted);
+  }
+  .about-meta dd {
+    margin: 0;
+  }
+  .tmdb-credit {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    color: var(--muted);
+    font-size: var(--fs-2);
+  }
+  .tmdb-logo {
+    flex: none;
+  }
+  /* SEAGAL's door and Galan's (js/fun/gala.js), side by side; whichever is hidden takes no room. */
+  .secret-door {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--s-1) var(--s-4);
+  }
+  /* A real italic (the text face is loaded without one, so the browser would slant it): the display face's. */
+  .secret-door .link {
+    color: var(--faint);
+    font: italic 500 1.2rem var(--font-display);
+  }
+
+}

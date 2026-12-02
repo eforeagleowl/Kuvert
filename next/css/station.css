@@ -3,42 +3,6 @@
    below, so those stay plain hex rather than color-mix(). Galan's Union Station and SEAGAL's depot
    repaint it at the end (html[data-station]). */
 @layer station {
-  /* ---------------------------------------------------------------- the way there, from Tonight */
-  /* A quiet link under the draw button: the station draws the same film, a different way. */
-  .to-station {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    min-height: 44px;
-    padding: 0 var(--s-2);
-    border-radius: var(--r-1);
-    color: var(--muted);
-    font-size: var(--fs-2);
-    font-weight: 500;
-    text-decoration: none;
-    transition: color var(--t-1);
-  }
-  .to-station span {
-    color: var(--brass);
-    font: italic 600 var(--fs-3) / 1 var(--font-display);
-  }
-  .to-station .icon {
-    width: 16px;
-    height: 16px;
-    color: var(--brass);
-  }
-  .to-station:hover {
-    color: var(--text);
-  }
-  .to-station:hover .icon {
-    animation: st-chug 0.5s var(--ease) 2;
-  }
-  @keyframes st-chug {
-    50% {
-      transform: translateY(-2px);
-    }
-  }
-
   /* ---------------------------------------------------------------- the page */
   .page-station {
     --flap-face: #14243a;

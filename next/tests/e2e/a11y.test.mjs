@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { env, go } from "./helpers.mjs";
+import { env, go, started } from "./helpers.mjs";
 
 // Found wherever the packages are installed: beside this Kuvert, or a folder up while it is built in next/.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -40,7 +40,7 @@ async function open(lang, mode, width) {
   if (mode === "gala") {
     await page.evaluate(() => window.kuvert.app.router.show("settings"));
     await Promise.all([page.waitForEvent("load"), page.click("#galaLink")]);
-    await page.waitForFunction(() => window.kuvert?.app);
+    await started(page);
   }
   // Some history, so the Library, Stats and the calendar have something in them.
   await page.evaluate(() => {

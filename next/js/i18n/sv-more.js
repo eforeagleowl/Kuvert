@@ -5,4 +5,7 @@ export const MORE_SV = {
   "Preview": "Förhandsvisning",
   "A preview of the next Kuvert. Your progress is the same in both.": "En förhandsvisning av nästa Kuvert. Dina framsteg är desamma i båda.",
   "Back to Kuvert": "Tillbaka till Kuvert",
+  // A page that is fetched when it first opens (js/main.js).
+  "That page couldn't be fetched. Check your connection and try again.": "Sidan gick inte att hämta. Kontrollera anslutningen och försök igen.",
+  "That couldn't be fetched. Check your connection and try again.": "Det gick inte att hämta. Kontrollera anslutningen och försök igen.",
 };

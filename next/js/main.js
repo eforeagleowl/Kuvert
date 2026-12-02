@@ -5,12 +5,15 @@
 //   js/state    progress and the rules (store, draw, stats, merge)
 //   js/storage  backup files and sync      js/tmdb     film details
 //   js/views    the pages                  js/ui       small building blocks
+//
+// Only what the first screen needs is imported here: Tonight, with its envelope. The other pages, the
+// dialogs, the pictures and the modes are fetched the first time they are asked for (js/lazy.js), and
+// what Kuvert knows about each film arrives just after the app is up (js/state/facts.js).
 import { $, h, s, transition, reduceMotion } from "./ui/dom.js";
 import { Toast, announce } from "./ui/toast.js";
-import { Dialogs } from "./ui/dialogs.js";
 import { Horse } from "./ui/horse.js";
 import { makeSounds } from "./ui/sounds.js";
-import { resolveList } from "./data/lists.js";
+import { resolveList, readCustomLists, GALA_LIST_ID } from "./data/lists.js";
 import { makeCatalog, freshPosters } from "./state/catalog.js";
 import { Store } from "./state/store.js";
 import { weekStreak, tallyNote, plural } from "./state/stats.js";
@@ -20,28 +23,22 @@ import { Safekeeping } from "./storage/safekeeping.js";
 import { Details } from "./tmdb/client.js";
 import { Stage } from "./views/stage.js";
 import { Evening } from "./views/evening.js";
+import { FilmContext } from "./views/context.js";
 import { InstallHint } from "./ui/install.js";
-import { Library } from "./views/library.js";
-import { Stats } from "./views/stats.js";
-import { Settings } from "./views/settings.js";
 import { Rails } from "./views/rails.js";
 import { GroupNight } from "./views/group.js";
-import { Station } from "./views/station.js";
-import { Share } from "./share/images.js";
-import { enterSeagal, installSeagal, makeStandDown } from "./fun/seagal.js";
-import { GALA, GALA_LIST_ID, enterGala, leaveGala, installGala } from "./fun/gala.js";
 import { carryWatched } from "./state/shared.js";
 import { PALETTES } from "./data/catalogue.js";
-import { t, translatePage } from "./i18n/index.js";
-import { POSTERS, POSTERS_AT } from "./data/posters.js";
-
-import { Journeys, seedBasics, localized, upgradeCurated } from "./views/journeys.js";
-import { Club } from "./views/club.js";
-import { CURATED_COLLECTIONS } from "./data/curated.js";
-import { AWARD_LISTS } from "./data/award-lists.js";
+import { KEYS } from "./compat/keys.js";
+import { t, translatePage, localized } from "./i18n/index.js";
 import { premises } from "./i18n/premises.js";
+import { learnFacts, seedBasics } from "./state/facts.js";
+import { later, sheet } from "./lazy.js";
+
 const arrivalHash = location.hash;
 const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "settings"];
+/** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
+const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], settings: ["settings"] };
 
 function safeStorage() {
   try {
@@ -53,6 +50,8 @@ function safeStorage() {
     return null;
   }
 }
+// When the browser has a moment: for what can wait until the first screen is up and answering.
+const idle = (fn, timeout = 4000) => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 1500));
 
 // Swedish mode translates the page's own text before anything else reads it.
 translatePage();
@@ -60,12 +59,17 @@ document.documentElement.dataset.translated = "";
 
 const storage = safeStorage();
 const seagal = document.documentElement.dataset.mode === "seagal";
-if (storage) upgradeCurated(storage); // before the list is read: an envelope may have a newer version
+// Before the list is read: an envelope or an award list installed here may have a newer version. Only
+// someone who has installed a list has anything to bring up to date.
+let installed = {};
+try {
+  if (storage) installed = readCustomLists(storage);
+} catch {}
+if (storage && Object.keys(installed).length) (await import("./journeys/upgrade.js")).upgradeCurated(storage);
 const list = resolveList(storage || { getItem: () => null });
-const catalog = makeCatalog(list, { posters: freshPosters(POSTERS, POSTERS_AT) });
+const catalog = makeCatalog(list);
 const store = new Store({ list, catalog, storage });
 const loadError = store.load();
-seedBasics(store);
 
 /** Everything the views share. */
 const app = {
@@ -79,6 +83,17 @@ const app = {
   announce,
   streak: () => weekStreak(store.p, catalog),
 };
+// Running times, directors, moods, the envelopes' notes and the list's posters: fetched now that the app
+// is starting, and never waited for by the envelope. Whatever shows a film waits for them (`app.facts`).
+let settled = false;
+app.facts = learnFacts().then(
+  ({ posters, postersAt }) => {
+    catalog.learnPosters(freshPosters(posters, postersAt));
+    seedBasics(store);
+  },
+  () => {}, // couldn't be fetched: films show without them, as they do offline before the first full visit
+);
+app.facts.then(() => app.renderSoon?.());
 app.details = new Details({ store });
 app.sync = new Sync({ store, storage: storage || { getItem: () => null, setItem() {}, removeItem() {} } });
 app.files = new FileBackup({ store });
@@ -94,9 +109,47 @@ app.toast = new Toast({
     if (!$("drawBtn").hidden) $("drawBtn").focus();
   },
 });
-app.dialogs = new Dialogs(app);
 app.horse = new Horse({ store, play: app.play, announce, seagal });
-app.share = new Share(app);
+
+// ---------------------------------------------------------------- what loads when it's first asked for
+// Each is a stand-in until then: the methods named can be called at once and are carried out when the
+// real thing has arrived (js/lazy.js). A page's stylesheet is turned on with it.
+const PARTS = [];
+const part = (name, load, methods, styles = []) =>
+  PARTS.push(name) &&
+  (app[name] = later(
+    async () => {
+      const [made] = await Promise.all([load(), ...styles.map(sheet)]);
+      return made;
+    },
+    methods,
+    (real) => (app[name] = real),
+    // Asked for by a tap, and it couldn't be fetched: say so. (What Kuvert asks for by itself asks quietly.)
+    () => app.toast.show(t("That couldn't be fetched. Check your connection and try again.")),
+  ));
+part("dialogs", async () => new (await import("./ui/dialogs.js")).Dialogs(app), ["confirm", "editDate", "editReview", "editMoods", "openCode", "readProgress", "requestRestore", "resumePendingRestore", "letterboxd", "listDraft", "lightbox"]);
+part("share", async () => new (await import("./share/images.js")).Share(app), ["ticket", "ranking", "year", "milestone", "deliver"]);
+// The pages that list films show their facts, so they wait for those too.
+part("library", async () => (await app.facts, new (await import("./views/library.js")).Library(app)), ["render", "setBackfill", "syncPosters", "stopPosters", "retryPosters"], ["css-library"]);
+// Stats shows films with the Library's own thumbnails, so it brings the Library along.
+part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"], ["css-stats"]);
+part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile"], ["css-settings"]);
+part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
+part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys"]);
+part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
+/**
+ * Fetches every part nobody has asked for yet, one at a time and never during a draw. Once the service
+ * worker has the whole app (below) that is a read from the device, and no page waits on its first opening.
+ */
+app.warm = async ({ patient = true } = {}) => {
+  for (const name of PARTS) {
+    if (patient) {
+      while (app.stage?.busy) await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise((resolve) => idle(resolve, 2000));
+    }
+    await app[name].ready().catch(() => {});
+  }
+};
 
 // ---------------------------------------------------------------- shared actions
 app.toggleShelf = (id) => {
@@ -148,46 +201,65 @@ app.confetti = () => {
 // ---------------------------------------------------------------- the router
 // Pages live at #tonight, #library, #stats and #settings; tab switches slide in the direction of travel.
 // #station is a mode of Tonight (its tab stays lit): the board rises into view, and sinks away again.
-let page = null;
+let page = null,
+  wanted = null; // the page last asked for: one that is still being fetched gives way to it
 app.router = {
   get page() {
     return page;
   },
   /** Shows a page. Resolves once it's in place (after the transition, where there is one). */
-  show(name, { focus = true, push = true } = {}) {
+  show(name, opts = {}) {
     if (!PAGES.includes(name)) name = "tonight";
-    if (name === page) {
-      if (focus && name !== "tonight") $(name === "library" ? "libraryHeading" : name + "Heading")?.focus({ preventScroll: true });
-      return Promise.resolve();
-    }
-    const from = page;
-    const dir = name === "station" ? "station" : from === "station" && name === "tonight" ? "envelope" : from && PAGES.indexOf(name) < PAGES.indexOf(from) ? "back" : "forward";
-    page = name;
-    if (push && from) history.pushState({ page: name }, "", "#" + name);
-    const tab = name === "station" ? "tonight" : name === "club" ? "journeys" : name;
-    const swap = () => {
-      for (const p of PAGES) $("page-" + p).hidden = p !== name;
-      document.documentElement.dataset.page = name;
-      for (const a of document.querySelectorAll("a[data-route]"))
-        if (a.dataset.route === tab && !a.closest(".page")) a.setAttribute("aria-current", "page");
-        else a.removeAttribute("aria-current");
-      if (from === "station") app.station.hide();
-      if (name === "station") app.station.show();
-      render();
-      if (from) window.scrollTo({ top: 0 });
-    };
-    const shown = (from ? transition(swap, [dir]) : Promise.resolve(swap())).then(() => {
-      if (name === "stats") app.stats.enter();
-      if (name === "library") app.library.syncPosters();
-      if (name === "club") app.club?.render();
-    });
-    if (focus && from) {
-      const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
-      requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
-    }
-    return shown;
+    wanted = name;
+    const missing = (NEEDS[name] || []).filter((part) => !app[part].loaded);
+    // Here already: shown at once, as it always was.
+    if (!missing.length) return place(name, opts);
+    // Its code and styles first. Nothing moves until they are here; if they can't be had, nothing moves at all.
+    document.documentElement.dataset.fetching = name;
+    return Promise.all(missing.map((part) => app[part].ready()))
+      .then(
+        () => (wanted === name ? place(name, opts) : undefined),
+        () => void (wanted === name && app.toast.show(t("That page couldn't be fetched. Check your connection and try again."))),
+      )
+      .finally(() => {
+        if (document.documentElement.dataset.fetching === name) delete document.documentElement.dataset.fetching;
+      });
   },
 };
+function place(name, { focus = true, push = true } = {}) {
+  if (name === page) {
+    if (focus && name !== "tonight") $(name === "library" ? "libraryHeading" : name + "Heading")?.focus({ preventScroll: true });
+    return Promise.resolve();
+  }
+  const from = page;
+  const dir = name === "station" ? "station" : from === "station" && name === "tonight" ? "envelope" : from && PAGES.indexOf(name) < PAGES.indexOf(from) ? "back" : "forward";
+  page = name;
+  if (push && from) history.pushState({ page: name }, "", "#" + name);
+  const tab = name === "station" ? "tonight" : name === "club" ? "journeys" : name;
+  const swap = () => {
+    for (const p of PAGES) $("page-" + p).hidden = p !== name;
+    document.documentElement.dataset.page = name;
+    for (const a of document.querySelectorAll("a[data-route]"))
+      if (a.dataset.route === tab && !a.closest(".page")) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    if (from === "station") app.station.hide();
+    if (name === "station") app.station.show();
+    render();
+    if (from) window.scrollTo({ top: 0 });
+  };
+  const shown = (from ? transition(swap, [dir]) : Promise.resolve(swap())).then(() => {
+    if (name === "stats") app.stats.enter();
+    if (name === "library") app.library.syncPosters();
+    if (name === "club") app.club.render();
+    // The Envelopes page offers a film club only where a club service answers: asked once, on the way in.
+    if (name === "journeys") checkClub();
+  });
+  if (focus && from) {
+    const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
+    requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
+  }
+  return shown;
+}
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-route]");
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -202,27 +274,31 @@ window.addEventListener("popstate", () => {
 
 // ---------------------------------------------------------------- views
 app.stage = new Stage(app);
-app.library = new Library(app);
-app.stats = new Stats(app);
 app.install = new InstallHint(app);
 app.evening = new Evening(app);
-app.settings = new Settings(app);
+app.context = new FilmContext(app);
 app.rails = new Rails(app);
 app.group = new GroupNight(app);
-app.station = new Station(app);
-app.journeys = new Journeys(app);
-app.club = new Club(app);
-if (seagal) installSeagal(app);
-$("braveLink").addEventListener("click", () => storage && enterSeagal(storage));
+// Buttons that stand on one page and belong to another's code: the passport (kept with the Envelopes
+// page) opens from Stats, and "Back up every list" from Settings.
+$("openPassport").addEventListener("click", () => app.journeys.ready().then((journeys) => journeys.passport.show()));
+$("saveLibrary").addEventListener("click", () => app.journeys.backup());
+// SEAGAL, behind "for the brave.": its skin is on before the first paint (js/boot.js); its words here.
+const seagalMode = seagal ? await import("./fun/seagal.js") : null;
+seagalMode?.installSeagal(app);
+$("braveLink").addEventListener("click", () => storage && import("./fun/seagal.js").then((m) => m.enterSeagal(storage)));
 // Galan, the full Best Picture ballot: an extra mode beside the regular list (js/fun/gala.js).
 const gala = !seagal && list.id === GALA_LIST_ID;
 $("galaLink").hidden = seagal;
-$("galaLink").addEventListener("click", () => storage && enterGala(storage));
-for (const id of ["galaLeave", "galaLeaveFooter"]) $(id).addEventListener("click", () => storage && leaveGala(storage));
-if (gala) installGala(app);
-const standDown = makeStandDown(app);
-$("standDown").addEventListener("click", standDown);
-$("standDownFooter").addEventListener("click", standDown);
+$("galaLink").addEventListener("click", () => storage && import("./fun/gala.js").then((m) => m.enterGala(storage)));
+for (const id of ["galaLeave", "galaLeaveFooter"]) $(id).addEventListener("click", () => storage && import("./fun/gala.js").then((m) => m.leaveGala(storage)));
+if (gala) (await import("./fun/gala.js")).installGala(app);
+// Standing down is only ever on offer in SEAGAL, where its code is here already.
+const standDown = seagalMode?.makeStandDown(app);
+for (const id of ["standDown", "standDownFooter"]) $(id).addEventListener("click", () => standDown?.());
+// Galan and SEAGAL have stations of their own (Union Station, the depot), and the way there from Tonight
+// carries the station's name: in those modes the station is fetched at the start, to hang its signs.
+if (gala || seagal) await app.station.ready();
 
 // ---------------------------------------------------------------- rendering
 let scheduled = false;
@@ -236,8 +312,7 @@ app.renderSoon = () => {
 // already has its line, and they join the search: the Library finds films by what they are about.
 let learnt = null;
 app.learnPremises = () => (learnt ||= premises().then((lines) => void (catalog.learnPremises(lines) && store.settings.query.trim() && app.renderSoon())));
-if (typeof requestIdleCallback === "function") requestIdleCallback(app.learnPremises, { timeout: 4000 });
-else setTimeout(app.learnPremises, 1500);
+idle(app.learnPremises);
 function render() {
   scheduled = false;
   const n = store.p.seen.size,
@@ -250,18 +325,19 @@ function render() {
   );
   $("progressFill").style.setProperty("--p", (total ? (n / total) * 100 : 0) + "%");
   app.stage.render();
-  app.journeys.context(app.stage.shown);
+  app.context.render(app.stage.shown);
   app.evening.render();
   app.horse.render();
   app.rails.render();
   app.group.render();
+  // A page is only ever the one on screen once its code is here (the router sees to that).
   if (page === "station") app.station.render();
   if (page === "journeys") app.journeys.render();
   if (page === "club" && !app.club.client.room) app.club.render();
   if (page === "library") app.library.render();
   if (page === "stats") app.stats.render();
   if (page === "settings") app.settings.render();
-  app.settings.renderBackup();
+  app.settings.loaded?.renderBackup();
 }
 app.render = render;
 
@@ -274,7 +350,7 @@ store.addEventListener("change", (e) => {
   }
   if (e.detail.saved && !store.writeLocked) {
     if (app.files.handle) app.files.queueWrite();
-    app.sync.schedule(() => app.settings.syncNow({ quiet: true }));
+    app.sync.schedule(() => app.settings.ready().then((settings) => settings.syncNow({ quiet: true }), () => {}));
     // Once there's something to lose, ask the browser to keep it (some ask you, so after a tap).
     if (store.p.seen.size) app.safekeeping.ask().then(() => app.renderSoon());
   }
@@ -307,7 +383,9 @@ $("unreadableFresh").addEventListener("click", async () => {
 // The list's own name, counts and colors.
 for (const el of document.querySelectorAll("[data-count]")) el.textContent = String(catalog.films.length);
 if (!seagal) {
-  const editorial = list.id === GALA_LIST_ID ? GALA : [...CURATED_COLLECTIONS, ...AWARD_LISTS].find(p => p.id === list.id);
+  // Kuvert's own list is named in the page. An envelope, an award list and Galan carry their names in both
+  // languages, where the lists live (fetched only when one of them is the list open).
+  const editorial = list.id === "builtin" ? null : gala ? (await import("./fun/gala.js")).GALA : (await import("./journeys/upgrade.js")).PACKS.find((p) => p.id === list.id);
   const displayName = editorial ? localized(editorial.title || editorial.name) : list.name;
   for (const el of document.querySelectorAll("[data-name]")) el.textContent = displayName;
   // Long names: the masthead and the envelope's name mark size themselves by these (css/tonight.css).
@@ -328,8 +406,7 @@ document.addEventListener("keydown", (e) => {
     typing = t?.matches?.("input,textarea,select") || t?.isContentEditable;
   if (e.key === "/" && !typing) {
     e.preventDefault();
-    app.router.show("library", { focus: false });
-    requestAnimationFrame(() => $("search").focus());
+    app.router.show("library", { focus: false }).then(() => requestAnimationFrame(() => $("search").focus()));
     return;
   }
   if (typing) {
@@ -360,21 +437,45 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 
+// ---------------------------------------------------------------- the film club
+// Offered only where a club service answers: at the site's own address when it runs one (server/), or at
+// the one named in js/club/service.js. Such a service can also supply film details, so it is asked on every
+// start: at once for someone with a club or arriving by a club's link, otherwise when the browser has a
+// moment (or on the way into the Envelopes page, the one place that offers a club).
+let clubAsked = false;
+function checkClub() {
+  if (clubAsked) return;
+  clubAsked = true;
+  // Quietly: nobody asked, so nobody is told if it can't be fetched just now.
+  app.club.ready().then(
+    (club) => club.check(),
+    () => (clubAsked = false),
+  );
+}
+
 // ---------------------------------------------------------------- start
-app.router.show(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "tonight", { push: false, focus: false });
-history.replaceState({ page }, "", "#" + page);
+const first = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "tonight";
+history.replaceState({ page: first }, "", "#" + first);
+const opening = app.router.show(first, { push: false, focus: false });
 app.stage.syncPick();
 render();
 if (loadError && !store.writeLocked) app.toast.show(loadError);
 app.safekeeping.check().then(() => app.renderSoon());
 carryWatched(app); // a film watched in one list is watched in every list that has it (js/state/shared.js)
-app.dialogs.resumePendingRestore();
+try {
+  if (sessionStorage.getItem(KEYS.pendingRestore)) app.dialogs.resumePendingRestore();
+} catch {}
 if (arrivalHash.startsWith("#invite=")) app.journeys.receive(arrivalHash.slice(8));
 if (arrivalHash.startsWith("#club=")) app.club.receive(location.href.replace(location.hash, arrivalHash));
 const invitedFilm = sessionStorage.getItem("kuvert:invitedFilm");
 if (invitedFilm) { sessionStorage.removeItem("kuvert:invitedFilm"); app.stage.openFilm(invitedFilm); }
-app.club.check();
-if (app.sync.on) app.settings.syncNow({ quiet: true });
+let inClub = false;
+try {
+  inClub = !!storage?.getItem("kuvert:club:v1");
+} catch {}
+if (inClub || arrivalHash.startsWith("#club=")) checkClub();
+else idle(checkClub);
+if (app.sync.on) app.settings.ready().then((settings) => settings.syncNow({ quiet: true }), () => {});
 // Offline support and home-screen install when served from the web. Trusted Types allows one script
 // URL on this page, through the one policy the CSP names: the worker's own file.
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
@@ -390,12 +491,41 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     const registered = navigator.serviceWorker.register(policy ? policy.createScriptURL("sw.js") : "sw.js");
     let checked = Date.now();
     const check = () => registered.then((reg) => reg.update()).catch(() => {});
-    check();
+    // Once the worker has everything, the pages nobody has opened yet are read in from it. Only when this
+    // start's check for a new version has found none: a worker that is taking over waits for the one before
+    // it to fall quiet, and reading the pages in through that one can keep it from ever doing so. (A new
+    // version starts the page again anyway, and that start reads them in.)
+    navigator.serviceWorker.ready
+      .then(check)
+      .then(() => registered)
+      .then((reg) => !reg.installing && !reg.waiting && idle(app.warm, 6000))
+      .catch(() => {});
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible" || Date.now() - checked < 3600e3) return;
       checked = Date.now();
       check();
     });
+    // A new version that has everything, and waits all the same: a browser can leave it so when the version
+    // before it was answering a request at the moment it was ready (sw.js). It is asked again, a few times
+    // and further apart, until it has taken over.
+    const nudge = (reg) => {
+      let asked = 0;
+      const again = () => {
+        if (!reg.waiting || asked++ > 6) return;
+        reg.waiting.postMessage("take over");
+        setTimeout(again, 1500 * asked);
+      };
+      setTimeout(again, 1200);
+    };
+    registered
+      .then((reg) => {
+        if (reg.waiting) nudge(reg);
+        reg.addEventListener("updatefound", () => {
+          const fresh = reg.installing;
+          fresh?.addEventListener("statechange", () => fresh.state === "installed" && nudge(reg));
+        });
+      })
+      .catch(() => {});
     // A new version took over (sw.js fetched it in the background while this page ran on the one
     // before). Nothing touched yet and nothing to lose: start again on it straight away. Otherwise
     // say so once, with a reload at hand. js/update.js covers a page whose app never started.
@@ -410,8 +540,19 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     });
   } catch {}
 }
-// For tests and the curious: the app, read-only.
-Object.defineProperty(window, "kuvert", { value: Object.freeze({ app, version: "6.0", count: () => plural(store.p.seen.size, "film") }) });
+// For tests and the curious: the app, read-only. `settled` says when everything a start sets going has
+// arrived: the film facts, and the page the address asked for.
+Promise.allSettled([app.facts, opening]).then(() => (settled = true));
+Object.defineProperty(window, "kuvert", {
+  value: Object.freeze({
+    app,
+    version: "6.0",
+    count: () => plural(store.p.seen.size, "film"),
+    get settled() {
+      return settled;
+    },
+  }),
+});
 // The envelope's button was tapped before the app was up (js/boot.js kept the tap): open it now.
 if (document.documentElement.dataset.early === "draw") {
   delete document.documentElement.dataset.early;

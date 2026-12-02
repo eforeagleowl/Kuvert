@@ -131,7 +131,7 @@ export class Settings {
       this.loader?.controller.abort();
       this.providerRun++;
       this.providerLoading = false;
-      app.library.stopPosters();
+      app.library.loaded?.stopPosters();
       app.details.cache.clear();
       store.setTmdbToken(null);
       $("tmdbTok").value = "";

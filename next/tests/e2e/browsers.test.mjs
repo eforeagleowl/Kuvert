@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { chromium, firefox, webkit } from "playwright";
 import { serve } from "../../tools/serve.mjs";
 import { onTestDay } from "./day.mjs";
+import { started } from "./helpers.mjs";
 
 // A PNG of one red dot.
 const RED_DOT = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
@@ -23,7 +24,7 @@ for (const [name, type] of Object.entries({ chromium, firefox, webkit })) {
       page.on("pageerror", (e) => errors.push(e.message));
       await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
       await page.goto(service.url + "/");
-      await page.waitForFunction(() => window.kuvert?.app);
+      await started(page);
       // A first visit: the envelope's own button starts it, and the welcome beneath it steps aside.
       assert.equal(await page.isVisible("#welcome"), true);
       await page.click("#drawBtn");
@@ -88,7 +89,8 @@ for (const [name, type] of Object.entries({ chromium, firefox, webkit })) {
       // has a poster here, a single red dot served in TMDB's place.
       await context.route("https://image.tmdb.org/**/smoke.png*", (route) => route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: Buffer.from(RED_DOT, "base64") }));
       const pictures = await page.evaluate(async () => {
-        const { share, catalog, store } = window.kuvert.app,
+        const { catalog, store } = window.kuvert.app,
+          share = await window.kuvert.app.share.ready(),
           { rankedFilms } = await import("./js/state/stats.js");
         const film = catalog.films[0];
         store.recordDetails(film.id, { posterPath: "/smoke.png" });

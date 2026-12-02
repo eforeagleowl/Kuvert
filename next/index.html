@@ -28,6 +28,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="assets/fonts/familjen-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/playfair-400-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- SEAGAL's skin: fetched without being applied, and turned on before the first paint when that mode is on (js/boot.js). -->
+<link rel="stylesheet" href="css/seagal.css" media="not all" id="css-seagal">
 <script src="js/boot.js"></script>
 <script src="js/update.js"></script>
 <link rel="stylesheet" href="css/fonts.css">
@@ -36,85 +38,61 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/tonight.css">
 <link rel="stylesheet" href="css/pages.css">
-<link rel="stylesheet" href="css/station.css">
-<link rel="stylesheet" href="css/seagal.css">
-<link rel="stylesheet" href="css/journeys.css">
+<!-- A page's own sheet is fetched without being applied (the first screen never waits for it) and turned on
+     when the page first opens (js/lazy.js). Each keeps its place here, and so its place in the cascade. -->
+<link rel="stylesheet" href="css/library.css" media="not all" id="css-library">
+<link rel="stylesheet" href="css/stats.css" media="not all" id="css-stats">
+<link rel="stylesheet" href="css/settings.css" media="not all" id="css-settings">
+<link rel="stylesheet" href="css/wide.css">
+<link rel="stylesheet" href="css/station.css" media="not all" id="css-station">
+<link rel="stylesheet" href="css/journeys.css" media="not all" id="css-journeys">
+<link rel="stylesheet" href="css/after.css">
 <!-- <preload> written by tools/stamp.mjs (npm run stamp); do not edit by hand. -->
 <link rel="modulepreload" href="js/ui/dom.js">
 <link rel="modulepreload" href="js/ui/toast.js">
-<link rel="modulepreload" href="js/ui/dialogs.js">
-<link rel="modulepreload" href="js/ui/stars.js">
-<link rel="modulepreload" href="js/i18n/index.js">
-<link rel="modulepreload" href="js/i18n/sv.js">
-<link rel="modulepreload" href="js/i18n/journeys.js">
-<link rel="modulepreload" href="js/i18n/sv-more.js">
-<link rel="modulepreload" href="js/data/catalogue.js">
-<link rel="modulepreload" href="js/data/films.js">
-<link rel="modulepreload" href="js/compat/keys.js">
-<link rel="modulepreload" href="js/compat/legacy-ids.js">
-<link rel="modulepreload" href="js/compat/validate.js">
-<link rel="modulepreload" href="js/compat/legacy-code.js">
-<link rel="modulepreload" href="js/compat/codes.js">
-<link rel="modulepreload" href="js/data/lists.js">
-<link rel="modulepreload" href="js/storage/files.js">
-<link rel="modulepreload" href="js/state/dates.js">
-<link rel="modulepreload" href="js/i18n/titles.js">
-<link rel="modulepreload" href="js/i18n/titles-sv.js">
 <link rel="modulepreload" href="js/ui/horse.js">
 <link rel="modulepreload" href="js/state/stats.js">
 <link rel="modulepreload" href="js/state/catalog.js">
 <link rel="modulepreload" href="js/data/awards.js">
+<link rel="modulepreload" href="js/data/catalogue.js">
+<link rel="modulepreload" href="js/data/films.js">
+<link rel="modulepreload" href="js/compat/validate.js">
+<link rel="modulepreload" href="js/compat/legacy-ids.js">
+<link rel="modulepreload" href="js/compat/legacy-code.js">
+<link rel="modulepreload" href="js/i18n/index.js">
+<link rel="modulepreload" href="js/i18n/titles.js">
+<link rel="modulepreload" href="js/state/dates.js">
 <link rel="modulepreload" href="js/state/calendar.js">
 <link rel="modulepreload" href="js/state/memory.js">
 <link rel="modulepreload" href="js/ui/outfits.js">
 <link rel="modulepreload" href="js/ui/sounds.js">
+<link rel="modulepreload" href="js/compat/keys.js">
+<link rel="modulepreload" href="js/data/lists.js">
 <link rel="modulepreload" href="js/state/store.js">
 <link rel="modulepreload" href="js/compat/serialize.js">
+<link rel="modulepreload" href="js/compat/codes.js">
 <link rel="modulepreload" href="js/state/draw.js">
 <link rel="modulepreload" href="js/state/merge.js">
 <link rel="modulepreload" href="js/storage/sync.js">
+<link rel="modulepreload" href="js/storage/files.js">
 <link rel="modulepreload" href="js/storage/safekeeping.js">
 <link rel="modulepreload" href="js/tmdb/client.js">
 <link rel="modulepreload" href="js/views/stage.js">
 <link rel="modulepreload" href="js/ui/light.js">
 <link rel="modulepreload" href="js/ui/engraving.js">
 <link rel="modulepreload" href="js/ui/marks.js">
+<link rel="modulepreload" href="js/ui/stars.js">
 <link rel="modulepreload" href="js/views/nixie.js">
-<link rel="modulepreload" href="js/views/journeys.js">
-<link rel="modulepreload" href="js/data/curated.js">
-<link rel="modulepreload" href="js/data/award-lists.js">
-<link rel="modulepreload" href="js/data/bafta.js">
-<link rel="modulepreload" href="js/data/basics.js">
-<link rel="modulepreload" href="js/journeys/invitations.js">
-<link rel="modulepreload" href="js/journeys/qr.js">
-<link rel="modulepreload" href="js/vendor/qrcode.js">
-<link rel="modulepreload" href="js/storage/library-backup.js">
-<link rel="modulepreload" href="js/journeys/passport.js">
-<link rel="modulepreload" href="js/fun/gala.js">
-<link rel="modulepreload" href="js/data/ceremonies.js">
-<link rel="modulepreload" href="js/data/posters.js">
-<link rel="modulepreload" href="js/state/shared.js">
+<link rel="modulepreload" href="js/state/facts.js">
 <link rel="modulepreload" href="js/i18n/premises.js">
 <link rel="modulepreload" href="js/views/evening.js">
+<link rel="modulepreload" href="js/views/context.js">
 <link rel="modulepreload" href="js/ui/install.js">
-<link rel="modulepreload" href="js/views/library.js">
-<link rel="modulepreload" href="js/views/stats.js">
-<link rel="modulepreload" href="js/views/settings.js">
-<link rel="modulepreload" href="js/import/importers.js">
 <link rel="modulepreload" href="js/views/rails.js">
 <link rel="modulepreload" href="js/views/group.js">
 <link rel="modulepreload" href="js/state/group.js">
-<link rel="modulepreload" href="js/views/station.js">
-<link rel="modulepreload" href="js/station/flaps.js">
-<link rel="modulepreload" href="js/station/timetable.js">
-<link rel="modulepreload" href="js/station/audio.js">
-<link rel="modulepreload" href="js/station/stations.js">
-<link rel="modulepreload" href="js/share/images.js">
-<link rel="modulepreload" href="js/state/year.js">
-<link rel="modulepreload" href="js/fun/seagal.js">
-<link rel="modulepreload" href="js/views/club.js">
-<link rel="modulepreload" href="js/club/client.js">
-<link rel="modulepreload" href="js/club/service.js">
+<link rel="modulepreload" href="js/state/shared.js">
+<link rel="modulepreload" href="js/lazy.js">
 <!-- </preload> -->
 <script type="module" src="js/main.js"></script>
 </head>

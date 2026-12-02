@@ -16,7 +16,7 @@ import { Flaps } from "../station/flaps.js";
 import { StationAudio } from "../station/audio.js";
 import * as T from "../station/timetable.js";
 import { stationFor, sign, KUVERT_C } from "../station/stations.js";
-import { GALA_LIST_ID } from "../fun/gala.js";
+import { GALA_LIST_ID } from "../data/lists.js";
 
 const shuffle = (a) => {
   for (let i = a.length - 1; i > 0; i--) {

@@ -1,6 +1,8 @@
 // Offline, for real: the server goes away and Kuvert must still start from its own worker and cache.
 // And the moves your devices went through: the old layout (Kuvert Classic at the root, the rebuild in
 // /next/) replaced by Kuvert at the root, and then Kuvert Classic retiring from /classic/.
+// /next/ is in use again: the next Kuvert is previewed there (next/tests/e2e/offline.test.mjs plays that
+// one's moves, the switch to it included).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -133,12 +135,14 @@ test("upgrading from the old layout keeps your progress and moves everyone to th
       return keys.some((k) => k.startsWith("kvapp-")) && !keys.some((k) => /^kuvert-[0-9a-f]{10}$/.test(k));
     });
 
-    // /next/ forwards to the main address, keeping the page you asked for, and its worker leaves.
+    // /next/ holds the preview of the next Kuvert now. Its worker replaces the one the rebuild left there
+    // and clears what that one kept; the cache of the Kuvert at the root is not its to touch.
     await page.goto(url + "/next/#stats");
-    await page.waitForURL(url + "/#stats");
-    await newApp(page);
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.page), "stats");
-    await until(page, async () => !(await navigator.serviceWorker.getRegistrations()).some((r) => r.scope.endsWith("/next/")));
+    await page.waitForFunction(() => window.kuvert?.app && document.documentElement.hasAttribute("data-preview"), null, { timeout: 20000 });
+    await until(page, async () => {
+      const keys = await caches.keys();
+      return keys.some((k) => k.startsWith("kvpre-")) && keys.some((k) => /^kvapp-[0-9a-f]{12}$/.test(k)) && !keys.some((k) => k.startsWith("kvnext-"));
+    });
 
     // Kuvert Classic's address forwards there too.
     await page.goto(url + "/classic/#stats");

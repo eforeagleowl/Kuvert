@@ -2,8 +2,13 @@
 
 Kuvert was rebuilt from the ground up: every feature of the original (listed in
 [FEATURES.md](FEATURES.md)), the same saves, codes and backup files, and a new interface. It lives at
-the site root. The original, Kuvert Classic, has retired: `/classic/` and the rebuild's first home,
-`/next/`, forward to the root, and the progress Classic saved in a browser opens in Kuvert as it is.
+the site root. The original, Kuvert Classic, has retired: `/classic/` forwards to the root, and the
+progress Classic saved in a browser opens in Kuvert as it is.
+
+The next Kuvert is being built beside this one, in `next/`, and is previewed at `/next/` (the address
+the rebuild first lived at). It is a whole copy of the project with tests, tools and notes of its own
+([next/docs/ARCHITECTURE.md](../next/docs/ARCHITECTURE.md)); the two share the progress saved in a
+browser, and each keeps its own offline cache. `npm run next:check` runs its checks.
 
 ## What's new on the surface
 
@@ -49,7 +54,8 @@ js/fun/           SEAGAL
 sw.js             offline: precaches every file under a version stamped from their contents
 js/update.js      restarts a page whose scripts couldn't run it, once the new version has taken over
 404.html          the page for addresses that don't exist (GitHub Pages serves it at any depth)
-classic/, next/   old addresses: each forwards to the root and removes its old worker
+classic/          an old address: it forwards to the root and removes its old worker
+next/             the next Kuvert, previewed at /next/ until it takes this one's place
 tests/classic/    Kuvert Classic itself, kept for the tests only (never published: see _config.yml)
 ```
 

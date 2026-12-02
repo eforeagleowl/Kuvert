@@ -11,3 +11,8 @@ exclude:
   - Dockerfile
   - .dockerignore
   - pnpm-lock.yaml
+  # The next Kuvert, previewed at /next/: the same goes for what sits beside it there.
+  - next/tests
+  - next/tools
+  - next/docs
+  - next/server

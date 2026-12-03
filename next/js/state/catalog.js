@@ -180,6 +180,8 @@ export function makeCatalog(list, { posters = {} } = {}) {
     // The film's premise line, once learnt: the Library shows it beside a film found by what it is about.
     premise: (id) => about?.get(id)?.line || null,
     oscarLine,
+    // The award's ceremony by name, in the page's language ("Academy Awards", "Oscarsgalan").
+    ceremonyName,
     ceremonyFilms,
     ceremonyWinner,
     decades,

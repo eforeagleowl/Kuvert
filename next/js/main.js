@@ -155,6 +155,8 @@ part("settings", async () => new (await import("./views/settings.js")).Settings(
 part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);
 // The evening in three acts, on an open ticket: a start time, lights down, an intermission (js/views/acts.js).
 part("acts", async () => (await app.facts, new (await import("./views/acts.js")).Acts(app)), ["render"], ["css-acts"]);
+// The rematch: a winner drawn with a film it beat, on Tonight (js/views/rematch.js).
+part("rematch", async () => new (await import("./views/rematch.js")).Rematch(app), ["render", "draw"]);
 // Kuvert on paper: tickets to cut out, a horse to fold, the year as a book. It prints films with their facts.
 part("paperPage", async () => (await app.facts, new (await import("./views/paper.js")).PaperPage(app)), ["render"], ["css-stats", "css-diary", "css-paper"]);
 part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
@@ -320,6 +322,7 @@ app.group = new GroupNight(app);
 // page) opens from Stats, and "Back up every list" from Settings.
 $("openPassport").addEventListener("click", () => app.journeys.ready().then((journeys) => journeys.passport.show()));
 $("saveLibrary").addEventListener("click", () => app.journeys.backup());
+$("rematchLink").addEventListener("click", () => app.rematch.draw());
 // SEAGAL, behind "for the brave.": its skin is on before the first paint (js/boot.js); its words here.
 const seagalMode = seagal ? await import("./fun/seagal.js") : null;
 seagalMode?.installSeagal(app);
@@ -374,6 +377,9 @@ function render() {
   // The three acts go on an open ticket: fetched the first time there is one.
   if (app.acts.loaded) app.acts.render();
   else if (app.stage.open && store.currentFilm) app.acts.ready().then(app.renderSoon, () => {});
+  // A rematch under way has its card over the envelope; the way to draw one stands under it.
+  if (app.rematch.loaded) app.rematch.render();
+  else $("rematchLink").hidden = seagal || !catalog.hasShelves || app.stage.open || app.stage.busy;
   // The horse notices the film whose ticket is open.
   app.horse.notice(app.stage.open && !app.stage.busy ? app.stage.shown : null);
   app.horse.render();
@@ -546,6 +552,10 @@ carryWatched(app); // a film watched in one list is watched in every list that h
 carrying = false;
 try {
   if (sessionStorage.getItem(KEYS.pendingRestore)) app.dialogs.resumePendingRestore();
+} catch {}
+// A rematch under way: its card is on Tonight from the start.
+try {
+  if (storage?.getItem(KEYS.rematch(list.id))) app.rematch.ready().then(app.renderSoon, () => {});
 } catch {}
 if (arrivalHash.startsWith("#invite=")) app.journeys.receive(arrivalHash.slice(8));
 if (arrivalHash.startsWith("#watched=")) scanned(decodeURIComponent(arrivalHash.slice(9)));

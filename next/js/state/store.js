@@ -581,6 +581,16 @@ export class Store extends EventTarget {
     this.save("progress");
     return undo;
   }
+  /** A winner judged in one go (the rematch's vote): deserved it, or didn't, with the film that should have won. */
+  judge(id, verdict, snub = null) {
+    const undo = this.snapshot();
+    this.p.verdicts[id] = verdict;
+    if (verdict === "no" && snub) this.p.snubs[id] = snub;
+    else delete this.p.snubs[id];
+    this.touch(id);
+    this.save("progress");
+    return undo;
+  }
   setSnub(id, value) {
     this.reconcileStorage();
     if (value) this.p.snubs[id] = value;

@@ -229,6 +229,13 @@
         <button class="btn btn-sm" id="putBack" type="button" data-sg="Return the file">Put it back</button>
       </div>
     </div>
+    <!-- A rematch under way (js/views/rematch.js): a winner and a film it beat, both to watch, then the vote. -->
+    <section class="rematch card" id="rematch" aria-labelledby="rematchTitle" hidden>
+      <p class="kicker" lang="sv">Returmatch</p>
+      <h2 id="rematchTitle"></h2>
+      <p id="rematchText"></p>
+      <div class="row" id="rematchActions"></div>
+    </section>
     <div class="stage" id="stage" data-state="closed">
       <div class="nixie" id="nixie">
         <span class="nixie-label" lang="sv" aria-hidden="true" data-sg="Year">Årtal</span>
@@ -432,6 +439,8 @@
       <!-- On this day: the film you watched when this evening last came round (js/state/memory.js). -->
       <p class="memory" id="onThisDay" hidden></p>
       <p class="sleepy-note" id="sleepyNote" hidden><span lang="sv">Dags att sova?</span> Time for bed? One more is fine too.</p>
+      <!-- The rematch: a winner drawn with a film it beat (js/views/rematch.js). Shown once the app knows the list has winners. -->
+      <button class="link rematch-link" id="rematchLink" type="button" hidden>Draw a rematch: a winner and a film it beat</button>
       <a class="to-station" id="toStation" href="#station" data-route="station"><svg class="icon" aria-hidden="true"><use href="#i-train"/></svg><span lang="sv">Gå till stationen</span> Go to the station</a>
     </div>
     <!-- A first visit: the envelope and its button come first; this sits beneath them until the first draw. -->

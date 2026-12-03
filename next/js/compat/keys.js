@@ -25,6 +25,7 @@ export const KEYS = Object.freeze({
   device: "kuvert:device", // this browser's own short name, which signs its entries in every diary
   evening: (listId) => "kuvert:evening:" + listId, // tonight's plan (js/state/showtime.js): { film, starts, began, paused, … }
   touch: "kuvert:touch", // "off" once the small buzzes are turned off (js/ui/sounds.js)
+  rematch: (listId) => "kuvert:rematch:" + listId, // the rematch under way (js/state/rematch.js): { winner, rival, drawn }
   // sessionStorage
   clearance: "kuvert:clearance", // show the SEAGAL boot screen once
   pendingRestore: "kuvert:pendingRestore", // a backup to preview after switching lists

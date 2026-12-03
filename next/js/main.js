@@ -41,7 +41,7 @@ import { later, sheet } from "./lazy.js";
 const arrivalHash = location.hash;
 const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
 /** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
-const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
+const NEEDS = { station: ["station"], journeys: ["journeys", "post"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
 /** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, and to Stats the pages behind its doors. */
 const TAB = { station: "tonight", club: "journeys", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
 
@@ -172,6 +172,8 @@ part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPag
 part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
 part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys"]);
 part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
+// Envelopes by post: one filled for a friend, one from a friend taken in. It uses the Envelopes page's own dialog.
+part("post", async () => new (await import("./views/post.js")).Post(app, await app.journeys.ready()), ["render", "compose", "receive"], ["css-journeys"]);
 /**
  * Fetches every part nobody has asked for yet, one at a time and never during a draw. Once the service
  * worker has the whole app (below) that is a read from the device, and no page waits on its first opening.
@@ -406,7 +408,10 @@ function render() {
   app.group.render();
   // A page is only ever the one on screen once its code is here (the router sees to that).
   if (page === "station") app.station.render();
-  if (page === "journeys") app.journeys.render();
+  if (page === "journeys") {
+    app.journeys.render();
+    app.post.render();
+  }
   if (page === "club" && !app.club.client.room) app.club.render();
   if (page === "library") app.library.render();
   if (page === "stats") app.stats.render();
@@ -583,6 +588,7 @@ try {
   if (storage?.getItem(KEYS.rematch(list.id))) app.rematch.ready().then(app.renderSoon, () => {});
 } catch {}
 if (arrivalHash.startsWith("#invite=")) app.journeys.receive(arrivalHash.slice(8));
+if (arrivalHash.startsWith("#post=")) app.post.receive(arrivalHash.slice(6));
 if (arrivalHash.startsWith("#watched=")) scanned(decodeURIComponent(arrivalHash.slice(9)));
 if (arrivalHash.startsWith("#club=")) app.club.receive(location.href.replace(location.hash, arrivalHash));
 const invitedFilm = sessionStorage.getItem("kuvert:invitedFilm");

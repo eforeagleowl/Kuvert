@@ -549,6 +549,19 @@
   <section class="page page-journeys" id="page-journeys" aria-labelledby="journeysHeading" hidden>
     <header class="page-head"><p class="kicker" lang="sv">Kuvertsamlingen</p><h1 class="page-title" id="journeysHeading" tabindex="-1">A shelf of possibilities</h1><p class="page-lede">Small collections. A little context. A film night worth keeping.</p></header>
     <div class="curated-grid" id="curatedGrid"></div>
+    <!-- Envelopes by post (js/views/post.js): one filled for a friend, and the ones friends have sent. -->
+    <section class="post-office card" id="postOffice" aria-labelledby="postHeading">
+      <div class="post-office-words">
+        <p class="kicker" lang="sv">Med posten</p>
+        <h2 id="postHeading">An envelope by post</h2>
+        <p>Pick up to five films for a friend and seal them in a link. Their Kuvert draws from the envelope one film at a time. No accounts, and nothing goes anywhere unless you send it.</p>
+      </div>
+      <button class="btn btn-primary" id="postCompose" type="button">Fill an envelope</button>
+      <div class="post-received" id="postReceivedBlock" hidden>
+        <h3>Come by post</h3>
+        <ul id="postReceived"></ul>
+      </div>
+    </section>
     <section class="club-teaser card" id="clubTeaser" hidden><div><p class="kicker" lang="sv">Filmklubb</p><h2>Make it a shared ritual</h2><p>Find a film together. Keep ratings sealed until everyone is ready.</p></div><button class="btn btn-primary" id="openClub" type="button">Open film club</button></section>
   </section>
   <section class="page page-club" id="page-club" aria-labelledby="clubHeading" hidden>

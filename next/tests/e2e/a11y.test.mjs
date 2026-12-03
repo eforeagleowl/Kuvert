@@ -155,6 +155,27 @@ for (const [lang, mode, width] of [
         await page.evaluate((d) => document.getElementById(d).close(), id);
       }
       await page.evaluate(() => window.kuvert.app.router.show("journeys"));
+      // An envelope by post: being filled (two films in, one found, the link made), and one that has come.
+      await page.click("#postCompose");
+      await page.waitForSelector("#journeyDialog[open]");
+      await page.fill("#postFrom", "Maja");
+      for (const query of ["casablanca", "rocky"]) {
+        await page.fill("#postSearch", query);
+        await page.click("#postResults button");
+      }
+      await page.locator("#journeyContent .btn-primary").click();
+      await page.waitForSelector("#postOutput textarea");
+      await page.fill("#postSearch", "the");
+      await check("an envelope being filled", "#journeyDialog");
+      await page.evaluate(() => document.getElementById("journeyDialog").close());
+      await page.evaluate(async () => {
+        const { encodePost } = await import("./js/journeys/post.js");
+        window.kuvert.app.post.receive(encodePost({ v: 1, from: "Olle", note: "For the dark evenings.", films: [{ id: "1942-casablanca", t: "Casablanca", y: 1942 }, { id: "1976-rocky", t: "Rocky", y: 1976 }], sent: "2026-12-03" }));
+      });
+      await page.waitForSelector("#journeyDialog[open] .sealed-invite");
+      await check("an envelope come by post", "#journeyDialog");
+      await page.evaluate(() => document.getElementById("journeyDialog").close());
+      await page.evaluate(() => window.kuvert.app.router.show("journeys"));
       await page.locator("#curatedGrid .collection-card:not(.gala-card, .award-card)").last().locator("button").last().click();
       await page.waitForSelector("#journeyDialog[open]");
       await check("an envelope's preview", "#journeyDialog");

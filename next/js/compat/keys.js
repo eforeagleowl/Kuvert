@@ -26,6 +26,7 @@ export const KEYS = Object.freeze({
   evening: (listId) => "kuvert:evening:" + listId, // tonight's plan (js/state/showtime.js): { film, starts, began, paused, … }
   touch: "kuvert:touch", // "off" once the small buzzes are turned off (js/ui/sounds.js)
   rematch: (listId) => "kuvert:rematch:" + listId, // the rematch under way (js/state/rematch.js): { winner, rival, drawn }
+  postFrom: "kuvert:post:from", // the name you last signed an envelope by post with (js/views/post.js)
   // sessionStorage
   clearance: "kuvert:clearance", // show the SEAGAL boot screen once
   pendingRestore: "kuvert:pendingRestore", // a backup to preview after switching lists

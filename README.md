@@ -86,6 +86,18 @@ posters" workflow (`.github/workflows/posters.yml`) fetches them again every mon
 secret named `TMDB_TOKEN` holds a TMDB API read access token; until then, run
 `TMDB_TOKEN=… node tools/posters.mjs` by hand before the six months are up.
 
+## Kuvert 2.0, in preview
+
+The next Kuvert is built in [`next/`](next/) and can be tried at
+**https://eforeagleowl.github.io/Kuvert/next/** before it takes this one's place. It reads and writes
+the same progress, so trying it costs nothing: a film watched there is watched here. It adds a diary of
+everything that happens (with a way to step any of it back), letters to yourself, the evening in three
+acts, Your Academy, a rematch between a winner and a film it beat, the list as a line map, a shelf of
+horses, the station as a big screen for the room, envelopes sent by post, and Kuvert on paper. What it
+does is in [next/docs/FEATURES.md](next/docs/FEATURES.md); how it is built, in
+[next/docs/ARCHITECTURE.md](next/docs/ARCHITECTURE.md). Its checks are the same as this one's, under
+`npm run next:check`.
+
 ## Running it yourself
 
 The site is plain HTML, CSS and JavaScript modules with no build step. The checks need Node 20 or later:

@@ -8,12 +8,11 @@ import { localFilm } from "../i18n/titles.js";
 import { rankedFilms } from "../state/stats.js";
 import { todayISO } from "../state/dates.js";
 import { readCustomLists } from "../data/lists.js";
+import { KEYS } from "../compat/keys.js";
 import { listRecords, watchedAcross } from "../state/shared.js";
 import { qrLater } from "../journeys/qr-later.js";
 import { postURL, decodePost, postListId, cameByPost, POST_FILMS, POST_FROM, POST_NOTE } from "../journeys/post.js";
 
-/** Where the sender's name is kept between envelopes, on this device. */
-const FROM_KEY = "kuvert:post:from";
 const button = (text, run, cls = "btn") => h("button", { type: "button", class: cls, text, on: { click: run } });
 const named = (f) => localFilm(f).t + " (" + f.y + ")";
 
@@ -56,7 +55,7 @@ export class Post {
     let chosen = [],
       remembered = "";
     try {
-      remembered = storage?.getItem(FROM_KEY) || "";
+      remembered = storage?.getItem(KEYS.postFrom) || ""; // the name on the last envelope sent from this device
     } catch {}
     const from = h("input", { type: "text", id: "postFrom", maxLength: POST_FROM, value: remembered.slice(0, POST_FROM), attrs: { autocomplete: "nickname" } }),
       note = h("textarea", { id: "postNote", maxLength: POST_NOTE, rows: 2 }),
@@ -100,7 +99,7 @@ export class Post {
         // The original titles travel: the friend's Kuvert shows them in the friend's own language.
         const url = postURL(location.href, { v: 1, from: from.value, note: note.value, films: chosen.map((f) => ({ id: f.id, t: f.orig ?? f.t, y: f.y })), sent: todayISO() });
         try {
-          storage?.setItem(FROM_KEY, from.value.trim());
+          storage?.setItem(KEYS.postFrom, from.value.trim());
         } catch {}
         const field = h("textarea", { readOnly: true, value: url, rows: 3, attrs: { "aria-label": t("The envelope's link") } });
         // Copied where the browser lets a page copy; where it doesn't, the link is selected, ready to be copied by hand.

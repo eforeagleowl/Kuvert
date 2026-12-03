@@ -25,6 +25,8 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   await shown(page, "stats");
   assert.ok(!fetched.has("/js/views/academy.js") && !fetched.has("/js/state/academy.js"));
   assert.equal(await page.getAttribute("#css-doors", "media"), "not all");
+  // The doors are drawn by Stats' own sheet, the horse on the shelf's door included: a solid mark, in brass.
+  assert.deepEqual(await page.evaluate(() => ((cs) => [cs.fill, cs.stroke])(getComputedStyle(document.querySelector("#doorHorses svg")))), ["rgb(227, 195, 110)", "none"]);
   await page.click("#doorAcademy");
   await shown(page, "academy");
   assert.ok(fetched.has("/js/views/academy.js"));

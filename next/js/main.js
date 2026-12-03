@@ -37,11 +37,11 @@ import { learnFacts, seedBasics } from "./state/facts.js";
 import { later, sheet } from "./lazy.js";
 
 const arrivalHash = location.hash;
-const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "settings"];
+const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
 /** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
-const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage"], paper: ["paperPage"], settings: ["settings"] };
-/** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, the diary and the paper to Stats. */
-const TAB = { station: "tonight", club: "journeys", diary: "stats", paper: "stats" };
+const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
+/** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, and to Stats the pages behind its doors. */
+const TAB = { station: "tonight", club: "journeys", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
 
 function safeStorage() {
   try {
@@ -150,7 +150,7 @@ part("share", async () => new (await import("./share/images.js")).Share(app), ["
 part("library", async () => (await app.facts, new (await import("./views/library.js")).Library(app)), ["render", "setBackfill", "syncPosters", "stopPosters", "retryPosters"], ["css-library"]);
 // Stats shows films with the Library's own thumbnails, so it brings the Library along.
 part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"], ["css-stats"]);
-part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile"], ["css-settings"]);
+part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile", "switchList"], ["css-settings"]);
 // The diary's page is one of Stats' and wears its styles.
 part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);
 // The evening in three acts, on an open ticket: a start time, lights down, an intermission (js/views/acts.js).
@@ -159,6 +159,12 @@ part("acts", async () => (await app.facts, new (await import("./views/acts.js"))
 part("rematch", async () => new (await import("./views/rematch.js")).Rematch(app), ["render", "draw"]);
 // Kuvert on paper: tickets to cut out, a horse to fold, the year as a book. It prints films with their facts.
 part("paperPage", async () => (await app.facts, new (await import("./views/paper.js")).PaperPage(app)), ["render"], ["css-stats", "css-diary", "css-paper"]);
+// Three more pages of Stats (they wear its styles and the diary's way back): Your Academy, the line map of
+// the list, which shows who directed what, and the shelf of horses.
+const DOORS = ["css-stats", "css-diary", "css-doors"];
+part("academyPage", async () => new (await import("./views/academy.js")).AcademyPage(app), ["render"], DOORS);
+part("mapPage", async () => (await app.facts, new (await import("./views/linemap.js")).LineMapPage(app)), ["render"], DOORS);
+part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPage(app), ["render"], DOORS);
 part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
 part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys"]);
 part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
@@ -294,7 +300,7 @@ function place(name, { focus = true, push = true } = {}) {
     if (name === "journeys") checkClub();
   });
   if (focus && from) {
-    const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", diary: "diaryHeading", paper: "paperHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
+    const heading = name === "tonight" ? null : name + "Heading";
     requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
   }
   return shown;
@@ -393,6 +399,9 @@ function render() {
   if (page === "stats") app.stats.render();
   if (page === "diary") app.diaryPage.render();
   if (page === "paper") app.paperPage.render();
+  if (page === "academy") app.academyPage.render();
+  if (page === "map") app.mapPage.render();
+  if (page === "horses") app.horsesPage.render();
   if (page === "settings") app.settings.render();
   app.settings.loaded?.renderBackup();
   app.saveLine();

@@ -988,4 +988,5 @@ export const NOUNS = {
   "page": ["sida", "sidor"],
   "card": ["kort", "kort"],
   "change": ["ändring", "ändringar"],
+  "line": ["linje", "linjer"],
 };

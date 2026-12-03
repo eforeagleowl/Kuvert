@@ -11,8 +11,8 @@ export function seedOf(text) {
   }
   return h >>> 0;
 }
-// A small repeatable sequence of numbers between 0 and 1 (mulberry32).
-function sequence(seed) {
+/** A small repeatable sequence of numbers between 0 and 1 (mulberry32). */
+export function sequence(seed) {
   let a = seed || 1;
   return () => {
     a = (a + 0x6d2b79f5) | 0;

@@ -7,7 +7,7 @@
   // The address may ask for another page than Tonight. That page's code is fetched when the app starts
   // (js/main.js); until it is in place the page shows the app's frame, not Tonight for a blink (css/base.css).
   var asked = location.hash.slice(1);
-  if (/^(station|journeys|club|library|stats|diary|paper|settings)$/.test(asked)) root.dataset.page = asked;
+  if (/^(station|journeys|club|library|stats|diary|paper|academy|map|horses|settings)$/.test(asked)) root.dataset.page = asked;
   // A tap on the envelope's button before anything answers it: the button shows it was pressed
   // (css/tonight.css), and js/main.js opens the envelope as soon as the app is up.
   document.addEventListener("click", function early(e) {

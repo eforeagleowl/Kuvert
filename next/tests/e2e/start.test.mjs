@@ -110,7 +110,7 @@ test("a first visit fetches Tonight and nothing of the other pages, and each pag
     assert.ok(!fetched.has(late), late + " was fetched before anything asked for it");
   // What Kuvert knows about each film came just after the start, and the envelope didn't wait for it.
   for (const facts of ["/js/data/basics.js", "/js/data/posters.js"]) assert.ok(fetched.has(facts), facts);
-  assert.deepEqual(await page.evaluate(() => ["library", "stats", "diaryPage", "paperPage", "settings", "station", "journeys", "dialogs", "share"].filter((part) => window.kuvert.app[part].loaded)), []);
+  assert.deepEqual(await page.evaluate(() => ["library", "stats", "diaryPage", "paperPage", "academyPage", "mapPage", "horsesPage", "settings", "station", "journeys", "dialogs", "share"].filter((part) => window.kuvert.app[part].loaded)), []);
   // The line under every page says where the progress is kept, from the start: it is not Settings' to say.
   assert.equal(await page.textContent("#saveState"), "Saved in this browser · 0 watched");
 

@@ -128,6 +128,10 @@ export class Stats {
     // By shelf and by decade.
     $("shelfSection").hidden = !catalog.hasShelves;
     $("jumpShelves").hidden = !catalog.hasShelves;
+    // Two doors that not every list has anything behind: an award's years to decide (a winner, and a film
+    // it beat), and horses, which the depot does not keep.
+    $("doorAcademy").hidden = this.app.seagal || !catalog.films.some((f) => catalog.isWinner(f) && Number.isInteger(f.c) && catalog.ceremonyFilms(f.c).some((x) => !catalog.isWinner(x)));
+    $("doorHorses").hidden = this.app.seagal;
     $("statsShelves").replaceChildren(
       ...d.shelves
         .filter((x) => x.total)

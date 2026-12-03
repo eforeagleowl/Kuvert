@@ -3,7 +3,7 @@
 // (js/print/shop.js), so the same object goes to the screen, to the printer and into a picture.
 //
 // Colours come in as `c` (shop.js: inks), type is set in the shop's three faces.
-import { engraving, strikeTurn } from "../ui/engraving.js";
+import { engraving, strikeTurn, seedOf, sequence } from "../ui/engraving.js";
 import { HORSE, STAR, petalsOf } from "./shapes.js";
 import { wrap } from "./shop.js";
 
@@ -140,6 +140,55 @@ export function horse(x, y, size, stage, c, { coat = c.velvet, pattern = [] } = 
       { k: "path", d: HORSE.tail, stroke: c.brass, lw: 1.3, cap: "round", join: "round" },
     );
   return [{ k: "g", at: [x, y], scale: size / 100, marks }];
+}
+
+/** The most films a retired horse wears on its coat: a longer list's stars are taken evenly from the first watched to the last. */
+export const PATTERN_DOTS = 36;
+// Where the pattern goes, in the horse's own box: garlands, clear of the saddle and the harness. Each is
+// a chain of places, hung in this order: the first four are the long ones.
+const GARLANDS = [
+  [[39.5, 17.2], [42.6, 20.4], [45, 24.2], [46.6, 28.4], [47.2, 32.9], [47, 37.4], [46.4, 41.9], [45.8, 46.4]], // down the neck, inside the mane
+  [[71.6, 31.4], [75.6, 32.2], [79.2, 34.4], [81.4, 38], [81.6, 42.4], [79.6, 46.2]], // round the rump
+  [[75.8, 55.5], [76.3, 60], [76.8, 64.5], [77.3, 69], [77.8, 73.5], [78.2, 77.4]], // down the hind leg
+  [[42.1, 56], [42.3, 60.4], [42.5, 64.8], [42.8, 69.2], [43, 73.6], [43.2, 77.6]], // down the front leg
+  [[39.7, 23.4], [40.2, 27.7], [40, 32], [39.6, 36.3], [39.5, 40.6], [40.4, 44.9]], // a second row on the neck
+  [[72.4, 36.2], [76.2, 37.8], [77.4, 42], [74.6, 45.6]], // and one inside the rump's
+];
+/**
+ * The pattern a retired horse wears, for `horse` above to draw on its coat: garlands made of the stars you
+ * gave, a mark for each film in the order you watched them. Five stars are a flower with a gold heart; four
+ * and a half a cream dot with one; four a cream dot; three a blue one; fewer a small one close to the
+ * coat's own colour. The list's id says which garland is hung first and from which end. So the same
+ * watchthrough always makes the same horse, and no two make the same one.
+ * @param {number[]} ratings  stars in watch order (1 to 5, halves too)
+ * @param {string} id  the list's id
+ * @returns {object[]}  a group of marks for each rating worn
+ */
+export function starPattern(ratings, id, c, coat = c.velvet) {
+  const stars = ratings.filter((r) => Number.isFinite(r) && r > 0);
+  if (!stars.length) return [];
+  const step = Math.max(1, stars.length / PATTERN_DOTS),
+    picked = Array.from({ length: Math.min(PATTERN_DOTS, stars.length) }, (_, i) => stars[Math.floor(i * step)]),
+    seed = seedOf(id),
+    hung = [...GARLANDS.slice(0, 4).map((_, i) => GARLANDS[(seed + i) % 4]), ...GARLANDS.slice(4)],
+    places = hung.flatMap((chain, i) => ((seed >>> (i + 2)) & 1 ? [...chain].reverse() : chain)),
+    dot = (r, fill) => ({ k: "circle", cx: 0, cy: 0, r, fill }),
+    soft = mix(c.paper, coat, 0.45),
+    sky = mix(c.blue, c.paper, 0.55);
+  return picked.map((rating, i) => ({
+    k: "g",
+    at: places[i],
+    marks:
+      rating >= 5
+        ? petalsOf(0, 0, 1.25).map(([cx, cy, r, heart]) => ({ k: "circle", cx, cy, r, fill: heart ? c.brass : c.paper }))
+        : rating >= 4.5
+          ? [dot(1.7, c.paper), dot(0.7, c.brass)]
+          : rating >= 4
+            ? [dot(1.55, c.paper)]
+            : rating >= 3
+              ? [dot(1.35, sky)]
+              : [dot(1, soft)],
+  }));
 }
 
 // ---------------------------------------------------------------- the ticket

@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "ff3bbc429b8f";
+const VERSION = "d5ca98c79463";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -18,6 +18,7 @@ const FILES = [
   "./css/base.css",
   "./css/components.css",
   "./css/diary.css",
+  "./css/doors.css",
   "./css/fonts.css",
   "./css/journeys.css",
   "./css/library.css",
@@ -70,10 +71,12 @@ const FILES = [
   "./js/main.js",
   "./js/print/code.js",
   "./js/print/paper.js",
+  "./js/print/pictures.js",
   "./js/print/shapes.js",
   "./js/print/sheets.js",
   "./js/print/shop.js",
   "./js/share/images.js",
+  "./js/state/academy.js",
   "./js/state/calendar.js",
   "./js/state/catalog.js",
   "./js/state/dates.js",
@@ -82,6 +85,8 @@ const FILES = [
   "./js/state/draw.js",
   "./js/state/facts.js",
   "./js/state/group.js",
+  "./js/state/horses.js",
+  "./js/state/linemap.js",
   "./js/state/memory.js",
   "./js/state/merge.js",
   "./js/state/rematch.js",
@@ -114,14 +119,17 @@ const FILES = [
   "./js/update.js",
   "./js/vendor/QRCODE-LICENSE.txt",
   "./js/vendor/qrcode.js",
+  "./js/views/academy.js",
   "./js/views/acts.js",
   "./js/views/club.js",
   "./js/views/context.js",
   "./js/views/diary.js",
   "./js/views/evening.js",
   "./js/views/group.js",
+  "./js/views/horses.js",
   "./js/views/journeys.js",
   "./js/views/library.js",
+  "./js/views/linemap.js",
   "./js/views/nixie.js",
   "./js/views/paper.js",
   "./js/views/rails.js",

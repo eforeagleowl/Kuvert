@@ -1,0 +1,427 @@
+/* Three pages behind Stats' doors: Your Academy, the line map and the shelf of horses. Linked from the
+   start without being applied; turned on when one of them first opens (js/lazy.js). */
+@layer pages {
+  .doors-summary {
+    margin-top: var(--s-4);
+    color: var(--text);
+    font-size: var(--fs-4);
+  }
+  .doors-note {
+    max-width: 62ch;
+    margin-top: var(--s-4);
+  }
+  /* The horse in a door: the mark is a solid shape, where the other doors' icons are drawn in line. */
+  svg.icon.door-horse {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  /* ---------------------------------------------------------------- Your Academy */
+  .academy-bar {
+    justify-content: space-between;
+    margin-top: var(--s-3);
+  }
+  .plaques {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: var(--s-3);
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .plaque {
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4) var(--s-3);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-2);
+    background: color-mix(in oklab, var(--surface) 88%, transparent);
+  }
+  .plaque header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .plaque header b {
+    color: var(--brass);
+    font: 600 var(--fs-5) / 1.1 var(--font-display);
+  }
+  .plaque header span {
+    color: var(--muted);
+    font-size: var(--fs-1);
+  }
+  .plaque p {
+    margin: 0;
+  }
+  .plaque-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--s-4);
+    font-size: var(--fs-2);
+  }
+  .plaque-links .link {
+    min-height: 28px;
+    text-align: left;
+  }
+  /* Films still to watch: a dot for each, filled once it is seen. */
+  .plaque-pips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .plaque-pips i {
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--muted);
+    border-radius: 50%;
+  }
+  .plaque-pips i.seen {
+    border-color: var(--brass);
+    background: var(--brass);
+  }
+  .plaque-left {
+    color: var(--muted);
+    font-size: var(--fs-2);
+  }
+  /* Yours to decide. */
+  .plaque.voting {
+    border-color: var(--brass-lo);
+    background: var(--brass-wash);
+  }
+  .plaque-ask {
+    color: var(--paper);
+    font: italic 500 var(--fs-4) / 1.2 var(--font-display);
+  }
+  .plaque-films {
+    display: grid;
+    gap: 6px;
+  }
+  .plaque-film {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-1);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: var(--fs-3);
+    text-align: left;
+    transition: border-color var(--t-1), background var(--t-1);
+  }
+  .plaque-film:hover {
+    border-color: var(--brass-lo);
+    background: var(--surface-3);
+  }
+  .plaque-film small {
+    flex: none;
+    color: var(--muted);
+    font-size: var(--fs-1);
+  }
+  .plaque-film[aria-pressed="true"] {
+    border-color: var(--brass);
+    color: var(--paper);
+    box-shadow: inset 0 -2px 0 var(--brass);
+  }
+  /* Decided: yours in the page's display type, the night's choice under it where the two differ. */
+  .plaque.decided {
+    border-left: 3px solid var(--brass);
+  }
+  .plaque.overturned {
+    border-left-color: var(--velvet-hi);
+  }
+  .plaque-yours,
+  .plaque-theirs {
+    display: grid;
+    gap: 1px;
+  }
+  .plaque-yours small,
+  .plaque-theirs small {
+    color: var(--muted);
+    font-size: var(--fs-1);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .plaque-yours strong {
+    color: var(--paper);
+    font: 600 var(--fs-4) / 1.2 var(--font-display);
+    text-wrap: balance;
+  }
+  .plaque-theirs span {
+    color: var(--muted);
+    font-size: var(--fs-3);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in oklab, var(--velvet-hi) 70%, transparent);
+  }
+
+  /* ---------------------------------------------------------------- the line map */
+  .map-frame {
+    position: relative;
+    margin-top: var(--s-3);
+  }
+  /* The map keeps its own size, like a map on a wall: on a small screen its frame scrolls sideways. */
+  .map-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-2);
+    background: color-mix(in oklab, var(--deep) 70%, var(--night));
+    overscroll-behavior-x: contain;
+  }
+  .map-scroll svg {
+    display: block;
+    max-width: none;
+    margin: 0 auto;
+  }
+  .map-decade,
+  .map-director {
+    fill: none;
+    stroke: var(--ink);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity var(--t-2);
+  }
+  .map-decade {
+    stroke-width: 5;
+  }
+  /* The directors' lines run lightly under the rest until one is picked. */
+  .map-director {
+    stroke-width: 2;
+    opacity: 0.3;
+  }
+  .map-director.on {
+    stroke-width: 3.4;
+    opacity: 1;
+  }
+  .map-decade.off,
+  .map-name.off {
+    opacity: 0.22;
+  }
+  .map-director.off {
+    opacity: 0.08;
+  }
+  .map-name {
+    fill: var(--ink);
+    font: 700 13px / 1 var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+  .map-station {
+    cursor: pointer;
+    transition: opacity var(--t-2);
+  }
+  .map-hit {
+    fill: transparent;
+  }
+  /* The whole station is one thing to tap: its dot, ring and name leave the tap to the circle round them. */
+  .map-dot,
+  .map-ring {
+    pointer-events: none;
+  }
+  .map-dot {
+    fill: var(--deep);
+    stroke: var(--ink);
+    stroke-width: 2.4;
+  }
+  /* A station where a director's line calls too. */
+  .map-station.change .map-dot {
+    stroke-width: 3;
+  }
+  .map-station.seen .map-dot {
+    fill: var(--ink);
+  }
+  .map-label {
+    fill: var(--muted);
+    font: 500 9.5px / 1 var(--font-ui);
+    pointer-events: none;
+  }
+  .map-station.seen .map-label {
+    fill: var(--text);
+  }
+  .map-station:hover .map-label,
+  .map-station.picked .map-label {
+    fill: var(--paper);
+    font-weight: 700;
+  }
+  .map-station.off {
+    opacity: 0.3;
+  }
+  /* Tonight's ticket has a ring round its station; the station picked has a solid one. */
+  .map-ring {
+    display: none;
+    fill: none;
+    stroke: var(--brass);
+    stroke-width: 1.6;
+    stroke-dasharray: 2.5 3;
+  }
+  .map-station.tonight .map-ring,
+  .map-station.picked .map-ring {
+    display: block;
+  }
+  .map-station.picked .map-ring {
+    stroke: var(--paper);
+    stroke-dasharray: none;
+  }
+  /* The card of the station picked: it stays at the foot of the screen for as long as the map is on it. */
+  .map-card {
+    position: sticky;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    display: grid;
+    gap: var(--s-2);
+    width: min(440px, 100% - 2 * var(--s-3));
+    margin: var(--s-3) auto 0;
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--brass-lo);
+    border-radius: var(--r-2);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-3);
+  }
+  @media (max-width: 700px) {
+    /* Over the tab bar. */
+    .map-card {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  .map-card p {
+    margin: 0;
+  }
+  .map-card-what strong {
+    color: var(--paper);
+    font: 600 var(--fs-4) / 1.2 var(--font-display);
+  }
+  /* The timetable: a line is a pill in its own colour, with how far along it you are. */
+  .map-lines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .map-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 12px 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--fs-2);
+    transition: border-color var(--t-1), background var(--t-1);
+  }
+  .map-line i {
+    width: 16px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+  .map-line small {
+    color: var(--muted);
+    font: var(--fs-1) var(--font-mono);
+  }
+  .map-line:hover {
+    border-color: var(--ink);
+  }
+  .map-line[aria-pressed="true"] {
+    border-color: var(--ink);
+    background: var(--surface-3);
+    color: var(--paper);
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+  .map-line.done small {
+    color: var(--brass);
+  }
+  .map-sub {
+    margin: var(--s-4) 0 var(--s-2);
+    color: var(--muted);
+    font: 600 var(--fs-2) / 1.2 var(--font-ui);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  /* The stops read down each column, in the order the line calls at them. */
+  .map-stops {
+    columns: 280px;
+    column-gap: var(--s-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .map-stops li {
+    break-inside: avoid;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    min-height: 32px;
+    padding-left: 22px;
+    position: relative;
+  }
+  /* Each stop has its station's dot, filled when the film is watched, on the line that joins them. */
+  .map-stops li::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 9px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--muted);
+    border-radius: 50%;
+  }
+  .map-stops li.seen::before {
+    border-color: var(--brass);
+    background: var(--brass);
+  }
+  .map-stops li.picked .link {
+    color: var(--paper);
+    font-weight: 700;
+  }
+  .map-stops .link {
+    text-align: left;
+  }
+
+  /* ---------------------------------------------------------------- the shelf of horses */
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(50%, 190px), 1fr));
+    gap: var(--s-5) 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .shelf-horse {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 3px;
+    padding: 0 var(--s-2);
+    text-align: center;
+  }
+  /* The horse stands on a board; the boards of a row meet, and make the shelf. */
+  .shelf-horse svg {
+    box-sizing: content-box;
+    width: min(132px, 78%);
+    height: auto;
+    margin: 0 calc(-1 * var(--s-2)) var(--s-2);
+    padding: 0 calc((100% - min(132px, 78%)) / 2 + var(--s-2));
+    border-bottom: 9px solid #a47d4f;
+    border-image: linear-gradient(#c9a071, #8d6843) 1;
+    filter: drop-shadow(0 7px 5px rgba(0, 0, 0, 0.35));
+  }
+  .shelf-horse strong {
+    color: var(--paper);
+    font: 600 var(--fs-4) / 1.2 var(--font-display);
+    text-wrap: balance;
+  }
+  .shelf-horse .link {
+    min-height: 30px;
+    font-size: var(--fs-2);
+  }
+  .shelf-here {
+    color: var(--brass);
+  }
+  /* The top shelf is lit. */
+  .shelf-horse.retired svg {
+    background: radial-gradient(ellipse 60% 70% at 50% 100%, color-mix(in oklab, var(--brass) 22%, transparent), transparent 70%);
+  }
+}

@@ -88,8 +88,21 @@ for (const [lang, mode, width] of [
     await page.waitForSelector("#watchedPanel:not([hidden])");
     await page.click("#wpMore");
     await check("the stub");
-    for (const name of mode === "seagal" ? ["station", "library", "stats", "diary", "paper", "settings"] : ["station", "journeys", "library", "stats", "diary", "paper", "settings"]) {
+    for (const name of mode === "seagal" ? ["station", "library", "stats", "diary", "paper", "map", "settings"] : ["station", "journeys", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"]) {
       await page.evaluate((n) => window.kuvert.app.router.show(n), name);
+      // Your Academy with a year to vote on and a year decided; the map with a station's card and its line's stops.
+      if (name === "academy")
+        await page.evaluate(async () => {
+          const { academyYears } = await import("./js/state/academy.js");
+          const { store, catalog } = window.kuvert.app,
+            [vote, decided] = academyYears(store.p, catalog);
+          for (const f of [...vote.films, ...decided.films]) store.markSeen(f.id, true);
+          store.judge(decided.winner.id, "no", decided.films[1].id);
+        });
+      if (name === "map") {
+        await page.waitForSelector("#mapArt svg");
+        await page.evaluate(() => window.kuvert.app.mapPage.pick(window.kuvert.app.catalog.films[12].id));
+      }
       if (name === "library") await page.evaluate(() => (document.getElementById("watchedArchive").open = true));
       // Ticking off films seen before Kuvert: the bar that says so.
       if (name === "library") await page.evaluate(() => window.kuvert.app.library.setBackfill(true));

@@ -51,6 +51,7 @@
      sheet of tickets has none (css/paper.css). -->
 <link rel="stylesheet" href="css/paper.css" media="not all" id="css-paper">
 <link rel="stylesheet" href="css/acts.css" media="not all" id="css-acts">
+<link rel="stylesheet" href="css/doors.css" media="not all" id="css-doors">
 <link rel="stylesheet" href="css/after.css">
 <!-- <preload> written by tools/stamp.mjs (npm run stamp); do not edit by hand. -->
 <link rel="modulepreload" href="js/ui/dom.js">
@@ -629,6 +630,21 @@
         <strong data-sg="Hard copy">On paper</strong>
         <span data-sg="Target cards to cut out, and the year on file.">Tickets to cut out, a horse to fold, and the year as a book.</span>
       </a>
+      <a class="door" href="#academy" data-route="academy" id="doorAcademy">
+        <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+        <strong>Your Academy</strong>
+        <span>Every year you have seen whole is yours to decide: the history you would have written.</span>
+      </a>
+      <a class="door" href="#map" data-route="map">
+        <svg class="icon" aria-hidden="true"><use href="#i-train"/></svg>
+        <strong data-sg="Supply lines">The line map</strong>
+        <span data-sg="Every target on the grid, decade by decade.">The list as a transit map: decades are lines, films are stations, directors run across.</span>
+      </a>
+      <a class="door" href="#horses" data-route="horses" id="doorHorses">
+        <svg class="icon door-horse" viewBox="0 0 100 90" aria-hidden="true"><use href="#dala-mark"/></svg>
+        <strong>A shelf of horses</strong>
+        <span>A horse for every list you keep, and the top shelf for the ones you have finished.</span>
+      </a>
     </nav>
     <nav class="jump" aria-label="Jump to a section of your stats">
       <a href="#rankSection">Ranking</a><a href="#verdictBox" id="jumpVerdicts">Verdicts</a><a href="#watchDays">Watch days</a><a href="#milestoneSection">Milestones</a><a href="#shelfSection" id="jumpShelves">Award shelves</a><a href="#decadeSection">Decades</a>
@@ -793,6 +809,79 @@
       </div>
       <div class="sheets" id="paperBook" tabindex="0" role="group" aria-label="The book's pages, as they will print"></div>
     </section>
+  </section>
+
+  <!-- ============================================================ YOUR ACADEMY (a page of Stats: js/views/academy.js) -->
+  <section class="page page-academy" id="page-academy" aria-labelledby="academyHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Din akademi</p>
+      <h1 class="page-title" id="academyHeading" tabindex="-1">Your Academy</h1>
+      <p class="page-lede">Once you have seen every film of a year, its prize is yours to give: to the film that won on the night, or to one it beat. This is the history you would have written.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+    <p class="fine doors-note" id="academyEmpty" hidden>This list has no years to decide. Your Academy is for a list that follows an award: its winners, and the films they beat.</p>
+    <div id="academyBody">
+      <p class="doors-summary" id="academySummary" role="status"></p>
+      <div class="row academy-bar">
+        <div class="seg" id="academyShow" role="group" aria-label="Which years to show"></div>
+        <button class="btn btn-sm" id="academyShare" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share your history</button>
+      </div>
+      <ol class="plaques" id="academyWall"></ol>
+    </div>
+  </section>
+
+  <!-- ============================================================ THE LINE MAP (a page of Stats: js/views/linemap.js) -->
+  <section class="page page-map" id="page-map" aria-labelledby="mapHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Linjekartan</p>
+      <h1 class="page-title" id="mapHeading" tabindex="-1" data-sg="Supply lines">The line map</h1>
+      <p class="page-lede" data-sg="Every target on the grid, decade by decade. A station fills in when its target is neutralized.">The list as a transit map. Every decade is a line and every film a station on it; a director with three films or more has a line of their own. A station fills in when its film is watched.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+    <p class="doors-summary" id="mapSummary" role="status"></p>
+    <div class="map-frame">
+      <div class="map-scroll" id="mapArt" tabindex="0" role="group" aria-label="The map. It is wider than a small screen: scroll it sideways."></div>
+      <div class="map-card" id="mapCard" role="group" aria-label="The station you picked" hidden>
+        <p class="map-card-what"><strong id="mapCardTitle"></strong> <span class="fine" id="mapCardNote"></span></p>
+        <p class="map-lines" id="mapCardLines"></p>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" id="mapCardOpen" type="button">Open its ticket</button>
+          <button class="btn btn-quiet btn-sm" id="mapCardClose" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+    <section class="block" aria-labelledby="mapLinesHeading">
+      <div class="block-head"><h2 id="mapLinesHeading">The timetable</h2><span class="fine">Pick a line to see its stations.</span></div>
+      <div class="map-lines" id="mapDecades" role="group" aria-label="The decades' lines"></div>
+      <div id="mapDirectorsBlock">
+        <h3 class="map-sub">Directors' lines</h3>
+        <div class="map-lines" id="mapDirectors" role="group" aria-label="The directors' lines"></div>
+      </div>
+    </section>
+    <section class="block" id="mapStops" aria-labelledby="mapStopsTitle" hidden>
+      <div class="block-head"><h2 id="mapStopsTitle"></h2><span class="fine" id="mapStopsNote" role="status"></span></div>
+      <ol class="map-stops" id="mapStopsList"></ol>
+    </section>
+  </section>
+
+  <!-- ============================================================ A SHELF OF HORSES (a page of Stats: js/views/horses.js) -->
+  <section class="page page-horses" id="page-horses" aria-labelledby="horsesHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Hästhyllan</p>
+      <h1 class="page-title" id="horsesHeading" tabindex="-1">A shelf of horses</h1>
+      <p class="page-lede">Every list you keep has a horse of its own, in the list's own colours, painted as far as the list is watched. Watch a list to the end and its horse retires to the top shelf, in a pattern made from the stars you gave.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+    <p class="doors-summary" id="horsesSummary" role="status"></p>
+    <section class="block" id="horsesTopBlock" aria-labelledby="horsesTopHeading" hidden>
+      <div class="block-head"><h2 id="horsesTopHeading">The top shelf</h2><span class="fine">Retired: their lists are watched to the end.</span></div>
+      <ul class="shelf" id="horsesTop"></ul>
+    </section>
+    <section class="block" id="horsesStableBlock" aria-labelledby="horsesStableHeading">
+      <div class="block-head"><h2 id="horsesStableHeading">Still being painted</h2></div>
+      <ul class="shelf" id="horsesStable"></ul>
+    </section>
+    <p class="fine doors-note" id="horsesAlone" hidden>One list, one horse. Start an envelope, or add a list of your own, and it gets a horse too.</p>
   </section>
 
   <!-- ============================================================ SETTINGS -->

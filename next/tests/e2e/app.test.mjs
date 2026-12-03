@@ -368,7 +368,7 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
     // cut off at the top, the scroll position and the page height.
     await page.evaluate(() => {
       window.__frames = [];
-      const tick = () => {
+      const tick = (stamp) => {
         const t = document.getElementById("ticket"),
           e = document.getElementById("envelope").getBoundingClientRect(),
           flap = document.querySelector(".env-flap");
@@ -376,7 +376,7 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
           cs = getComputedStyle(t),
           cut = cs.clipPath.startsWith("inset(") ? parseFloat(cs.clipPath.slice(6)) : null;
         window.__frames.push({
-          at: performance.now(),
+          at: stamp, // the frame's own time: the clock the page's glide runs on
           hidden: t.hidden,
           tTop: r.top,
           tH: r.height,
@@ -456,10 +456,12 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
     await settled(false);
     const closing = await take();
     // A snap moves the view a long way in one frame. A glide never goes faster than about 4px a
-    // millisecond, however few frames a busy machine manages to draw.
+    // millisecond, however few frames a busy machine manages to draw. A step is timed against the longer
+    // of the two frames around it: what one frame reads was set in the frame before, so after a dropped
+    // frame a step is a long frame's worth of gliding, read in a short one.
     for (let i = 1; i < closing.length; i++) {
       const dy = Math.abs(closing[i].sy - closing[i - 1].sy),
-        dt = closing[i].at - closing[i - 1].at;
+        dt = Math.max(closing[i].at - closing[i - 1].at, i > 1 ? closing[i - 1].at - closing[i - 2].at : 0);
       assert.ok(dy < 60 || dy / dt < 4, `the view glides, it doesn't snap (${Math.round(dy)}px in ${Math.round(dt)}ms) ` + at);
     }
     assert.ok(Math.abs(closing.at(-1).sy - closing[0].sy) > 100, "the view glided back up to the envelope " + at);

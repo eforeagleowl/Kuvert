@@ -2,11 +2,16 @@
    Linked from the start without being applied; turned on when a ticket first opens (js/lazy.js). */
 @layer tonight {
   /* ---------------------------------------------------------------- before: on the ticket */
+  /* A strip of its own under the ticket's buttons and links. */
   .t-show {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 14px;
+    width: 100%;
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--paper-line);
     color: var(--ink-2);
     font-size: var(--fs-2);
   }

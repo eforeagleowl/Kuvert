@@ -53,7 +53,7 @@ export class Rematch {
     if (!state && this.current) writeRematch(this.app.storage, this.key, null);
     // The way in: under the envelope's button, where the list has winners and no rematch is on.
     $("rematchLink").hidden = seagal || !!state || !catalog.hasShelves || !catalog.films.some((f) => catalog.isWinner(f)) || stage.open || stage.busy;
-    card.hidden = !state || stage.busy;
+    card.hidden = !state;
     if (!state) return void (this.shown = null);
     const key = [state.winner.id, state.rival.id, state.stage, state.next?.id, document.documentElement.lang].join();
     if (key === this.shown) return;

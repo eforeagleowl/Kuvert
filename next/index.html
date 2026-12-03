@@ -308,13 +308,6 @@
               <p class="t-oscar" id="oscarLine" hidden></p>
               <p class="t-line" id="finishEstimate" hidden></p>
               <p class="t-line t-intermission" id="intermission" hidden></p>
-              <!-- The evening in three acts (js/views/acts.js): a start time, a calendar entry, and lights down. -->
-              <div class="t-show" id="showtime" hidden>
-                <label class="show-at"><span>Starts at</span><input type="time" id="showAt"></label>
-                <button class="link" id="showClear" type="button" hidden>Clear</button>
-                <button class="link" id="showCal" type="button">Add to calendar</button>
-                <button class="btn btn-paper btn-sm" id="lightsDown" type="button">Lights down</button>
-              </div>
               <p class="t-line t-group" id="groupLine" hidden></p>
               <div class="t-moods" id="moodTags" hidden></div>
               <p class="t-line" id="pickNote" hidden></p>
@@ -372,6 +365,14 @@
               <a class="t-link" id="watchLink" target="_blank" rel="noopener" hidden><span data-sg="Locate the target">Where to watch</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
               <a class="t-link" id="lbxBtn" target="_blank" rel="noopener" hidden>Letterboxd<svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
             </p>
+            <!-- The evening in three acts (js/views/acts.js): a start time, a calendar entry, and lights down.
+                 Under the ticket's buttons, so the ticket's first screen is the film and what to do with it. -->
+            <div class="t-show" id="showtime" hidden>
+              <label class="show-at"><span>Starts at</span><input type="time" id="showAt"></label>
+              <button class="link" id="showClear" type="button" hidden>Clear</button>
+              <button class="link" id="showCal" type="button">Add to calendar</button>
+              <button class="btn btn-paper btn-sm" id="lightsDown" type="button">Lights down</button>
+            </div>
           </div>
 
           <details class="t-details" id="moreDetails" hidden>
@@ -439,9 +440,10 @@
       <!-- On this day: the film you watched when this evening last came round (js/state/memory.js). -->
       <p class="memory" id="onThisDay" hidden></p>
       <p class="sleepy-note" id="sleepyNote" hidden><span lang="sv">Dags att sova?</span> Time for bed? One more is fine too.</p>
-      <!-- The rematch: a winner drawn with a film it beat (js/views/rematch.js). Shown once the app knows the list has winners. -->
-      <button class="link rematch-link" id="rematchLink" type="button" hidden>Draw a rematch: a winner and a film it beat</button>
       <a class="to-station" id="toStation" href="#station" data-route="station"><svg class="icon" aria-hidden="true"><use href="#i-train"/></svg><span lang="sv">Gå till stationen</span> Go to the station</a>
+      <!-- The rematch: a winner drawn with a film it beat (js/views/rematch.js). Shown once the app knows the list
+           has winners, and so the last thing here: nothing above it moves when it arrives. -->
+      <button class="link rematch-link" id="rematchLink" type="button" hidden>Draw a rematch: a winner and a film it beat</button>
     </div>
     <!-- A first visit: the envelope and its button come first; this sits beneath them until the first draw. -->
     <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>

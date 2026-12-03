@@ -4,7 +4,7 @@
 // timetable: every line, and the stations of the one picked, each of which opens its film. (The map is a
 // picture: everything it does, the timetable does too, from the keyboard.) A page of Stats, fetched when
 // first opened.
-import { $, h, s, keepFocus } from "../ui/dom.js";
+import { $, h, s, keepFocus, reduceMotion } from "../ui/dom.js";
 import { t, plural } from "../i18n/index.js";
 import { metadataFor } from "../state/facts.js";
 import { starText } from "../state/stats.js";
@@ -36,6 +36,10 @@ export class LineMapPage {
     this.station = id;
     if (!this.lineOf(this.line)?.stations.includes(id)) this.line = st.decade;
     this.render();
+    // The card comes up at the foot of the screen: a station that would be under it moves up into view.
+    const dot = this.nodes.stations.get(id).getBoundingClientRect(),
+      card = $("mapCard").getBoundingClientRect();
+    if (dot.bottom > card.top - 12 && dot.top < card.bottom) window.scrollBy({ top: dot.bottom - card.top + 44, behavior: reduceMotion() ? "instant" : "smooth" });
   }
   lineOf(key) {
     return key == null || !this.map ? null : this.map.decades.find((d) => d.key === key) || this.map.directors.find((d) => d.key === key) || null;

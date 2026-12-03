@@ -21,6 +21,10 @@
     justify-content: space-between;
     margin-top: var(--s-3);
   }
+  /* The count beside each choice is in the choice's own colour: the faint one is too faint at this size. */
+  .academy-bar .seg .n {
+    color: inherit;
+  }
   .plaques {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
@@ -287,6 +291,11 @@
   .map-card p {
     margin: 0;
   }
+  /* On the card's lighter ground the quiet colours are too quiet. */
+  .map-card .fine,
+  .map-card .btn-quiet {
+    color: var(--text);
+  }
   .map-card-what strong {
     color: var(--paper);
     font: 600 var(--fs-4) / 1.2 var(--font-display);
@@ -316,8 +325,9 @@
     border-radius: 3px;
     background: var(--ink);
   }
+  /* How far along: told apart by its type, not by a fainter colour (which a pressed pill would swallow). */
   .map-line small {
-    color: var(--muted);
+    color: inherit;
     font: var(--fs-1) var(--font-mono);
   }
   .map-line:hover {

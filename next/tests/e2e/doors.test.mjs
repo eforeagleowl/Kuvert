@@ -29,7 +29,8 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   await shown(page, "academy");
   assert.ok(fetched.has("/js/views/academy.js"));
   assert.equal(await page.getAttribute("#css-doors", "media"), "all");
-  assert.equal(await page.evaluate(() => document.activeElement.id), "academyHeading");
+  // The keyboard is taken to the page's heading (on the frame after the page is in place).
+  await page.waitForFunction(() => document.activeElement.id === "academyHeading");
   assert.equal(await page.getAttribute('.tabs a[data-route="stats"]', "aria-current"), "page", "it is one of Stats' pages");
   // Nothing watched: every year is still to watch, and says how.
   const { years, casablanca } = await page.evaluate(async () => {

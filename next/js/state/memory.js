@@ -21,8 +21,9 @@ export function yearsAgo(day, today) {
 }
 
 /**
- * The film to remember tonight: { years, film, rating, more }, or null. The nearest year wins, and within
- * it the film you rated highest; `more` is how many other films share that evening.
+ * The film to remember tonight: { years, film, rating, line, more }, or null. The nearest year wins, and
+ * within it the film you rated highest; `line` is what you wrote to remember it by (the first line of your
+ * note), `more` how many other films share that evening.
  */
 export function onThisDay(p, catalog, now = new Date()) {
   const today = defaultWatchDate(now);
@@ -32,7 +33,8 @@ export function onThisDay(p, catalog, now = new Date()) {
     .filter((m) => m.years)
     .sort((a, b) => a.years - b.years || (b.rating || 0) - (a.rating || 0));
   if (!found.length) return null;
-  return { ...found[0], more: found.filter((m) => m.years === found[0].years).length - 1 };
+  const line = (p.reviews[found[0].film.id]?.note || "").split("\n")[0].trim();
+  return { ...found[0], line, more: found.filter((m) => m.years === found[0].years).length - 1 };
 }
 
 /** The first film you watched here, by its date: { film, date }, or null when nothing is dated. */

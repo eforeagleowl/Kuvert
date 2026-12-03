@@ -84,6 +84,15 @@ export class Stage {
     on("wpClear", () => this.shown && this.rate(this.shown.id, null));
     on("wpDate", () => this.shown && this.app.dialogs.editDate(this.shown.id));
     on("wpNoteBtn", () => this.shown && this.app.dialogs.editReview(this.shown.id));
+    // One line to remember the film by: saved as it is left, and Enter moves on to Done.
+    $("wpLine").addEventListener("change", () => this.saveLine());
+    $("wpLine").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.saveLine();
+      $("wpDone").focus({ preventScroll: true });
+    });
     on("shelfBtn", () => this.shown && this.app.toggleShelf(this.shown.id));
     on("retryInfo", () => this.showInfo(this.shown));
     on("tmdbHintLink", () => this.app.settings.open("tmdbTok"));
@@ -818,9 +827,24 @@ export class Stage {
     $("wpNote").hidden = !note;
     $("wpNote").textContent = note.length > 220 ? note.slice(0, 217) + "…" : note;
     $("wpNoteLabel").textContent = t(note ? "Edit note" : "Add a note");
+    // On the night itself the stub asks for one line to remember the film by: the first line of that note.
+    $("wpLineWrap").hidden = !this.fresh;
+    if (document.activeElement !== $("wpLine")) $("wpLine").value = note.split("\n")[0];
     const cur = store.currentFilm;
     const next = this.fresh && cur && cur.id !== id && !p.seen.has(cur.id) ? cur : null;
     $("wpDone").textContent = this.fresh ? (next ? t("Next: {title}", { title: next.t }) : t(allWatched(p, catalog) ? "See your final ticket" : "Done")) : t("Close");
+  }
+  /** The one line on the stub becomes the first line of the film's note; anything written under it stays. */
+  saveLine() {
+    const f = this.shown;
+    if (!f || this.mode !== "watched") return;
+    const review = this.store.p.reviews[f.id] || {},
+      line = $("wpLine").value.replace(/\s+/g, " ").trim(),
+      rest = (review.note || "").split("\n").slice(1),
+      note = [line, ...rest].join("\n").trim();
+    if (note === (review.note || "")) return;
+    this.store.saveReview(f.id, { note, rating: review.rating ?? null });
+    this.renderWatched();
   }
   paintShelf() {
     const f = this.shown,

@@ -153,6 +153,8 @@ part("stats", async () => (await app.library.ready(), new (await import("./views
 part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile"], ["css-settings"]);
 // The diary's page is one of Stats' and wears its styles.
 part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);
+// The evening in three acts, on an open ticket: a start time, lights down, an intermission (js/views/acts.js).
+part("acts", async () => (await app.facts, new (await import("./views/acts.js")).Acts(app)), ["render"], ["css-acts"]);
 // Kuvert on paper: tickets to cut out, a horse to fold, the year as a book. It prints films with their facts.
 part("paperPage", async () => (await app.facts, new (await import("./views/paper.js")).PaperPage(app)), ["render"], ["css-stats", "css-diary", "css-paper"]);
 part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
@@ -369,6 +371,11 @@ function render() {
   app.stage.render();
   app.context.render(app.stage.shown);
   app.evening.render();
+  // The three acts go on an open ticket: fetched the first time there is one.
+  if (app.acts.loaded) app.acts.render();
+  else if (app.stage.open && store.currentFilm) app.acts.ready().then(app.renderSoon, () => {});
+  // The horse notices the film whose ticket is open.
+  app.horse.notice(app.stage.open && !app.stage.busy ? app.stage.shown : null);
   app.horse.render();
   app.rails.render();
   app.group.render();

@@ -50,6 +50,7 @@
 <!-- After the Envelopes' sheet: the printer takes its page margins from whichever sheet says so last, and a
      sheet of tickets has none (css/paper.css). -->
 <link rel="stylesheet" href="css/paper.css" media="not all" id="css-paper">
+<link rel="stylesheet" href="css/acts.css" media="not all" id="css-acts">
 <link rel="stylesheet" href="css/after.css">
 <!-- <preload> written by tools/stamp.mjs (npm run stamp); do not edit by hand. -->
 <link rel="modulepreload" href="js/ui/dom.js">
@@ -69,6 +70,7 @@
 <link rel="modulepreload" href="js/state/calendar.js">
 <link rel="modulepreload" href="js/state/memory.js">
 <link rel="modulepreload" href="js/ui/outfits.js">
+<link rel="modulepreload" href="js/state/facts.js">
 <link rel="modulepreload" href="js/print/shapes.js">
 <link rel="modulepreload" href="js/ui/sounds.js">
 <link rel="modulepreload" href="js/compat/keys.js">
@@ -89,7 +91,6 @@
 <link rel="modulepreload" href="js/ui/marks.js">
 <link rel="modulepreload" href="js/ui/stars.js">
 <link rel="modulepreload" href="js/views/nixie.js">
-<link rel="modulepreload" href="js/state/facts.js">
 <link rel="modulepreload" href="js/i18n/premises.js">
 <link rel="modulepreload" href="js/views/evening.js">
 <link rel="modulepreload" href="js/views/context.js">
@@ -300,6 +301,13 @@
               <p class="t-oscar" id="oscarLine" hidden></p>
               <p class="t-line" id="finishEstimate" hidden></p>
               <p class="t-line t-intermission" id="intermission" hidden></p>
+              <!-- The evening in three acts (js/views/acts.js): a start time, a calendar entry, and lights down. -->
+              <div class="t-show" id="showtime" hidden>
+                <label class="show-at"><span>Starts at</span><input type="time" id="showAt"></label>
+                <button class="link" id="showClear" type="button" hidden>Clear</button>
+                <button class="link" id="showCal" type="button">Add to calendar</button>
+                <button class="btn btn-paper btn-sm" id="lightsDown" type="button">Lights down</button>
+              </div>
               <p class="t-line t-group" id="groupLine" hidden></p>
               <div class="t-moods" id="moodTags" hidden></div>
               <p class="t-line" id="pickNote" hidden></p>
@@ -323,6 +331,9 @@
               <button class="link" id="wpClear" type="button" hidden>Clear stars</button>
             </div>
             <p class="wp-line"><span id="wpWhen"></span> <button class="link" id="wpDate" type="button">Change date</button></p>
+            <!-- On the night itself: one line to remember the film by. It is the first line of your note, and
+                 comes back when the evening comes round again (js/state/memory.js). -->
+            <label class="wp-oneline" id="wpLineWrap" hidden><span data-sg="One line for the file">One line to remember it by</span><input type="text" id="wpLine" maxlength="140" autocomplete="off" enterkeyhint="done"></label>
             <div class="row wp-actions">
               <button class="btn btn-ink" id="wpDone" type="button">Done</button>
               <button class="btn btn-paper" id="wpMore" type="button" aria-expanded="false" aria-controls="wpExtras"><span id="wpMoreLabel" data-sg="Field notes and more">Note and more</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
@@ -782,7 +793,7 @@
     </header>
     <div class="settings">
       <nav class="settings-nav" aria-label="Settings sections">
-        <a href="#languageGroup">Language</a><a href="#soundGroup">Sound</a><a href="#sgListsBlock">Lists &amp; imports</a><a href="#backup">Your data</a><a href="#sgMoviesBlock">Movie details</a><a href="#aboutSection">About</a>
+        <a href="#languageGroup">Language</a><a href="#soundGroup">Sound and touch</a><a href="#sgListsBlock">Lists &amp; imports</a><a href="#backup">Your data</a><a href="#sgMoviesBlock">Movie details</a><a href="#aboutSection">About</a>
       </nav>
       <div class="settings-main">
         <section class="group" id="languageGroup" aria-labelledby="sgLanguage">
@@ -797,10 +808,14 @@
         </section>
 
         <section class="group" id="soundGroup" aria-labelledby="sgSound">
-          <h2 id="sgSound">Sound</h2>
+          <h2 id="sgSound">Sound and touch</h2>
           <div class="card setting">
             <label class="switch"><input type="checkbox" id="paperSounds"><span>Paper sounds</span></label>
             <p class="fine">The seal cracking, the envelope tearing open, the year dial ticking, stamps landing and a wooden knock when you tap the horse. Off by default, and only on this device.</p>
+            <div id="paperTouchWrap" hidden>
+              <label class="switch"><input type="checkbox" id="paperTouch"><span>A small buzz</span></label>
+              <p class="fine">The phone gives a short buzz as the seal breaks, the stub tears and a stamp lands. On unless you turn it off, and only on this device.</p>
+            </div>
           </div>
         </section>
 
@@ -1079,6 +1094,21 @@
     <button class="btn btn-primary" id="confirmYes" type="button"></button>
     <button class="btn btn-quiet" id="confirmNo" type="button">Cancel</button>
   </div>
+</dialog>
+<!-- Lights down (js/views/acts.js): the page goes dark and quiet while the film runs. -->
+<dialog class="lights" id="lightsDialog" aria-labelledby="lightsTitle">
+  <p class="kicker" id="lightsKicker" lang="sv">Ridå</p>
+  <h2 id="lightsTitle"></h2>
+  <p class="lights-clock" id="lightsClock" role="timer"></p>
+  <p class="lights-note" id="lightsNote"></p>
+  <p class="lights-half" id="lightsHalf" hidden><b lang="sv">Paus?</b> Halfway through. Time for a fika.</p>
+  <div class="lights-row" id="lightsBreak"><span id="lightsBreakLabel">Intermission</span><span class="lights-breaks" id="lightsBreaks" role="group" aria-labelledby="lightsBreakLabel"></span></div>
+  <button class="btn btn-lights" id="lightsResume" type="button" hidden>Back to the film</button>
+  <div class="lights-row">
+    <button class="btn btn-lights" id="lightsUp" type="button">Lights up: it's over</button>
+    <button class="link" id="lightsLeave" type="button">Step out of the dark</button>
+  </div>
+  <p class="lights-awake" id="lightsAwake" hidden>The screen stays awake while it is dark.</p>
 </dialog>
 <dialog id="lbxDialog" aria-labelledby="lbxTitle">
   <h2 id="lbxTitle">Letterboxd import</h2>

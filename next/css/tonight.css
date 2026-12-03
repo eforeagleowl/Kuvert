@@ -212,6 +212,16 @@
   .dala {
     overflow: visible;
   }
+  /* Tonight's film is a horror film: the horse ducks out of sight, ears and eyes over the edge (js/ui/horse.js). */
+  .hast.hides .hast-art {
+    overflow: clip;
+  }
+  .hast-art svg {
+    transition: translate 0.5s var(--ease);
+  }
+  .hast.hides .hast-art svg {
+    translate: 0 48%;
+  }
   .hast.nod svg {
     animation: horse-nod 0.75s var(--ease) both;
   }
@@ -1502,6 +1512,20 @@
     color: var(--ink-2);
     font-size: var(--fs-2);
   }
+  /* On the night itself: one line to remember the film by. */
+  .wp-oneline {
+    display: grid;
+    gap: 4px;
+    color: var(--ink-2);
+    font-size: var(--fs-2);
+  }
+  .wp-oneline input {
+    width: 100%;
+    border-color: var(--paper-line);
+    background: color-mix(in oklab, var(--paper) 70%, white);
+    color: var(--ink);
+    font: italic 500 1.1rem var(--font-display);
+  }
   .wp-verdict {
     display: flex;
     flex-wrap: wrap;
@@ -1812,6 +1836,13 @@
   .memory .memory-stars {
     color: var(--brass);
     white-space: nowrap;
+  }
+  /* What you wrote to remember it by, that night. */
+  .memory .memory-line {
+    display: block;
+    margin-top: 2px;
+    color: var(--text);
+    font: italic 500 1.02rem / 1.35 var(--font-display);
   }
   .sleepy-note {
     color: var(--muted);

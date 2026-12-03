@@ -1,0 +1,118 @@
+/* The evening in three acts (js/views/acts.js): a start time on the ticket, and the lights-down screen.
+   Linked from the start without being applied; turned on when a ticket first opens (js/lazy.js). */
+@layer tonight {
+  /* ---------------------------------------------------------------- before: on the ticket */
+  .t-show {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    color: var(--ink-2);
+    font-size: var(--fs-2);
+  }
+  .show-at {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .t-show input[type="time"] {
+    min-height: 34px;
+    padding: 0 8px;
+    border-color: var(--paper-line);
+    background: color-mix(in oklab, var(--paper) 70%, white);
+    color: var(--ink);
+    font: var(--fs-3) var(--font-mono);
+  }
+  .t-show .btn {
+    margin-left: auto;
+  }
+
+  /* ---------------------------------------------------------------- during: lights down
+     The whole screen, nearly black, with little on it and nothing bright: it is there to be glanced at in
+     a dark room. */
+  dialog.lights {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: max(var(--s-6), env(safe-area-inset-top)) var(--s-5) max(var(--s-6), env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    background: #04070b;
+    color: #7d8794;
+    box-shadow: none;
+  }
+  dialog.lights[open] {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto auto auto auto;
+    justify-items: center;
+    align-content: stretch;
+    gap: var(--s-3);
+    text-align: center;
+  }
+  dialog.lights::backdrop {
+    background: #000;
+    backdrop-filter: none;
+  }
+  /* Dim, for a dark room, and still readable (each of these keeps 4.5 to 1 against the dark). */
+  .lights .kicker {
+    color: #a08a4c;
+  }
+  .lights h2 {
+    max-width: 22ch;
+    color: #9aa3ae;
+    font: italic 500 var(--fs-5) / 1.2 var(--font-display);
+    text-wrap: balance;
+  }
+  .lights-clock {
+    align-self: end;
+    color: #b9c0c9;
+    font: 500 clamp(3rem, 16vw, 6.5rem) / 1 var(--font-display);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .lights[data-act="pause"] .lights-clock {
+    color: #c9a85a;
+  }
+  .lights-note {
+    max-width: 34ch;
+    font-size: var(--fs-3);
+    text-wrap: balance;
+  }
+  .lights-half {
+    color: #a08a4c;
+    font-size: var(--fs-3);
+  }
+  .lights-half b {
+    margin-right: 6px;
+    font: italic 600 1.2rem var(--font-display);
+  }
+  .lights-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+  }
+  .lights-breaks {
+    display: inline-flex;
+    gap: 8px;
+  }
+  .btn-lights {
+    --b-bg: #0c1218;
+    --b-fg: #a7b0bb;
+    --b-line: #25303c;
+    min-height: 44px;
+  }
+  .btn-lights:hover:not(:disabled) {
+    --b-bg: #121a22;
+    --b-line: #33414f;
+  }
+  .lights .link {
+    color: #7d8794;
+  }
+  .lights-awake {
+    color: #808a96;
+    font-size: var(--fs-1);
+  }
+}

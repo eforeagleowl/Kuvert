@@ -68,6 +68,16 @@ for (const [lang, mode, width] of [
     await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
     await check("The ticket");
     if (mode !== "seagal") {
+      // Lights down: the dark screen of the evening's second act, and its intermission.
+      await page.click("#lightsDown");
+      await page.waitForSelector("#lightsDialog[open]");
+      await check("lights down", "#lightsDialog");
+      await page.click("#lightsBreaks button");
+      await check("the intermission", "#lightsDialog");
+      await page.click("#lightsResume");
+      await page.click("#lightsLeave");
+      await page.evaluate(() => localStorage.removeItem("kuvert:evening:" + window.kuvert.app.list.id));
+      await page.evaluate(() => window.kuvert.app.render());
       await page.click("#shareBtn");
       await page.waitForSelector("#journeyDialog[open]");
       await check("the share choice", "#journeyDialog");

@@ -7,7 +7,7 @@ import { readCustomLists, writeCustomLists, exportableList } from "../data/lists
 import { download } from "../storage/files.js";
 import { readLetterboxd, letterboxdPlan, listRowsFromText } from "../import/importers.js";
 import { progressSignature } from "../compat/serialize.js";
-import { soundsOn } from "../ui/sounds.js";
+import { soundsOn, touchOn, canBuzz } from "../ui/sounds.js";
 import { plural } from "../state/stats.js";
 import { LANG, LOCALE, swedish, t } from "../i18n/index.js";
 
@@ -245,6 +245,19 @@ export class Settings {
       (e) => {
         try {
           storage.setItem(KEYS.sounds, e.target.checked ? "on" : "off");
+        } catch {}
+        if (e.target.checked) app.play("stamp");
+      },
+      "change",
+    );
+    // A small buzz: offered where the device can give one.
+    $("paperTouchWrap").hidden = !canBuzz();
+    $("paperTouch").checked = touchOn(storage);
+    on(
+      "paperTouch",
+      (e) => {
+        try {
+          storage.setItem(KEYS.touch, e.target.checked ? "on" : "off");
         } catch {}
         if (e.target.checked) app.play("stamp");
       },

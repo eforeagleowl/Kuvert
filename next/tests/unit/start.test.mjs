@@ -17,7 +17,7 @@ test("in Swedish the boot script asks early for exactly what the dictionary and 
 
 test("the pages, the dialogs, the pictures and the modes are not on the way to the first screen", () => {
   const start = new Set(startModules());
-  for (const late of ["js/views/library.js", "js/views/stats.js", "js/views/settings.js", "js/views/station.js", "js/views/journeys.js", "js/views/club.js", "js/views/diary.js", "js/state/diary-words.js", "js/print/shop.js", "js/print/paper.js", "js/print/sheets.js", "js/print/code.js", "js/views/paper.js", "js/ui/dialogs.js", "js/share/images.js", "js/fun/seagal.js", "js/fun/gala.js", "js/vendor/qrcode.js", "js/data/posters.js", "js/data/curated.js", "js/data/basics.js", "js/data/ceremonies.js", "js/i18n/sv.js", "js/i18n/titles-sv.js"])
+  for (const late of ["js/views/library.js", "js/views/stats.js", "js/views/settings.js", "js/views/station.js", "js/views/journeys.js", "js/views/club.js", "js/views/diary.js", "js/state/diary-words.js", "js/print/shop.js", "js/print/paper.js", "js/print/sheets.js", "js/print/code.js", "js/views/paper.js", "js/views/acts.js", "js/state/showtime.js", "js/ui/costumes.js", "js/ui/dialogs.js", "js/share/images.js", "js/fun/seagal.js", "js/fun/gala.js", "js/vendor/qrcode.js", "js/data/posters.js", "js/data/curated.js", "js/data/basics.js", "js/data/ceremonies.js", "js/i18n/sv.js", "js/i18n/titles-sv.js"])
     assert.ok(!start.has(late), late + " is fetched before the first screen");
   // The diary itself is there from the start: it writes down the first thing you do.
   for (const first of ["js/views/stage.js", "js/views/evening.js", "js/state/store.js", "js/state/diary.js", "js/ui/horse.js", "js/lazy.js"]) assert.ok(start.has(first), first);
@@ -27,7 +27,7 @@ test("each page's own stylesheet is linked without being applied, and every styl
   const page = read("index.html");
   const linked = [...page.matchAll(/<link rel="stylesheet" href="css\/([\w-]+)\.css"( media="not all" id="css-([\w-]+)")?>/g)];
   const late = linked.filter((m) => m[2]).map((m) => m[1]);
-  assert.deepEqual(late.sort(), ["diary", "journeys", "library", "paper", "seagal", "settings", "station", "stats"]);
+  assert.deepEqual(late.sort(), ["acts", "diary", "journeys", "library", "paper", "seagal", "settings", "station", "stats"]);
   for (const m of linked) if (m[2]) assert.equal(m[3], m[1], "the id names the sheet");
   const files = readdirSync(fileURLToPath(new URL("../../css", import.meta.url))).filter((f) => f.endsWith(".css") && f !== "404.css").map((f) => f.slice(0, -4));
   assert.deepEqual(linked.map((m) => m[1]).sort(), files.sort());

@@ -9,6 +9,7 @@ import { isLateNight } from "../state/dates.js";
 import { occasion } from "../state/calendar.js";
 import { ownDay } from "../state/memory.js";
 import { OUTFITS } from "./outfits.js";
+import { metadataFor, factsKnown } from "../state/facts.js";
 import { t } from "../i18n/index.js";
 import { HORSE, petalsOf } from "../print/shapes.js";
 
@@ -60,6 +61,9 @@ export class Horse {
     this.today = null; // the day's occasion, if it is one the horse keeps
     this.own = null; // its own day: the day your first film here comes round
     this.greeted = new Set(); // the days' greetings it has already given
+    this.noticed = null; // tonight's film, while its ticket is open
+    this.costume = null; // what it wears for that film: { kind, draw, wears } (./costumes.js)
+    this.dressed = new Set(); // the films it has already said its word about
     for (const slot of document.querySelectorAll("[data-horse]")) slot.replaceChildren(seagal ? reticle() : paintedHorse());
     if (seagal) {
       this.el.title = "Target acquired";
@@ -92,7 +96,7 @@ export class Horse {
       "Dalahäst · " +
       t(PAINT_NAMES[stage]) +
       (next ? t(". Next: the {paint} at {films}.", { paint: t(next.name), films: plural(next.need, "film") }) : t(". Fully painted.")) +
-      (this.today ? " " + WEARS[this.today.id]() : this.own ? " " + t("Today it wears a paper crown, for a day of its own.") : "") +
+      (this.today ? " " + WEARS[this.today.id]() : this.own ? " " + t("Today it wears a paper crown, for a day of its own.") : this.costume ? " " + this.costume.wears() : "") +
       (this.own ? " " + t("{years} ago today you watched your first film here.", { years: plural(this.own.years, "year") }) : "");
     if (this.stage !== null && stage > this.stage) {
       // A new coat of paint, earned just now.
@@ -106,6 +110,36 @@ export class Horse {
   sleepy() {
     this.el.classList.toggle("sleepy", !this.seagal && isLateNight());
   }
+  /**
+   * The horse notices tonight's film: told which film's ticket is open (js/main.js), or null when none is.
+   * It dresses for the kind of film it is, and says a word the first time (./costumes.js, fetched the first
+   * time there is a film to dress for).
+   */
+  notice(film) {
+    // What the film is comes with the film facts (js/state/facts.js): asked again once they are in.
+    const key = film && !this.seagal ? film.id + (factsKnown() ? "" : "?") : null;
+    if (key === this.noticed) return;
+    this.noticed = key;
+    if (!key || !factsKnown()) {
+      if (!this.costume) return;
+      this.costume = null;
+      return this.dress();
+    }
+    import("./costumes.js").then(
+      (wardrobe) => {
+        if (this.noticed !== key) return; // another film since, or none
+        const kind = wardrobe.costumeFor(metadataFor(film.id)?.genres);
+        this.costume = kind ? { kind, draw: wardrobe.COSTUMES[kind] || null, wears: wardrobe.WEARS[kind] } : null;
+        this.render();
+        if (kind && !this.dressed.has(film.id) && !this.today && !this.own) {
+          this.dressed.add(film.id);
+          this.speak(wardrobe.SAYS[kind]);
+          this.announce(this.costume.wears());
+        }
+      },
+      () => {},
+    );
+  }
   // Every horse on the page wears what the day calls for, and nothing on an ordinary day. The outfit is
   // drawn on top of the paint, the last thing in the picture, and taken off when the day is over. The
   // horse on the cinema passport stays as it is: that is a journal to print and keep, not the day's page.
@@ -115,12 +149,17 @@ export class Horse {
     this.own = this.seagal ? null : ownDay(this.store.p, this.store.catalog);
     const id = this.today?.id || (this.own ? "kalas" : "");
     for (const svg of svgs) {
-      if ((svg.dataset.wear || "") === id || svg.closest(".passport") || "fixed" in svg.dataset) continue;
+      // On a day with nothing else to wear, the horse on Tonight dresses for tonight's film (notice, below).
+      const film = !id && this.costume?.draw && svg.closest("#hast") ? this.costume : null,
+        wear = id || (film ? "film-" + film.kind : "");
+      if ((svg.dataset.wear || "") === wear || svg.closest(".passport") || "fixed" in svg.dataset) continue;
       svg.querySelector(".h-wear")?.remove();
-      if (id) svg.append(s("g", { class: "h-wear w-" + id }, OUTFITS[id]()));
-      if (id) svg.dataset.wear = id;
+      if (wear) svg.append(s("g", { class: "h-wear w-" + wear }, film ? film.draw() : OUTFITS[id]()));
+      if (wear) svg.dataset.wear = wear;
       else delete svg.dataset.wear;
     }
+    // A horror film: nothing to wear, it hides (css/tonight.css).
+    this.el.classList.toggle("hides", !id && this.costume?.kind === "horror");
   }
   speak(text) {
     if (this.seagal) return;

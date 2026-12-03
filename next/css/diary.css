@@ -317,12 +317,17 @@
   }
   /* The letter, read: paper, ink, and the hand it was written in. */
   dialog.letter-dialog {
-    width: min(600px, calc(100vw - 32px));
     padding: clamp(20px, 5vw, 40px);
     border-color: var(--paper-line);
     background: var(--paper-texture, none), var(--paper);
     background-color: var(--paper);
     color: var(--ink);
+  }
+  /* (On a phone it is a sheet from edge to edge, like every dialog: css/components.css.) */
+  @media (min-width: 601px) {
+    dialog.letter-dialog {
+      width: min(600px, calc(100vw - 32px));
+    }
   }
   .letter-dialog .kicker {
     color: var(--ink-2);

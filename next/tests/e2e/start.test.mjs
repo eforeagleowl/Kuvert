@@ -8,8 +8,9 @@ import { env, newContext, openPage, problems, started } from "./helpers.mjs";
  * A page whose app script is held back until `start()` is called: the first paint, kept on the screen.
  * `path` is the address asked for, `init` what the browser has saved, `wait` the sign that the page is painted.
  */
-async function held({ width, height, returning, path = "/", init = {}, wait = null }) {
+async function held({ width, height, returning, path = "/", init = {}, wait = null, at = null }) {
   const context = await env.browser.newContext({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700, serviceWorkers: "block", reducedMotion: "reduce" });
+  if (at) await context.clock.setFixedTime(new Date(at));
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   if (returning) await context.addInitScript(() => localStorage.setItem("kuvert:welcomed", "1"));
   await context.addInitScript((init) => Object.entries(init).forEach(([key, value]) => localStorage.setItem(key, value)), init);
@@ -55,6 +56,27 @@ test("the first screen is where it will stay before the app has started, on a fi
     }
 });
 
+test("after midnight the line about bedtime is in its place from the first paint; in the evening there is none", async () => {
+  // (The test above runs on the machine's own clock, and so at night on some runs. These two fix the hour.)
+  for (const [at, late] of [["2026-11-17T01:30:00", true], ["2026-11-17T20:30:00", false]])
+    for (const returning of [false, true]) {
+      const { context, page, start } = await held({ width: 390, height: 844, returning, at });
+      const note = () => page.evaluate(() => [document.documentElement.dataset.late ?? null, getComputedStyle(document.getElementById("sleepyNote")).display !== "none"]);
+      assert.deepEqual(await note(), late ? ["", true] : [null, false], at + " before the app");
+      const before = await places(page);
+      await start();
+      assert.deepEqual(await places(page), before, at + (returning ? ", returning" : ", first visit"));
+      // From here on the app shows or hides the line itself.
+      assert.deepEqual(await note(), [null, late], at + " once it is up");
+      assert.deepEqual(await problems(page), []);
+      await context.close();
+    }
+  // At the depot nobody is sent to bed.
+  const depot = await held({ width: 390, height: 844, returning: true, at: "2026-11-17T01:30:00", init: { "kuvert:mode": "seagal" }, wait: () => !!document.getElementById("sleepyNote") && getComputedStyle(document.body).fontFamily.includes("Michroma") });
+  assert.deepEqual(await depot.page.evaluate(() => [document.documentElement.dataset.late ?? null, getComputedStyle(document.getElementById("sleepyNote")).display]), [null, "none"]);
+  await depot.context.close();
+});
+
 test("a tap on the envelope's button before the app has started is kept, and opens the envelope when it has", async () => {
   const { context, page, start } = await held({ width: 390, height: 844, returning: false });
   await page.click("#drawBtn");
@@ -88,7 +110,7 @@ test("a first visit fetches Tonight and nothing of the other pages, and each pag
     assert.ok(!fetched.has(late), late + " was fetched before anything asked for it");
   // What Kuvert knows about each film came just after the start, and the envelope didn't wait for it.
   for (const facts of ["/js/data/basics.js", "/js/data/posters.js"]) assert.ok(fetched.has(facts), facts);
-  assert.deepEqual(await page.evaluate(() => ["library", "stats", "diaryPage", "settings", "station", "journeys", "dialogs", "share"].filter((part) => window.kuvert.app[part].loaded)), []);
+  assert.deepEqual(await page.evaluate(() => ["library", "stats", "diaryPage", "paperPage", "settings", "station", "journeys", "dialogs", "share"].filter((part) => window.kuvert.app[part].loaded)), []);
   // The line under every page says where the progress is kept, from the start: it is not Settings' to say.
   assert.equal(await page.textContent("#saveState"), "Saved in this browser · 0 watched");
 

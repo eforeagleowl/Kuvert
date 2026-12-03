@@ -1,0 +1,68 @@
+/* Kuvert on paper (a page of Stats). Linked from the start without being applied; turned on when the page
+   first opens (js/lazy.js). */
+
+/* On the way to the printer: the sheets and nothing else, each a page of its own, at its true size where
+   the printer lets a page have no margin. */
+@page sheet {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  /* White paper to the very edge: the app's own dark ground is not for printing. */
+  html[data-printing],
+  html[data-printing] body {
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color-scheme: light !important;
+  }
+  html[data-printing] body > :not(.print-root) {
+    display: none !important;
+  }
+  html[data-printing] .print-root {
+    display: block !important;
+    page: sheet;
+  }
+  .print-sheet {
+    display: block;
+    width: 100%;
+    height: auto;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .print-sheet:last-child {
+    break-after: auto;
+  }
+}
+
+@layer pages {
+  .paper-lede {
+    max-width: 64ch;
+    color: var(--muted);
+  }
+  .paper-field {
+    min-width: min(100%, 250px);
+  }
+  .page-paper .row {
+    align-items: end;
+  }
+  /* The sheets as they will print: white paper, laid on the dark of the page. */
+  .sheets {
+    display: flex;
+    gap: var(--s-4);
+    margin: var(--s-2) calc(-1 * var(--gutter)) 0;
+    padding: var(--s-2) var(--gutter) var(--s-4);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .sheet {
+    flex: none;
+    width: min(78vw, 400px);
+    height: auto;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: var(--shadow-2);
+    scroll-snap-align: start;
+  }
+}

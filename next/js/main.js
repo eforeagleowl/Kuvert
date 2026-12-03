@@ -37,11 +37,11 @@ import { learnFacts, seedBasics } from "./state/facts.js";
 import { later, sheet } from "./lazy.js";
 
 const arrivalHash = location.hash;
-const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "settings"];
+const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "settings"];
 /** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
-const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage"], settings: ["settings"] };
-/** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, the diary to Stats. */
-const TAB = { station: "tonight", club: "journeys", diary: "stats" };
+const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage"], paper: ["paperPage"], settings: ["settings"] };
+/** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, the diary and the paper to Stats. */
+const TAB = { station: "tonight", club: "journeys", diary: "stats", paper: "stats" };
 
 function safeStorage() {
   try {
@@ -153,6 +153,8 @@ part("stats", async () => (await app.library.ready(), new (await import("./views
 part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile"], ["css-settings"]);
 // The diary's page is one of Stats' and wears its styles.
 part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);
+// Kuvert on paper: tickets to cut out, a horse to fold, the year as a book. It prints films with their facts.
+part("paperPage", async () => (await app.facts, new (await import("./views/paper.js")).PaperPage(app)), ["render"], ["css-stats", "css-diary", "css-paper"]);
 part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
 part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys"]);
 part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
@@ -288,7 +290,7 @@ function place(name, { focus = true, push = true } = {}) {
     if (name === "journeys") checkClub();
   });
   if (focus && from) {
-    const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", diary: "diaryHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
+    const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", diary: "diaryHeading", paper: "paperHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
     requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
   }
   return shown;
@@ -377,6 +379,7 @@ function render() {
   if (page === "library") app.library.render();
   if (page === "stats") app.stats.render();
   if (page === "diary") app.diaryPage.render();
+  if (page === "paper") app.paperPage.render();
   if (page === "settings") app.settings.render();
   app.settings.loaded?.renderBackup();
   app.saveLine();
@@ -492,6 +495,21 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 
+// ---------------------------------------------------------------- a printed ticket, scanned
+// The code on a ticket's stub (Kuvert on paper, js/views/paper.js) opens Kuvert at #watched=<film>. Nothing
+// is marked by the address alone: Kuvert asks first, then the film goes down as watched tonight, on its
+// stub, ready for its stars.
+async function scanned(id) {
+  const film = catalog.byId.get(id);
+  if (!film) return app.toast.show(t("That ticket is for a film that isn't on this list."));
+  if (store.p.seen.has(id)) return app.toast.show(t("{title} is already marked watched.", { title: film.t }));
+  if (store.writeLocked) return;
+  const yes = await app.dialogs.confirm({ title: t("Mark {title} watched?", { title: film.t }), text: t("Its ticket was scanned. It goes down as watched tonight."), confirm: t("Mark watched") });
+  if (!yes) return;
+  app.stage.openFilm(id);
+  app.stage.markWatched();
+}
+
 // ---------------------------------------------------------------- the film club
 // Offered only where a club service answers: at the site's own address when it runs one (server/), or at
 // the one named in js/club/service.js. Such a service can also supply film details, so it is asked on every
@@ -523,6 +541,7 @@ try {
   if (sessionStorage.getItem(KEYS.pendingRestore)) app.dialogs.resumePendingRestore();
 } catch {}
 if (arrivalHash.startsWith("#invite=")) app.journeys.receive(arrivalHash.slice(8));
+if (arrivalHash.startsWith("#watched=")) scanned(decodeURIComponent(arrivalHash.slice(9)));
 if (arrivalHash.startsWith("#club=")) app.club.receive(location.href.replace(location.hash, arrivalHash));
 const invitedFilm = sessionStorage.getItem("kuvert:invitedFilm");
 if (invitedFilm) { sessionStorage.removeItem("kuvert:invitedFilm"); app.stage.openFilm(invitedFilm); }

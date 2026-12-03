@@ -147,3 +147,103 @@ test("the ticket: one drawing with everything known about the film and the eveni
   assert.equal(titles.length, 2);
   assert.ok(titles.every((m) => m.size === 18));
 });
+
+// ---------------------------------------------------------------- whole sheets (js/print/sheets.js)
+const { A4, PER_SHEET, ticketSheets, foldHorse, FOLD_EDGE, yearBook } = await import("../../js/print/sheets.js");
+const { codeOf, watchedLink } = await import("../../js/print/code.js");
+const aTicket = (n, o = {}) => ticket({ id: "film-" + n, t: "Film " + n, y: 1950 + n }, { c: INKS, kicker: String(1950 + n), no: String(n).padStart(3, "0"), ...o });
+
+test("tickets to cut out: fourteen to a sheet, two across, each at its true size", () => {
+  const sheets = ticketSheets(Array.from({ length: 31 }, (_, i) => aTicket(i)), { c: INKS, foot: "Cut them out", label: (n, of) => "Sheet " + n + " of " + of });
+  assert.equal(PER_SHEET, 14);
+  assert.deepEqual(sheets.map((s) => [s.w, s.h, s.label]), [[210, 297, "Sheet 1 of 3"], [210, 297, "Sheet 2 of 3"], [210, 297, "Sheet 3 of 3"]]);
+  const placed = (sheet) => sheet.marks.filter((m) => m.k === "g");
+  assert.deepEqual(sheets.map((s) => placed(s).length), [14, 14, 3]);
+  // 86 by 36 mm each, inside the sheet, none over another.
+  const boxes = placed(sheets[0]).map((g) => ({ x: g.at[0], y: g.at[1], w: TICKET.w * g.scale, h: TICKET.h * g.scale }));
+  assert.ok(boxes.every((b) => b.w === 86 && b.h === 36 && b.x >= 10 && b.x + b.w <= A4.w - 10 && b.y >= 10 && b.y + b.h <= A4.h - 12));
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, "two tickets overlap");
+  assert.deepEqual([...new Set(boxes.map((b) => b.x))].length, 2, "two columns");
+  // In the order given, row by row, and each with a line to cut along.
+  assert.deepEqual(texts(placed(sheets[0])[3].marks).slice(0, 2), ["1953", "Film 3"]);
+  assert.ok(placed(sheets[0]).every((g) => g.marks.at(-1).k === "rect" && g.marks.at(-1).stroke && !g.marks.at(-1).fill));
+  assert.ok(texts(sheets[0].marks).includes("Cut them out"));
+  assert.deepEqual(ticketSheets([], { c: INKS, foot: "", label: () => "" }), []);
+});
+
+test("a ticket's code: the link that asks Kuvert to mark its film watched", () => {
+  assert.equal(watchedLink("1942-casablanca", "https://example.org/Kuvert/next/#paper"), "https://example.org/Kuvert/next/#watched=1942-casablanca");
+  assert.equal(watchedLink("a film/with spaces", "https://example.org/Kuvert/"), "https://example.org/Kuvert/#watched=a%20film%2Fwith%20spaces");
+  const code = codeOf(watchedLink("1942-casablanca", "https://example.org/Kuvert/"));
+  assert.ok(code.size >= 21 && code.size <= 57, "a code a phone can read off a stub: " + code.size);
+  const squares = [...code.d.matchAll(/M(\d+) (\d+)h1v1h-1z/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(squares.length * "M0 0h1v1h-1z".length <= code.d.length, true);
+  assert.ok(squares.every(([x, y]) => x < code.size && y < code.size));
+  // The three corner marks every such code has: a dark square at each of three corners.
+  for (const [x, y] of [[0, 0], [code.size - 1, 0], [0, code.size - 1]]) assert.ok(squares.some(([sx, sy]) => sx === x && sy === y));
+  assert.notEqual(codeOf("https://example.org/#watched=a").d, codeOf("https://example.org/#watched=b").d);
+  // On the ticket it stands on the stub, on white.
+  const t = aTicket(1, { code: code.d, codeSize: code.size });
+  assert.ok(flat(t.marks).some((m) => m.d === code.d));
+});
+
+test("the horse to fold: two sides joined along the back, the far one mirrored in the fold", () => {
+  const sheet = foldHorse({ c: INKS, stage: 3, words: { title: "A horse to fold", steps: ["Cut", "Fold", "Stand"], name: "Kuvert", foot: "foot" } });
+  assert.deepEqual([sheet.w, sheet.h, sheet.label], [210, 297, "A horse to fold"]);
+  assert.deepEqual(texts(sheet.marks), ["A horse to fold", "1. Cut", "2. Fold", "3. Stand", "KUVERT", "KUVERT", "Kuvert", "foot"]);
+  const model = sheet.marks.find((m) => m.k === "g");
+  // The edge to cut passes through every corner of the horse below its back, and through their mirror
+  // images in the fold line (y = 2): folded, the two sides fall together.
+  const points = (d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => m[1] + " " + m[2]);
+  const edge = new Set(points(FOLD_EDGE));
+  for (const corner of ["8 30", "14 34", "38 84", "49 84", "73 84", "84 84", "92 42", "24 4"]) {
+    assert.ok(edge.has(corner), corner);
+    const [x, y] = corner.split(" ").map(Number);
+    assert.ok(edge.has(x + " " + (4 - y)), "mirrored: " + corner);
+  }
+  assert.ok(FOLD_EDGE.startsWith("M24 2") && FOLD_EDGE.endsWith("Z"));
+  assert.equal(model.marks[0].d, FOLD_EDGE);
+  // The fold itself: a dotted line along the back, from above the ear to above the tail.
+  const fold = model.marks.find((m) => m.k === "line");
+  assert.deepEqual([fold.x1, fold.y1, fold.x2, fold.y2, !!fold.dash], [24, 2, 92, 2, true]);
+  // The near side as it is, the far side flipped over the fold; the lettering turned, not mirrored.
+  const sides = model.marks.filter((m) => m.k === "g" && flat(m.marks).some((x) => x.d === HORSE.body));
+  assert.deepEqual(sides.map((g) => [g.at, g.scale]), [[[0, 0], 1], [[0, 4], [1, -1]]]);
+  assert.deepEqual(model.marks.filter((m) => m.turn !== undefined && m.marks[0].text === "KUVERT").map((m) => m.turn), [0, 180]);
+  // It fits the sheet with room for the words above it.
+  const [, y0] = model.at;
+  assert.ok(y0 + -80 * model.scale > 40 && y0 + 84 * model.scale < A4.h - 20, "between the instructions and the foot");
+  // Painted as far as asked: a saddle at stage three, none at one.
+  assert.ok(flat(sheet.marks).some((m) => m.d === HORSE.saddle));
+  assert.ok(!flat(foldHorse({ c: INKS, stage: 1, words: { title: "", steps: [], name: "", foot: "" } }).marks).some((m) => m.d === HORSE.saddle));
+});
+
+test("the year as a book: a cover, the months flowing down the pages, the year's best last", () => {
+  const months = [
+    { name: "January", tickets: Array.from({ length: 3 }, (_, i) => aTicket(i)) },
+    { name: "March", tickets: Array.from({ length: 17 }, (_, i) => aTicket(10 + i)) },
+    { name: "December", tickets: [aTicket(40)] },
+  ];
+  const words = { kicker: "The film year", cover: "The film year", best: "The year's best", numbers: "The year in numbers", more: "(continued)", foot: "Made today" };
+  const pages = yearBook({ c: INKS, stage: 2, year: 2026, name: "Kuvert", months, best: [{ title: "Film 3", rating: 5 }, { title: "Film 9", rating: 4.5 }], facts: [["Films", "21"], ["Hours", "40"], ["Evenings", "19"], ["Oldest film", "Film 0 (1950)"]], words });
+  assert.ok(pages.every((p) => p.w === 210 && p.h === 297));
+  // The cover says the year, whose it is, and the first three numbers.
+  const cover = texts(pages[0].marks);
+  for (const text of ["THE FILM YEAR", "2026", "Kuvert", "21", "FILMS", "40", "HOURS", "19", "EVENINGS", "Made today"]) assert.ok(cover.includes(text), text);
+  assert.ok(!cover.includes("Film 0 (1950)"), "the fourth number waits for the last page");
+  assert.ok(flat(pages[0].marks).some((m) => m.d === HORSE.body));
+  // Every ticket is in the book once, in order, each month under its name; a long month goes on overleaf.
+  const inside = pages.slice(1, -1);
+  const tickets = inside.flatMap((p) => p.marks.filter((m) => m.k === "g" && m.scale === 0.25));
+  assert.equal(tickets.length, 21);
+  assert.deepEqual(tickets.map((g) => texts(g.marks)[1]), [...months[0].tickets, ...months[1].tickets, ...months[2].tickets].map((t) => texts(t.marks)[1]));
+  const headings = inside.flatMap((p) => p.marks.filter((m) => m.k === "text" && m.face === "display").map((m) => m.text));
+  assert.deepEqual(headings, ["January", "March", "March (continued)", "December"]);
+  assert.ok(inside.length >= 2);
+  for (const p of inside) for (const g of p.marks.filter((m) => m.k === "g" && m.scale === 0.25)) assert.ok(g.at[1] >= 14 && g.at[1] + 36 <= A4.h - 14, "a ticket keeps inside its page");
+  // The last page: the best with their stars, then every number.
+  const last = texts(pages.at(-1).marks);
+  for (const text of ["The year's best", "1", "Film 3", "2", "Film 9", "The year in numbers", "Films", "21", "Oldest film", "Film 0 (1950)"]) assert.ok(last.includes(text), text);
+  // A year of one film is still a book: cover, a page, the last page.
+  assert.equal(yearBook({ c: INKS, stage: 0, year: 2026, name: "Kuvert", months: [months[2]], best: [], facts: [], words }).length, 3);
+});

@@ -19,6 +19,8 @@
   .ticket.no-details .t-poster:has(.film-card-title) { display: block; }
   .ticket.no-details .t-body:has(.film-card-title) { grid-template-columns: clamp(84px,25cqi,170px) minmax(0,1fr) auto; }
   .passport-action { display: grid; gap: 10px; margin-bottom: 24px; justify-items: start; }
+  /* Sheets on their way to the printer (css/paper.css shows them there, and nothing else). */
+  .print-root { display: none; }
   html[data-mode='seagal'] :is(.journeys-nav,.passport-action) { display: none; }
   @media(max-width:760px) { .tabbar { grid-template-columns: repeat(5,minmax(0,1fr)); } .tabbar a { font-size: 10px; } html[data-mode='seagal'] .tabbar { grid-template-columns: repeat(4,minmax(0,1fr)); } }
   @media(max-width:520px) { .film-card-title { font-size: 1.1rem; inset-inline: 5px; } }

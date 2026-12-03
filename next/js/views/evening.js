@@ -227,6 +227,7 @@ export class Evening {
       $("resumeLabel").textContent = seagal ? "A mission assigned " + day + " is still open · neutralized, or still a go tonight?" : t("A ticket drawn {day} is still sealed · watched it, or still on for tonight?", { day });
     }
     $("sleepyNote").hidden = seagal || !isLateNight() || stage.open || allWatched(p, catalog);
+    delete document.documentElement.dataset.late; // from here on the line is shown or hidden as above (js/boot.js put it there for the first paint)
     this.remember(seagal || stage.open || stage.busy ? null : onThisDay(p, catalog));
   }
   /**

@@ -2,7 +2,7 @@
    page first opens (js/lazy.js). */
 @layer pages {
   /* ---------------------------------------------------------------- the way back to Stats */
-  .back {
+  .way-back {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -11,10 +11,10 @@
     font-size: var(--fs-2);
     text-decoration: none;
   }
-  .back:hover {
+  .way-back:hover {
     color: var(--text);
   }
-  .back .icon {
+  .way-back .icon {
     width: 16px;
     height: 16px;
     rotate: 90deg;
@@ -223,7 +223,7 @@
     }
   }
   @media print {
-    .back,
+    .way-back,
     #diaryStep,
     .then-day,
     .then-jumps,

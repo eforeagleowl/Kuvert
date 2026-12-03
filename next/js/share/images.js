@@ -4,9 +4,9 @@
 // of its poster; the best of a ranking or a year are stamps from the album, postmarked on the day.
 import { imageUrl } from "../tmdb/client.js";
 import { HORSE_BODY } from "../ui/horse.js";
-import { inkOn } from "../print/shop.js";
+import { inkOn, stockFor } from "../print/shop.js";
 import * as printed from "../print/paper.js";
-import { engraving, stockOf } from "../ui/engraving.js";
+import { engraving } from "../ui/engraving.js";
 import { lightOf } from "../ui/light.js";
 import { slugify } from "../data/lists.js";
 import { dayLong, dateFull } from "../state/dates.js";
@@ -88,16 +88,8 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-/** The paper and the band of a film's ticket, as the stylesheet has them: its decade's stock, brass for a winner. */
-function ticketStock(f, winner, c) {
-  const probe = Object.assign(document.createElement("div"), { className: "ticket" + (winner ? " win" : ""), hidden: true });
-  probe.dataset.stock = stockOf(f.y);
-  document.body.append(probe);
-  const style = getComputedStyle(probe),
-    stock = { paper: style.getPropertyValue("--stock").trim() || c.paper, band: style.getPropertyValue("--band").trim() || (winner ? c.brass : c.blue) };
-  probe.remove();
-  return stock;
-}
+/** The paper and the band of a film's ticket: the print shop's (js/print/shop.js). */
+const ticketStock = (f, winner, c) => stockFor(f.y, winner, c);
 /** Strokes lines drawn in a box of their own (bw by bh) into a place on the canvas, the pen's width unscaled. */
 function strokeIn(ctx, lines, x, y, w, h, bw, bh) {
   const place = new DOMMatrix().translateSelf(x, y).scaleSelf(w / bw, h / bh);

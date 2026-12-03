@@ -23,6 +23,8 @@
 //   { k: "g", at?, scale?, turn?, alpha?, clip?, marks }   at: [x, y]; turn: degrees; clip: path data
 // A fill is a colour, or a wash from one colour to another: { lin: [x1, y1, x2, y2], stops: [[0, c], [1, c]] }.
 
+import { stockOf } from "../ui/engraving.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** The three faces Kuvert prints in. */
 export const FACES = {
@@ -38,6 +40,21 @@ export function inks(root = globalThis.document?.documentElement) {
   const css = getComputedStyle(root),
     v = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
   return { ...INKS, paper: v("--paper", INKS.paper), ink: v("--ink", INKS.ink), brass: v("--brass", INKS.brass), velvet: v("--velvet", INKS.velvet), blue: v("--blue", INKS.blue), night: v("--night", INKS.night), deep: v("--deep", INKS.deep) };
+}
+
+/**
+ * The paper and the band of a film's ticket, as the stylesheet has them (css/tonight.css, .ticket[data-stock]):
+ * its decade's stock, and brass along the top for a winner.
+ */
+export function stockFor(year, winner, c = inks()) {
+  if (!globalThis.document) return { paper: c.paper, band: winner ? c.brass : c.blue };
+  const probe = Object.assign(document.createElement("div"), { className: "ticket" + (winner ? " win" : ""), hidden: true });
+  probe.dataset.stock = stockOf(year);
+  document.body.append(probe);
+  const style = getComputedStyle(probe),
+    stock = { paper: style.getPropertyValue("--stock").trim() || c.paper, band: style.getPropertyValue("--band").trim() || (winner ? c.brass : c.blue) };
+  probe.remove();
+  return stock;
 }
 
 // ---------------------------------------------------------------- type

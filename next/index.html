@@ -47,6 +47,9 @@
 <link rel="stylesheet" href="css/wide.css">
 <link rel="stylesheet" href="css/station.css" media="not all" id="css-station">
 <link rel="stylesheet" href="css/journeys.css" media="not all" id="css-journeys">
+<!-- After the Envelopes' sheet: the printer takes its page margins from whichever sheet says so last, and a
+     sheet of tickets has none (css/paper.css). -->
+<link rel="stylesheet" href="css/paper.css" media="not all" id="css-paper">
 <link rel="stylesheet" href="css/after.css">
 <!-- <preload> written by tools/stamp.mjs (npm run stamp); do not edit by hand. -->
 <link rel="modulepreload" href="js/ui/dom.js">
@@ -599,6 +602,11 @@
         <strong data-sg="Mission log">The diary</strong>
         <span data-sg="Every operation, in order. Roll one back, or look back.">Everything that has happened, evening by evening. Step back, or look back.</span>
       </a>
+      <a class="door" href="#paper" data-route="paper">
+        <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+        <strong data-sg="Hard copy">On paper</strong>
+        <span data-sg="Target cards to cut out, and the year on file.">Tickets to cut out, a horse to fold, and the year as a book.</span>
+      </a>
     </nav>
     <nav class="jump" aria-label="Jump to a section of your stats">
       <a href="#rankSection">Ranking</a><a href="#verdictBox" id="jumpVerdicts">Verdicts</a><a href="#watchDays">Watch days</a><a href="#milestoneSection">Milestones</a><a href="#shelfSection" id="jumpShelves">Award shelves</a><a href="#decadeSection">Decades</a>
@@ -686,7 +694,7 @@
       <h1 class="page-title" id="diaryHeading" tabindex="-1" data-sg="Mission log">The diary</h1>
       <p class="page-lede">Everything that has happened in this list, in the order it happened. Any of it can be taken back, and any day looked back on.</p>
     </header>
-    <a class="back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
 
     <section class="block" aria-labelledby="stepHeading">
       <div class="block-head"><h2 id="stepHeading">Step back</h2></div>
@@ -716,6 +724,52 @@
       <p class="fine warn" id="diaryBroken" hidden>This browser's storage is full, so the diary can't be kept just now. What you do is still saved, and you can step back until you close Kuvert.</p>
       <p class="fine diary-kept">In this browser, beside your progress, one diary for each list. It goes into your backup file and comes back with it, and two devices that sync share theirs. What was there before the diary began is filed under the evening each film was watched.</p>
       <div class="row"><button class="btn btn-sm btn-danger" id="diaryErase" type="button" data-key="diary-erase">Erase the diary</button></div>
+    </section>
+  </section>
+
+  <!-- ============================================================ ON PAPER (a page of Stats: js/views/paper.js) -->
+  <section class="page page-paper" id="page-paper" aria-labelledby="paperHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">På papper</p>
+      <h1 class="page-title" id="paperHeading" tabindex="-1" data-sg="Hard copy">Kuvert on paper</h1>
+      <p class="page-lede">Printed as you see it here, on A4. Your printer's own window can save it as a PDF instead.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+
+    <section class="block" aria-labelledby="paperTicketsHeading">
+      <div class="block-head"><h2 id="paperTicketsHeading">Tickets to cut out</h2><span class="fine" id="paperTicketsNote" role="status"></span></div>
+      <p class="paper-lede">A real ticket for each film still to watch. Draw one from a jar; when the film is over, scan the code on its stub and Kuvert marks it watched.</p>
+      <div class="row">
+        <label class="field paper-field"><span>Which films</span>
+          <select id="paperWhich">
+            <option value="random">Fourteen, drawn at random</option>
+            <option value="winners">Every winner still to watch</option>
+            <option value="all">Every film still to watch</option>
+          </select>
+        </label>
+        <button class="btn btn-sm" id="paperOthers" type="button">Draw fourteen others</button>
+        <button class="btn btn-primary" id="paperPrintTickets" type="button">Print the tickets</button>
+      </div>
+      <div class="sheets" id="paperTickets" tabindex="0" role="group" aria-label="The first sheet of tickets, as it will print"></div>
+    </section>
+
+    <section class="block" id="paperHorseBlock" aria-labelledby="paperHorseHeading">
+      <div class="block-head"><h2 id="paperHorseHeading">A horse to fold</h2><span class="fine" id="paperHorseNote"></span></div>
+      <p class="paper-lede">Cut it out, fold it along its back, and it stands on its four legs: by the screen, on the shelf, on the popcorn bowl.</p>
+      <div class="row"><button class="btn btn-primary" id="paperPrintHorse" type="button">Print the horse</button></div>
+      <div class="sheets" id="paperHorse" tabindex="0" role="group" aria-label="The horse's sheet, as it will print"></div>
+    </section>
+
+    <section class="block" aria-labelledby="paperBookHeading">
+      <div class="block-head"><h2 id="paperBookHeading">The year as a book</h2><span class="fine" id="paperBookNote" role="status"></span></div>
+      <p class="paper-lede">A cover, the year's tickets month by month with their days and stars, and the year's best on the last page. Every list you keep is in it.</p>
+      <p class="fine" id="paperBookEmpty" hidden>There is no year to print yet: the book is made of films with a day on them.</p>
+      <div class="row" id="paperBookControls">
+        <label class="field paper-field"><span>Year</span><select id="paperYear"></select></label>
+        <label class="checkline"><input type="checkbox" id="paperLines" checked><span>Print the lines I wrote</span></label>
+        <button class="btn btn-primary" id="paperPrintBook" type="button">Print the book</button>
+      </div>
+      <div class="sheets" id="paperBook" tabindex="0" role="group" aria-label="The book's pages, as they will print"></div>
     </section>
   </section>
 
@@ -918,6 +972,8 @@
 <div class="kurbits kurbits-left" id="kurbitsLeft" aria-hidden="true"></div>
 <div class="kurbits kurbits-right" id="kurbitsRight" aria-hidden="true"></div>
 
+<!-- What is sent to the printer by Kuvert on paper (js/views/paper.js): sheets, each one a page. -->
+<div class="print-root" id="printRoot"></div>
 <div class="toast" id="toast" hidden>
   <span class="toast-text" id="toastText" role="status"></span>
   <button class="toast-btn" id="toastAction" type="button" hidden></button>

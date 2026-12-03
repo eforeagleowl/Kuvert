@@ -560,6 +560,16 @@
     max-height: 80dvh;
     border-radius: var(--r-1);
   }
+  /* On a phone it is a sheet from edge to edge like every dialog, with the picture in the middle of it. */
+  @media (max-width: 600px) {
+    .lightbox {
+      width: 100%;
+      max-width: none;
+    }
+    .lightbox img {
+      margin-inline: auto;
+    }
+  }
 
   /* ---------------------------------------------------------------- toast */
   .toast {

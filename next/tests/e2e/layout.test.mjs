@@ -142,6 +142,46 @@ test("on phones, no page is wider than the screen", async () => {
   }
 });
 
+test("on a phone every dialog is a sheet from edge to edge of the screen; on a wide screen each stands in the middle", async () => {
+  for (const w of [320, 390, 600, 1280]) {
+    const context = await newContext({ viewport: { width: w, height: 844 } });
+    const page = await openPage(context, "/");
+    // A page's own stylesheet is turned on when the page is first shown. Here all of them are, so every dialog's rules apply.
+    await page.evaluate(() =>
+      Promise.all(
+        [...document.querySelectorAll('link[rel="stylesheet"][media="not all"]')].map(
+          (link) =>
+            new Promise((done) => {
+              link.media = "all";
+              if (link.sheet) return done();
+              for (const type of ["load", "error"]) link.addEventListener(type, done, { once: true });
+            }),
+        ),
+      ),
+    );
+    const edges = await page.evaluate(() =>
+      [...document.querySelectorAll("dialog")].map((dialog) => {
+        // (Opened and closed here by hand: nothing of the app's is to act on it.)
+        dialog.addEventListener("close", (e) => e.stopImmediatePropagation(), { capture: true, once: true });
+        dialog.style.setProperty("transition", "none");
+        dialog.showModal();
+        const { left, right } = dialog.getBoundingClientRect();
+        dialog.close();
+        dialog.style.removeProperty("transition");
+        return [dialog.id, Math.round(left), Math.round(right)];
+      }),
+    );
+    assert.ok(edges.length >= 15, "every dialog is looked at: " + edges.length);
+    for (const [id, left, right] of edges) {
+      if (w <= 600) assert.deepEqual([left, right], [0, w], id + " on a " + w + "px screen");
+      // (Lights down is the whole screen at any width: the middle of it too.)
+      else assert.ok((left > 0 || id === "lightsDialog") && Math.abs(left - (w - right)) <= 1, id + " stands in the middle of a " + w + "px screen: " + left + " to " + right);
+    }
+    assert.deepEqual(await problems(page), []);
+    await context.close();
+  }
+});
+
 // The bar on a phone: the horse and the name, then the tally. What the bar shows of each: the name whole or
 // cut short; the count and the cheer on the bar's one line ("shown"), dropped below it where the bar
 // doesn't show ("aside"), or not there at all.

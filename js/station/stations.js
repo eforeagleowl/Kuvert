@@ -54,6 +54,8 @@ export const KUVERT_C = {
     soon: (m) => ({ sv: "om " + m + " min", en: "in " + m + " min" }),
     boarding: { sv: "Ombordstigning", en: "Now boarding" },
   },
+  // The big screen (js/station/bigscreen.js): what stands over tonight's film.
+  screen: { kicker: { sv: "Kvällens avgång", en: "Tonight's departure" } },
   voice: { pick: (voices) => (swedish ? swedishVoice(voices) : britishVoice(voices)), lang: () => (swedish ? "sv-SE" : "en-GB"), rate: 0.95, pitch: 1 },
   sounds: "bell",
 };
@@ -133,6 +135,7 @@ export const UNION_STATION = {
     soon: (m) => ({ en: "in " + m + " min", sv: "om " + m + " min" }),
     boarding: { en: "Now boarding", sv: "Ombordstigning" },
   },
+  screen: { kicker: { en: "Tonight's feature", sv: "Kvällens film" } },
   voice: { pick: (voices) => (swedish ? swedishVoice(voices) : americanVoice(voices)), lang: () => (swedish ? "sv-SE" : "en-US"), rate: 0.97, pitch: 0.9 },
   sounds: "nbc",
 };
@@ -202,6 +205,7 @@ export const DARK_TERRITORY = {
     soon: (m) => ({ en: "T-minus " + m + " min" }),
     boarding: { en: "Deploying now" },
   },
+  screen: { kicker: { en: "Tonight's target" } },
   voice: { pick: americanVoice, lang: () => "en-US", rate: 1.06, pitch: 0.8 },
   sounds: "radio",
   terminal: true,

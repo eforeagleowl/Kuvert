@@ -11,8 +11,8 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SW = join(ROOT, "sw.js");
 const PAGE = join(ROOT, "index.html");
 const ENTRY = "js/main.js";
-// The app: the page, its manifest and these folders. Everything else in the repo (the forwarding pages
-// in classic/ and next/, the 404 page, tools, tests, docs) stays out.
+// The app: the page, its manifest and these folders. Everything else beside them (the 404 page, tools,
+// tests, docs, and the forwarding pages in classic/ and next/) stays out.
 const PAGES = ["index.html", "manifest.webmanifest"];
 const DIRS = ["css", "js", "assets"];
 const ICONS = ["favicon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];

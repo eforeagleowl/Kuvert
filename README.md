@@ -57,6 +57,25 @@ TMDB.</sub>
   Awards."). Most of them are Kuvert films already, so what you've watched is already ticked. Galan,
   every Best Picture nominee from all 98 ceremonies, is there too.
 - **Sealed invitations.** Send a friend tonight's film as a link or QR code; they break the seal to see it.
+- **Envelopes by post.** Seal up to five films in a link for a friend, with a line from you. It becomes
+  an envelope of its own on their shelf; nothing is sent back, and there are no accounts.
+- **The evening in three acts.** Give the film a start time and put it in your calendar. Lights down
+  shows only how long is left, with a real intermission when you want one. Then lights up: the stub, and
+  one line to remember the film by.
+- **The diary.** Everything that happens is written down, evening by evening. Step back anything
+  (Ctrl or ⌘ and Z, anywhere), or look back at how things stood at the end of any evening. It travels
+  with your backups and sync.
+- **Letters to yourself.** Write to the you who has watched more films. The letter is sealed, and Kuvert
+  hands it over when its time has come: at a film you name, at the last one, or a year from today.
+- **Your Academy and the rematch.** Once you have seen every film of a year, its prize is yours to give:
+  the history you would have written, to share as a picture. A rematch puts a winner and a film it beat
+  on two evenings of yours, and then asks for your vote.
+- **The line map and a shelf of horses.** The list as a transit map: decades are lines, films are
+  stations, and directors run across. And a horse for every list you keep; a list watched to the end
+  retires its horse to the top shelf, in a pattern made from the stars you gave.
+- **The big screen.** The station's board for the room: tonight's film, and when it starts.
+- **Kuvert on paper.** Tickets to cut out and draw from a jar (scan the code on a stub and the film is
+  marked watched), a dala horse to fold, and the year as a book.
 - **Cinema passport.** A printable journal of the films you've watched, for all time or one year.
 - **Film club.** Friends agree on a film together and reveal their stars at the same moment. It needs
   the small Kuvert service in `server/` running somewhere. It's ready for Railway
@@ -85,18 +104,6 @@ data for six months, so Kuvert stops using posters older than that. To keep them
 posters" workflow (`.github/workflows/posters.yml`) fetches them again every month once a repository
 secret named `TMDB_TOKEN` holds a TMDB API read access token; until then, run
 `TMDB_TOKEN=… node tools/posters.mjs` by hand before the six months are up.
-
-## Kuvert 2.0, in preview
-
-The next Kuvert is built in [`next/`](next/) and can be tried at
-**https://eforeagleowl.github.io/Kuvert/next/** before it takes this one's place. It reads and writes
-the same progress, so trying it costs nothing: a film watched there is watched here. It adds a diary of
-everything that happens (with a way to step any of it back), letters to yourself, the evening in three
-acts, Your Academy, a rematch between a winner and a film it beat, the list as a line map, a shelf of
-horses, the station as a big screen for the room, envelopes sent by post, and Kuvert on paper. What it
-does is in [next/docs/FEATURES.md](next/docs/FEATURES.md); how it is built, in
-[next/docs/ARCHITECTURE.md](next/docs/ARCHITECTURE.md). Its checks are the same as this one's, under
-`npm run next:check`.
 
 ## Running it yourself
 

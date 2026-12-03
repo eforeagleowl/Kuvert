@@ -1,7 +1,7 @@
 {
   "name": "kuvert",
   "private": true,
-  "description": "Kuvert: a Best Picture watchthrough, drawn at random. The site needs no build; this file only runs the checks. The next Kuvert is built in next/ and has the same checks under next:*.",
+  "description": "Kuvert: a Best Picture watchthrough, drawn at random. The site needs no build; this file only runs the checks.",
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/unit/*.test.mjs\"",
@@ -12,12 +12,7 @@
     "serve": "node tools/serve.mjs",
     "serve:club": "node server/server.mjs",
     "check:catalogue": "node tools/catalogue-check.mjs",
-    "pictures": "node tools/pictures.mjs",
-    "next:test": "cd next && node --test \"tests/unit/*.test.mjs\"",
-    "next:e2e": "cd next && node --test --test-concurrency=1 \"tests/e2e/*.test.mjs\"",
-    "next:stamp": "node next/tools/stamp.mjs",
-    "next:serve": "node next/tools/serve.mjs",
-    "next:check": "node next/tools/stamp.mjs --check && node next/tools/catalogue-check.mjs && npm run next:test && npm run next:e2e"
+    "pictures": "node tools/pictures.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.0",

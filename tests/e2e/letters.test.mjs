@@ -46,6 +46,9 @@ test("a letter to yourself: sealed on the diary's page, handed over on Tonight w
 
   // The fifth film is watched on tonight's ticket. While the stub is up the letter waits; with the envelope closed it is there.
   await watch(page, 33, 34);
+  // (The draw is pinned to the first film left, which stands alone: after the first part of a series the
+  // stub's button leads on to the next part, and the envelope stays open on it.)
+  await page.evaluate(() => (Math.random = () => 0));
   await page.click("#drawBtn");
   await page.waitForFunction(() => window.kuvert.app.stage.open && !window.kuvert.app.stage.busy);
   await page.click("#markBtn");

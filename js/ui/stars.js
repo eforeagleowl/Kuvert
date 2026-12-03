@@ -2,8 +2,9 @@
 // keyboard: arrows step by half, 1–5 jump, Home/End, Delete clears.
 import { s } from "./dom.js";
 import { t, decimal } from "../i18n/index.js";
+import { STAR as STAR_PATH } from "../print/shapes.js";
 
-const STAR_PATH = "M12 2.6l2.83 5.9 6.47.8-4.77 4.45 1.24 6.42L12 17.02l-5.77 3.15 1.24-6.42L2.7 9.3l6.47-.8z";
+// The star's shape is kept where the print shop can draw it too (js/print/shapes.js).
 export { STAR_PATH };
 
 export class StarSlider {

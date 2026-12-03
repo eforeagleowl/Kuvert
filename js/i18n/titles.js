@@ -2,8 +2,9 @@
 // applies it to its own copy of the films (js/state/catalog.js), so every view shows the Swedish title while
 // the list itself, and everything sent elsewhere (TMDB, Letterboxd, invitations, film clubs), keeps the
 // original. The main title spots show the original in small type beneath (titleParts).
+// The titles, like the dictionary, are fetched only in Swedish mode.
 import { swedish } from "./index.js";
-import { SV_TITLES } from "./titles-sv.js";
+const { SV_TITLES } = swedish ? await import("./titles-sv.js") : { SV_TITLES: {} };
 
 /** The Swedish title for a film in Swedish mode, or null. */
 export function localTitle(f) {

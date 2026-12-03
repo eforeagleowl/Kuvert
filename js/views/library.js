@@ -8,7 +8,7 @@ import { fmtWhen } from "../state/dates.js";
 import { plural, stampValue, starText, wallFilms, watchedFilms } from "../state/stats.js";
 import { t, listOf, decimal } from "../i18n/index.js";
 import { titleParts } from "../i18n/titles.js";
-import { metadataFor } from "./journeys.js";
+import { metadataFor } from "../state/facts.js";
 
 // Row buttons say what they do on screen and which film only to screen readers, so each one's name starts
 // with the words you see (voice control finds it by them).

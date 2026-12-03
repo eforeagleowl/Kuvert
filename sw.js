@@ -8,20 +8,29 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "8fddb3602dd6";
+const VERSION = "f14b0364da0d";
 const FILES = [
   "./",
   "./manifest.webmanifest",
   "./css/404.css",
+  "./css/acts.css",
+  "./css/after.css",
   "./css/base.css",
   "./css/components.css",
+  "./css/diary.css",
+  "./css/doors.css",
   "./css/fonts.css",
   "./css/journeys.css",
+  "./css/library.css",
   "./css/pages.css",
+  "./css/paper.css",
   "./css/seagal.css",
+  "./css/settings.css",
   "./css/station.css",
+  "./css/stats.css",
   "./css/tokens.css",
   "./css/tonight.css",
+  "./css/wide.css",
   "./js/boot.js",
   "./js/club/client.js",
   "./js/club/service.js",
@@ -48,27 +57,48 @@ const FILES = [
   "./js/i18n/index.js",
   "./js/i18n/journeys.js",
   "./js/i18n/premises.js",
+  "./js/i18n/sv-more.js",
   "./js/i18n/sv.js",
   "./js/i18n/titles-sv.js",
   "./js/i18n/titles.js",
   "./js/import/importers.js",
   "./js/journeys/invitations.js",
   "./js/journeys/passport.js",
+  "./js/journeys/post.js",
+  "./js/journeys/qr-later.js",
   "./js/journeys/qr.js",
+  "./js/journeys/upgrade.js",
+  "./js/lazy.js",
   "./js/main.js",
+  "./js/print/code.js",
+  "./js/print/paper.js",
+  "./js/print/pictures.js",
+  "./js/print/shapes.js",
+  "./js/print/sheets.js",
+  "./js/print/shop.js",
   "./js/share/images.js",
+  "./js/state/academy.js",
   "./js/state/calendar.js",
   "./js/state/catalog.js",
   "./js/state/dates.js",
+  "./js/state/diary-words.js",
+  "./js/state/diary.js",
   "./js/state/draw.js",
+  "./js/state/facts.js",
   "./js/state/group.js",
+  "./js/state/horses.js",
+  "./js/state/letters.js",
+  "./js/state/linemap.js",
   "./js/state/memory.js",
   "./js/state/merge.js",
+  "./js/state/rematch.js",
   "./js/state/shared.js",
+  "./js/state/showtime.js",
   "./js/state/stats.js",
   "./js/state/store.js",
   "./js/state/year.js",
   "./js/station/audio.js",
+  "./js/station/bigscreen.js",
   "./js/station/flaps.js",
   "./js/station/stations.js",
   "./js/station/timetable.js",
@@ -77,6 +107,7 @@ const FILES = [
   "./js/storage/safekeeping.js",
   "./js/storage/sync.js",
   "./js/tmdb/client.js",
+  "./js/ui/costumes.js",
   "./js/ui/dialogs.js",
   "./js/ui/dom.js",
   "./js/ui/engraving.js",
@@ -91,13 +122,23 @@ const FILES = [
   "./js/update.js",
   "./js/vendor/QRCODE-LICENSE.txt",
   "./js/vendor/qrcode.js",
+  "./js/views/academy.js",
+  "./js/views/acts.js",
   "./js/views/club.js",
+  "./js/views/context.js",
+  "./js/views/diary.js",
   "./js/views/evening.js",
   "./js/views/group.js",
+  "./js/views/horses.js",
   "./js/views/journeys.js",
+  "./js/views/letters.js",
   "./js/views/library.js",
+  "./js/views/linemap.js",
   "./js/views/nixie.js",
+  "./js/views/paper.js",
+  "./js/views/post.js",
   "./js/views/rails.js",
+  "./js/views/rematch.js",
   "./js/views/settings.js",
   "./js/views/stage.js",
   "./js/views/station.js",
@@ -127,15 +168,24 @@ const FILES = [
 ];
 // </stamp>
 
-const CACHE = "kvapp-" + VERSION;
+// This Kuvert took the place of the one before it at this address, after a time as a preview at ./next/:
+// the same site all along, and so the same cache storage. Each has kept a family of caches of its own:
+//   kv2-<version>     this Kuvert
+//   kvapp-<version>   the Kuvert before it at this address
+//   kvpre-<version>   this Kuvert while it was the preview at ./next/
+// The posters are the same pictures for all of them, and stay in the cache they have always been in.
+const BASE = new URL("./", self.registration.scope).pathname;
+const FAMILY = "kv2-";
+const CACHE = FAMILY + VERSION;
 const POSTERS = "kvapp-posters-2"; // -2: addresses carry ?cors=1, so the old entries were never used again
 const POSTER_LIMIT = 600;
-// These names avoid "kuvert-": Kuvert Classic's worker cleared every cache with that prefix.
-// Left behind by older layouts: Kuvert Classic's caches (from the root, and from ./classic/ before it
-// retired) and the rebuild's from when it lived in ./next/.
-const RETIRED = (k) => /^kuvert-[0-9a-f]{10}$/.test(k) || k.startsWith("kuvert-classic-") || k.startsWith("kvnext-");
-// ./classic/ and ./next/ only forward here now, each with a worker that removes itself.
-const BASE = new URL("./", self.registration.scope).pathname;
+// What goes when this version takes over, besides the versions before it: the caches of the Kuvert it
+// replaced (kvapp-, but not the posters), of the preview (kvpre-) and of older layouts (Kuvert Classic's,
+// and the first rebuild's from when that lived in ./next/). None of these names starts with "kuvert-"
+// alone: Kuvert Classic's worker cleared every cache with that prefix.
+const RETIRED = (k) => /^kuvert-[0-9a-f]{10}$/.test(k) || k.startsWith("kuvert-classic-") || k.startsWith("kvnext-") || k.startsWith("kvpre-") || (k.startsWith("kvapp-") && k !== POSTERS);
+// ./classic/ and ./next/ are addresses of their own: each a page that forwards here, with a worker that
+// removes itself.
 const ELSEWHERE = [BASE + "classic/", BASE + "next/"];
 
 self.addEventListener("install", (e) => {
@@ -149,11 +199,19 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => RETIRED(k) || (k.startsWith("kvapp-") && k !== CACHE && k !== POSTERS)).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+    (async () => {
+      const gone = (await caches.keys()).filter((k) => RETIRED(k) || (k.startsWith(FAMILY) && k !== CACHE));
+      await Promise.all(gone.map((k) => caches.delete(k)));
+      await self.clients.claim();
+    })(),
   );
+});
+
+// A version that has everything takes over at once (install, above). A browser can leave it waiting all the
+// same, when the version before it was answering a request at that very moment, and then it waits for as
+// long as a page stays open. The page asks again (js/main.js), and that second asking is heard.
+self.addEventListener("message", (e) => {
+  if (e.data === "take over") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (e) => {

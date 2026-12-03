@@ -172,7 +172,7 @@ test("tickets to cut out: fourteen to a sheet, two across, each at its true size
 });
 
 test("a ticket's code: the link that asks Kuvert to mark its film watched", () => {
-  assert.equal(watchedLink("1942-casablanca", "https://example.org/Kuvert/next/#paper"), "https://example.org/Kuvert/next/#watched=1942-casablanca");
+  assert.equal(watchedLink("1942-casablanca", "https://example.org/film/Kuvert/#paper"), "https://example.org/film/Kuvert/#watched=1942-casablanca");
   assert.equal(watchedLink("a film/with spaces", "https://example.org/Kuvert/"), "https://example.org/Kuvert/#watched=a%20film%2Fwith%20spaces");
   const code = codeOf(watchedLink("1942-casablanca", "https://example.org/Kuvert/"));
   assert.ok(code.size >= 21 && code.size <= 57, "a code a phone can read off a stub: " + code.size);

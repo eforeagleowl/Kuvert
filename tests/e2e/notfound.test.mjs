@@ -2,7 +2,7 @@
 // own styles and the way back, with nothing blocked by its policy.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { env, newContext } from "./helpers.mjs";
+import { env, newContext, started } from "./helpers.mjs";
 
 test("a missing page shows the crying Carolean, styled, with the way back to Kuvert", async () => {
   const context = await newContext({ viewport: { width: 390, height: 844 } });
@@ -27,7 +27,7 @@ test("a missing page shows the crying Carolean, styled, with the way back to Kuv
   assert.deepEqual(seen.problems, [], "nothing blocked by the page's policy");
   assert.equal(await page.textContent(".nf-code"), "404");
   await page.click(".nf-home");
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   assert.equal(new URL(page.url()).pathname, "/");
   assert.deepEqual(errors, []);
   await context.close();

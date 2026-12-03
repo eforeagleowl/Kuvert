@@ -201,6 +201,9 @@
   }
   .field {
     display: grid;
+    /* Its one column is as wide as the field's place, never as wide as what is in it: a select with a long
+       option (a list with a long name) is cut short instead of pushing past the screen's edge. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     font-size: var(--fs-2);
     color: var(--muted);
@@ -556,6 +559,16 @@
   .lightbox img {
     max-height: 80dvh;
     border-radius: var(--r-1);
+  }
+  /* On a phone it is a sheet from edge to edge like every dialog, with the picture in the middle of it. */
+  @media (max-width: 600px) {
+    .lightbox {
+      width: 100%;
+      max-width: none;
+    }
+    .lightbox img {
+      margin-inline: auto;
+    }
   }
 
   /* ---------------------------------------------------------------- toast */

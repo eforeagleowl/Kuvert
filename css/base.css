@@ -144,6 +144,12 @@
   [hidden]:not([hidden="until-found" i]) {
     display: none !important;
   }
+  /* Late at night, before the app has started (js/boot.js): Tonight's line about bedtime is already in its
+     place, so it doesn't push the page down when the app arrives and shows it (js/views/evening.js). Here,
+     beside the rule it sets aside: an important rule in a later layer would lose to this layer's. */
+  html[data-late] .sleepy-note[hidden] {
+    display: block !important;
+  }
   .sprite {
     position: absolute;
     width: 0;

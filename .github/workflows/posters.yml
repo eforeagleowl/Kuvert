@@ -41,17 +41,8 @@ jobs:
           node tools/posters.mjs
       - name: Stamp the service worker
         run: node tools/stamp.mjs
-      # The next Kuvert (next/) shows the same posters: it gets the same file, and its own stamp.
-      - name: The same posters for the next Kuvert
-        run: |
-          if [ -d next/js/data ]; then
-            cp js/data/posters.js next/js/data/posters.js
-            node next/tools/stamp.mjs
-          fi
       - name: Unit tests
-        run: |
-          npm test
-          if [ -d next/tests ]; then npm run next:test; fi
+        run: npm test
       - name: Publish
         run: |
           if git diff --quiet; then echo "Nothing changed."; exit 0; fi

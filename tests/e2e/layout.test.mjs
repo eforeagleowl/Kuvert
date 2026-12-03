@@ -2,7 +2,7 @@
 // safety net (main, .appbar { overflow-x: clip }) switched off, so a real overflow can't hide behind it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { env, newContext, openPage, problems } from "./helpers.mjs";
+import { env, newContext, openPage, problems, started } from "./helpers.mjs";
 import { CURATED_COLLECTIONS } from "../../js/data/curated.js";
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
@@ -96,7 +96,7 @@ test("on phones, no page is wider than the screen", async () => {
     if (mode === "envelope") {
       const hitchcock = CURATED_COLLECTIONS.find((c) => c.id === "curated-hitchcock");
       await Promise.all([page.waitForEvent("load"), page.evaluate((pack) => window.kuvert.app.journeys.start(pack), hitchcock)]);
-      await page.waitForFunction(() => window.kuvert?.app?.list.id === "curated-hitchcock");
+      await started(page, { list: "curated-hitchcock" });
     }
     await page.evaluate(() => {
       document.getElementById("tmdbTok").value = "eyJhbGciOiJIUzI1NiJ9.test-read-access-token.signature-for-tests-only";
@@ -136,6 +136,46 @@ test("on phones, no page is wider than the screen", async () => {
       if (name === "library") await page.evaluate(() => (document.getElementById("watchedArchive").open = true));
       await page.waitForTimeout(500);
       await check(name[0].toUpperCase() + name.slice(1));
+    }
+    assert.deepEqual(await problems(page), []);
+    await context.close();
+  }
+});
+
+test("on a phone every dialog is a sheet from edge to edge of the screen; on a wide screen each stands in the middle", async () => {
+  for (const w of [320, 390, 600, 1280]) {
+    const context = await newContext({ viewport: { width: w, height: 844 } });
+    const page = await openPage(context, "/");
+    // A page's own stylesheet is turned on when the page is first shown. Here all of them are, so every dialog's rules apply.
+    await page.evaluate(() =>
+      Promise.all(
+        [...document.querySelectorAll('link[rel="stylesheet"][media="not all"]')].map(
+          (link) =>
+            new Promise((done) => {
+              link.media = "all";
+              if (link.sheet) return done();
+              for (const type of ["load", "error"]) link.addEventListener(type, done, { once: true });
+            }),
+        ),
+      ),
+    );
+    const edges = await page.evaluate(() =>
+      [...document.querySelectorAll("dialog")].map((dialog) => {
+        // (Opened and closed here by hand: nothing of the app's is to act on it.)
+        dialog.addEventListener("close", (e) => e.stopImmediatePropagation(), { capture: true, once: true });
+        dialog.style.setProperty("transition", "none");
+        dialog.showModal();
+        const { left, right } = dialog.getBoundingClientRect();
+        dialog.close();
+        dialog.style.removeProperty("transition");
+        return [dialog.id, Math.round(left), Math.round(right)];
+      }),
+    );
+    assert.ok(edges.length >= 15, "every dialog is looked at: " + edges.length);
+    for (const [id, left, right] of edges) {
+      if (w <= 600) assert.deepEqual([left, right], [0, w], id + " on a " + w + "px screen");
+      // (Lights down is the whole screen at any width: the middle of it too.)
+      else assert.ok((left > 0 || id === "lightsDialog") && Math.abs(left - (w - right)) <= 1, id + " stands in the middle of a " + w + "px screen: " + left + " to " + right);
     }
     assert.deepEqual(await problems(page), []);
     await context.close();
@@ -196,7 +236,7 @@ test("on a phone the bar keeps the name whole: the cheer after the count steps a
   const hitchcock = CURATED_COLLECTIONS.find((c) => c.id === "curated-hitchcock");
   await page.setViewportSize({ width: 390, height: 844 });
   await Promise.all([page.waitForEvent("load"), page.evaluate((pack) => window.kuvert.app.journeys.start(pack), hitchcock)]);
-  await page.waitForFunction(() => window.kuvert?.app?.list.id === "curated-hitchcock");
+  await started(page, { list: "curated-hitchcock" });
   await page.evaluate(() => document.fonts.ready);
   assert.deepEqual(await at(390, "library"), { name: "cut", count: "shown", cheer: "aside" });
   assert.deepEqual(await problems(page), []);

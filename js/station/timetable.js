@@ -96,9 +96,10 @@ export const minutesUntil = (time, now = new Date()) => Math.ceil((time.getTime(
 
 /**
  * The board's columns for a width in CSS pixels: all five (time, year, destination, track, remarks) when
- * there's room, then without the track, then time and destination only. `cw` is one flap's width.
+ * there's room, then without the track, then time and destination only. `cw` is one flap's width, and
+ * `max` the widest a flap may be (wider on the big screen: js/station/bigscreen.js).
  */
-export function chooseLayout(width) {
+export function chooseLayout(width, max = 27) {
   const gap = 0.8,
     lamp = 1.2;
   const units = (groups) => lamp + groups.reduce((a, [, n]) => a + n, 0) + gap * (groups.length - 1);
@@ -108,7 +109,7 @@ export function chooseLayout(width) {
   ];
   for (const [groups, min] of tries) {
     const cw = width / units(groups);
-    if (cw >= min) return { groups, cw: Math.floor(Math.min(cw, 27) * 4) / 4, rows: 8 };
+    if (cw >= min) return { groups, cw: Math.floor(Math.min(cw, max) * 4) / 4, rows: 8 };
   }
   // Phones: smaller flaps (about 14px) so a title has room to be recognized.
   const titleN = Math.max(9, Math.min(18, Math.floor(width / 14 - 5 - gap - lamp)));
@@ -119,7 +120,7 @@ export function chooseLayout(width) {
 /**
  * The arrivals board: date, year, the film and your stars. Narrower boards drop the year, then the date.
  */
-export function chooseArrivals(width) {
+export function chooseArrivals(width, max = 27) {
   const gap = 0.8,
     lamp = 1.2;
   const units = (groups) => lamp + groups.reduce((a, [, n]) => a + n, 0) + gap * (groups.length - 1);
@@ -129,7 +130,7 @@ export function chooseArrivals(width) {
   ];
   for (const [groups, min] of tries) {
     const cw = width / units(groups);
-    if (cw >= min) return { groups, cw: Math.floor(Math.min(cw, 27) * 4) / 4, rows: 8 };
+    if (cw >= min) return { groups, cw: Math.floor(Math.min(cw, max) * 4) / 4, rows: 8 };
   }
   const titleN = Math.max(8, Math.min(16, Math.floor(width / 14 - 5 - gap - lamp)));
   const groups = [["title", titleN], ["stars", 5]];

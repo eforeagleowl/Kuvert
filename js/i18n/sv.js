@@ -2,8 +2,10 @@
 // half of a bilingual label, which already has its Swedish half beside it. tests/unit/i18n.test.mjs checks
 // that every string in the page and the code is here; `node tools/i18n-keys.mjs` lists any that are missing.
 import { JOURNEYS_SV } from "./journeys.js";
+import { MORE_SV } from "./sv-more.js";
 export const SV = {
   ...JOURNEYS_SV,
+  ...MORE_SV,
   // The page's own text (index.html).
   "Skip to content": "Hoppa till innehållet",
   ", back to Tonight": ", tillbaka till Ikväll",
@@ -982,6 +984,9 @@ export const NOUNS = {
   "honorable mention": ["hedersomnämnande", "hedersomnämnanden"],
   "person": ["person", "personer"],
   "ticket": ["biljett", "biljetter"],
+  "sheet": ["ark", "ark"],
+  "page": ["sida", "sidor"],
   "card": ["kort", "kort"],
   "change": ["ändring", "ändringar"],
+  "line": ["linje", "linjer"],
 };

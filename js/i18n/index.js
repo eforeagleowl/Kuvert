@@ -3,7 +3,9 @@
 // t("{n} of {total} watched", { n, total }). The page's own text is translated once, at start-up
 // (translatePage). The language is chosen in Settings and remembered on this device; SEAGAL only
 // speaks English.
-import { SV, NOUNS } from "./sv.js";
+//
+// The dictionary is fetched only in Swedish mode, before anything here is used: a page in English never
+// downloads it. (js/boot.js asks for it early in Swedish mode, so it is on its way before this runs.)
 
 function readLang() {
   try {
@@ -16,6 +18,7 @@ function readLang() {
 export const LANG = readLang();
 export const swedish = LANG === "sv";
 export const LOCALE = swedish ? "sv-SE" : "en-GB";
+const { SV, NOUNS } = swedish ? await import("./sv.js") : { SV: {}, NOUNS: {} };
 
 /** The string in the current language, with {name} filled in from `vars`. */
 export function t(en, vars) {
@@ -37,6 +40,8 @@ export function ordinal(n) {
 }
 /** A decimal as people write it here: 4.5 or 4,5. */
 export const decimal = (x, digits = 1) => (Number.isInteger(x) ? String(x) : x.toFixed(digits).replace(".", swedish ? "," : "."));
+/** A text Kuvert carries in both languages ({ en, sv }), or one that is the same in each (a plain string). */
+export const localized = (value) => (typeof value === "string" ? value : value?.[swedish ? "sv" : "en"] || value?.en || "");
 /** "A, B and C" or "A, B och C". */
 export function listOf(items) {
   if (items.length < 2) return items[0] || "";

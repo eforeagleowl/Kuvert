@@ -19,7 +19,8 @@ async function on(page, when) {
   await page.evaluate(() => window.kuvert.app.renderSoon());
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   return page.evaluate(() => {
-    const horses = [...document.querySelectorAll("svg.dala")],
+    // The horses that keep the day. (The one in the diary's look back is painted as of another evening.)
+    const horses = [...document.querySelectorAll("svg.dala:not([data-fixed])")],
       worn = (svg) => [...svg.querySelectorAll(".h-wear")].map((g) => g.classList[1]).join();
     return {
       horses: horses.length,

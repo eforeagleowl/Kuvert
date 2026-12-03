@@ -133,6 +133,8 @@ try {
   await open();
   await settle();
   if (await page.isVisible("#keepCopy")) await page.click("#keepCopyLater");
+  // (Answering it may have moved the page: the picture is of the top of Tonight, the name and the horse on it.)
+  await page.evaluate(() => scrollTo(0, 0));
   await settle();
   await shoot("envelope");
 

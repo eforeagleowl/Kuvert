@@ -5,18 +5,28 @@
 //   only this device changed  → upload
 //   only the other changed    → take the other device's progress (undo is offered)
 //   both changed              → merge film by film (the newest change to each film wins) and upload
+//
+// The diary (js/state/diary.js) travels in the same file, beside the progress: each device takes in the
+// entries it lacks before it takes the progress, and sends its own when the other's copy lacks any. The
+// original app reads the progress and passes over the rest.
 import { KEYS, GIST } from "../compat/keys.js";
 import { validateProgress } from "../compat/validate.js";
 import { progressSignature } from "../compat/serialize.js";
 import { t } from "../i18n/index.js";
 
 export class Sync extends EventTarget {
-  /** @param {{ store: import("../state/store.js").Store, storage: Storage, fetch?: typeof fetch }} o */
-  constructor({ store, storage, fetch = globalThis.fetch.bind(globalThis) }) {
+  /**
+   * @param {{ store: import("../state/store.js").Store, storage: Storage, fetch?: typeof fetch, travels?: { out: () => object, in: (file: object) => boolean }|null }} o
+   *   `travels`: what goes beside the progress in the file (`out`), and what is done with a file's (`in`,
+   *   which answers whether this device holds something the file lacks).
+   */
+  constructor({ store, storage, fetch = globalThis.fetch.bind(globalThis), travels = null }) {
     super();
     this.store = store;
     this.storage = storage;
     this.fetch = fetch;
+    this.travels = travels;
+    this.latest = null; // the file as last read from the gist or written to it
     this.cfg = this.read();
     this.busy = false;
     this.timer = null;
@@ -105,11 +115,13 @@ export class Sync extends EventTarget {
     if (!f) return null;
     const text = f.truncated ? await (await this.fetch(f.raw_url, { cache: "no-store" })).text() : f.content;
     this.assertConnection();
-    return JSON.parse(text);
+    return (this.latest = JSON.parse(text));
   }
   async writeRemote(data) {
     this.assertConnection();
-    await this.gh("/gists/" + this.cfg.gistId, { method: "PATCH", body: { files: { [this.file]: { content: JSON.stringify(data) } } } });
+    const file = this.travels ? { ...data, ...this.travels.out() } : data;
+    await this.gh("/gists/" + this.cfg.gistId, { method: "PATCH", body: { files: { [this.file]: { content: JSON.stringify(file) } } } });
+    this.latest = file;
   }
   record(localSig, remoteSig) {
     this.assertConnection();
@@ -138,6 +150,8 @@ export class Sync extends EventTarget {
   applyRemote(remote, mode) {
     const d = validateProgress(remote, this.store.catalog.ctx);
     this.noteConflicts(remote);
+    // The other device's diary first: what it did is then already written down when its progress arrives.
+    this.travels?.in(remote);
     this.applying = true;
     try {
       const undo = this.store.applyRemote(d, mode);
@@ -200,6 +214,7 @@ export class Sync extends EventTarget {
     this.warning = "";
     this.conflicts = [];
     this.activeConnection = { token: this.cfg.token, gistId: this.cfg.gistId };
+    this.latest = null;
     this.changed();
     let result = null;
     const mergeUndos = [];
@@ -233,6 +248,9 @@ export class Sync extends EventTarget {
         }
       }
       if (result?.undo) store.extendUndo?.(result.undo, mergeUndos);
+      // The progress agrees on both sides now. The diary follows: this device's is sent when the copy just
+      // read or written lacks any of it (a first sync, or progress that agreed while the diaries didn't).
+      if (this.travels && this.latest && this.travels.in(this.latest)) await this.writeRemote(store.data());
       if (this.conflicts.length) result = { ...(result || {}), conflicts: [...this.conflicts], warning: this.warning };
     } catch (e) {
       this.applying = false;

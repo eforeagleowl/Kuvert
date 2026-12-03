@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newContext,openPage,problems} from './helpers.mjs';
+import { newContext, openPage, problems, started } from "./helpers.mjs";
 test('curated envelope, offline facts, reflection, invitation and private-note journal',async()=>{
  const context=await newContext({welcomed:false});const page=await openPage(context,'/');
  await page.click('a[data-route="journeys"]:visible');assert.equal(await page.locator('#curatedGrid .collection-card:not(.gala-card,.award-card)').count(),5);
@@ -9,14 +9,14 @@ test('curated envelope, offline facts, reflection, invitation and private-note j
  assert.equal(await noir.locator('.collection-films li').count(),7,'the envelope shows its seven films');
  assert.equal(await page.locator('#ceremonySelect').count(),0);assert.equal(await page.locator('#clubTeaser').isVisible(),false,'no club service here, so no club on offer');
  await noir.getByRole('button',{name:'Start this envelope',exact:true}).click();
- await page.waitForFunction(()=>window.kuvert?.app?.list.id==='curated-noir');
+ await started(page, { list: "curated-noir" });
  await page.evaluate(()=>window.kuvert.app.stage.openFilm('1944-double-indemnity'));
  await page.waitForSelector('#ticket:not([hidden])');await page.waitForFunction(()=>!window.kuvert.app.stage.busy);
  assert.match(await page.textContent('#pickFacts'),/108 min/);
  assert.equal(await page.locator('#filmContext').isVisible(),false);await page.click('#moreDetails > summary');
  assert.match(await page.textContent('#filmContext'),/insurance office/);assert.doesNotMatch(await page.textContent('#filmContext'),/null/);
  await page.click('#shareBtn');await page.getByRole('button',{name:'Sealed invitation',exact:true}).click();await page.fill('#inviteMessage','Friday fika 🍿');await page.getByRole('button',{name:'Create invitation',exact:true}).click();
- const invitation=await page.locator('#inviteOutput textarea').inputValue();assert.equal(await page.locator('#inviteOutput .invite-qr').count(),1);
+ const invitation=await page.locator('#inviteOutput textarea').inputValue();await page.waitForSelector('#inviteOutput .invite-qr');assert.equal(await page.locator('#inviteOutput .invite-qr').count(),1);
  const guest=await context.newPage();await guest.goto(invitation);await guest.waitForSelector('#journeyDialog[open]');
  assert.doesNotMatch(await guest.textContent('#journeyDialog'),/Double Indemnity/);await guest.getByRole('button',{name:'Open the invitation',exact:true}).click();assert.match(await guest.textContent('#journeyDialog'),/Double Indemnity/);await guest.close();
  await page.click('#journeyClose');await page.click('#markBtn');await page.waitForSelector('#watchedPanel:not([hidden])');
@@ -36,7 +36,7 @@ test('Galan: every Best Picture nominee as an extra mode, with watched films car
  // Its card already counts what's been watched in the main list (Heat is an honorable mention: not on a ballot).
  assert.match(await page.textContent('.gala-card'),/621 films · 2 watched/);
  assert.match(await page.textContent('.gala-card'),/Enter the gala/,'nothing watched in Galan itself yet');
- await Promise.all([page.waitForEvent('load'),page.locator('.gala-card').getByRole('button',{name:'Enter the gala',exact:true}).click()]);await page.waitForFunction(()=>window.kuvert?.app);
+ await Promise.all([page.waitForEvent('load'),page.locator('.gala-card').getByRole('button',{name:'Enter the gala',exact:true}).click()]);await started(page);
  const gala=await page.evaluate(()=>{const{list,catalog,store}=window.kuvert.app;return{list:list.id,films:catalog.films.length,hm:catalog.films.filter(f=>f.s==='H').length,seen:[...store.p.seen].sort(),palette:document.documentElement.dataset.palette,name:document.querySelector('[data-name]').textContent};});
  assert.deepEqual(gala,{list:'gala',films:621,hm:0,seen:['1942-casablanca','1976-rocky'],palette:'gala',name:'Galan'},'Heat is an honorable mention, so it stays behind');
  assert.match(await page.textContent('#toast'),/2 films came along from Kuvert/);
@@ -46,7 +46,7 @@ test('Galan: every Best Picture nominee as an extra mode, with watched films car
  await page.evaluate(()=>window.kuvert.app.router.show('settings'));const download=page.waitForEvent('download');await page.click('#saveLibrary');
  const backup=JSON.parse(await (await (await download).createReadStream()).toArray().then(c=>Buffer.concat(c).toString()));
  assert.ok(JSON.stringify(backup).includes('"gala"'),'the whole-library backup keeps Galan and its progress');
- await Promise.all([page.waitForEvent('load'),page.click('#galaLeaveFooter')]);await page.waitForFunction(()=>window.kuvert?.app);
+ await Promise.all([page.waitForEvent('load'),page.click('#galaLeaveFooter')]);await started(page);
  const back=await page.evaluate(()=>({list:window.kuvert.app.list.id,films:window.kuvert.app.catalog.films.length,wings:window.kuvert.app.store.p.seen.has('1927-wings')}));
  assert.deepEqual(back,{list:'builtin',films:275,wings:true});
  assert.deepEqual(await problems(page),[]);await context.close();
@@ -60,7 +60,7 @@ test('a film watched in one list is watched in every list that has it, and Galan
  assert.match(await card.textContent(),/7 films · 2 watched/);
  assert.equal(await card.locator('.collection-films li.seen').count(),2);
  await Promise.all([page.waitForEvent('load'),card.getByRole('button',{name:'Start this envelope',exact:true}).click()]);
- await page.waitForFunction(()=>window.kuvert?.app?.list.id==='curated-hitchcock');
+ await started(page, { list: "curated-hitchcock" });
  // Opening it brings them in, with the date and the stars.
  await page.waitForFunction(()=>document.getElementById('toastText').textContent==='2 films came along from Kuvert.');
  const there=await page.evaluate(()=>{const p=window.kuvert.app.store.p;return{seen:[...p.seen].sort(),date:p.dates['1940-rebecca'],stars:p.reviews['1940-rebecca'].rating,undated:!('1954-rear-window' in p.dates)};});
@@ -69,7 +69,7 @@ test('a film watched in one list is watched in every list that has it, and Galan
  await page.evaluate(()=>window.kuvert.app.store.markSeen('1958-vertigo',true));
  await page.evaluate(()=>window.kuvert.app.router.show('journeys'));
  await Promise.all([page.waitForEvent('load'),page.locator('.gala-card').getByRole('button',{name:'Enter the gala',exact:true}).click()]);
- await page.waitForFunction(()=>window.kuvert?.app?.list.id==='gala');
+ await started(page, { list: "gala" });
  assert.deepEqual(await page.evaluate(()=>[...window.kuvert.app.store.p.seen]),['1940-rebecca']);
  // Every film in Galan has a runtime, a director and moods, so no filter sets any aside for want of details.
  const facts=await page.evaluate(()=>{const{store,catalog}=window.kuvert.app;return{films:catalog.films.length,runtimes:catalog.films.filter(f=>store.p.runtimes[f.id]).length,moods:catalog.films.filter(f=>store.moodsFor(f.id).length).length};});
@@ -95,7 +95,7 @@ test('BAFTA Best Film: every winner as a list of its own, in the British Academy
  assert.equal(await page.locator('#journeyContent li').count(),80);assert.match(await page.textContent('#journeyContent'),/Bicycle Thieves/);assert.doesNotMatch(await page.textContent('#journeyContent'),/null|— min/);
  assert.equal(await page.locator('#journeyContent').getByRole('button',{name:'Start this list',exact:true}).count(),1);
  await page.click('#journeyClose');
- await Promise.all([page.waitForEvent('load'),card.getByRole('button',{name:'Start this list',exact:true}).click()]);await page.waitForFunction(()=>window.kuvert?.app?.list.id==='bafta');
+ await Promise.all([page.waitForEvent('load'),card.getByRole('button',{name:'Start this list',exact:true}).click()]);await started(page, { list: "bafta" });
  const there=await page.evaluate(()=>{const{list,catalog,store}=window.kuvert.app;return{films:catalog.films.length,award:list.award,prize:catalog.prize,seen:[...store.p.seen],date:store.p.dates['1960-the-apartment'],palette:document.documentElement.dataset.palette,name:document.querySelector('[data-name]').textContent,title:document.title};});
  assert.deepEqual(there,{films:80,award:'bafta',prize:'Best Film',seen:['1960-the-apartment'],date:'2026-02-14',palette:'natt',name:'BAFTA Best Film',title:'BAFTA Best Film'},'Heat never won it, so it stays behind');
  assert.match(await page.textContent('#toast'),/1 film came along from Kuvert/);
@@ -124,7 +124,7 @@ test('BAFTA Best Film: every winner as a list of its own, in the British Academy
  await page.evaluate(()=>window.kuvert.app.router.show('journeys'));
  assert.match(await page.locator('.award-card').textContent(),/80 films · 2 watched/);
  assert.equal(await page.locator('.award-card').getByRole('button',{name:'Start this list',exact:true}).count(),0);
- await Promise.all([page.waitForEvent('load'),page.locator('.award-card').getByRole('button',{name:'Back to Kuvert',exact:true}).click()]);await page.waitForFunction(()=>window.kuvert?.app?.list.id==='builtin');
+ await Promise.all([page.waitForEvent('load'),page.locator('.award-card').getByRole('button',{name:'Back to Kuvert',exact:true}).click()]);await started(page, { list: "builtin" });
  assert.deepEqual(await page.evaluate(()=>{const p=window.kuvert.app.store.p;return{hustler:p.seen.has('1961-the-hustler'),heat:p.seen.has('1995-heat'),films:window.kuvert.app.catalog.films.length};}),{hustler:true,heat:true,films:275});
  assert.match(await page.textContent('#toast'),/1 film came along from BAFTA Best Film/);
  await page.evaluate(()=>window.kuvert.app.router.show('journeys'));
@@ -139,7 +139,7 @@ test('the Christmas envelope: seven films with a note each, first on the shelf i
  assert.deepEqual(await page.$$eval('#curatedGrid .collection-card h2',h=>h.map(x=>x.textContent)),['The Christmas Envelope','Seven Nights of Noir','A Swedish Winter','First Steps into Silent Cinema','Hitchcock Week','BAFTA Best Film','Galan']);
  const card=page.locator('#curatedGrid .collection-card',{hasText:'The Christmas Envelope'});
  assert.equal(await card.getAttribute('data-theme'),'jul');assert.match(await card.textContent(),/7 films · 1 watched/,'The Apartment, watched in the main list');assert.equal(await card.locator('.collection-films li').count(),7);
- await Promise.all([page.waitForEvent('load'),card.getByRole('button',{name:'Start this envelope',exact:true}).click()]);await page.waitForFunction(()=>window.kuvert?.app?.list.id==='curated-christmas');
+ await Promise.all([page.waitForEvent('load'),card.getByRole('button',{name:'Start this envelope',exact:true}).click()]);await started(page, { list: "curated-christmas" });
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.palette),'falu');
  await page.evaluate(()=>window.kuvert.app.stage.openFilm('1940-the-shop-around-the-corner'));await page.waitForFunction(()=>!window.kuvert.app.stage.busy&&window.kuvert.app.stage.open);
  assert.match(await page.textContent('#pickFacts'),/99 min · Dir\. Ernst Lubitsch/i);
@@ -154,7 +154,7 @@ test('the Christmas envelope: seven films with a note each, first on the shelf i
  const here=page.locator('#curatedGrid .collection-card',{hasText:'The Christmas Envelope'});
  assert.equal(await here.getByRole('button',{name:'Start this envelope',exact:true}).count(),0);
  assert.equal(await page.locator('#curatedGrid .collection-card',{hasText:'Seven Nights of Noir'}).getByRole('button',{name:'Start this envelope',exact:true}).count(),1,'the others still open');
- await Promise.all([page.waitForEvent('load'),here.getByRole('button',{name:'Back to Kuvert',exact:true}).click()]);await page.waitForFunction(()=>window.kuvert?.app?.list.id==='builtin');
+ await Promise.all([page.waitForEvent('load'),here.getByRole('button',{name:'Back to Kuvert',exact:true}).click()]);await started(page, { list: "builtin" });
  await page.evaluate(()=>window.kuvert.app.router.show('journeys'));
  assert.equal(await page.locator('#curatedGrid .collection-card').getByRole('button',{name:'Back to Kuvert',exact:true}).count(),0,'in Kuvert itself there is nowhere to go back to');
  assert.deepEqual(await problems(page),[]);await context.close();

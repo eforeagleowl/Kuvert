@@ -8,20 +8,29 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "4816f6fcaed3";
+const VERSION = "4127c8797133";
 const FILES = [
   "./",
   "./manifest.webmanifest",
   "./css/404.css",
+  "./css/acts.css",
+  "./css/after.css",
   "./css/base.css",
   "./css/components.css",
+  "./css/diary.css",
+  "./css/doors.css",
   "./css/fonts.css",
   "./css/journeys.css",
+  "./css/library.css",
   "./css/pages.css",
+  "./css/paper.css",
   "./css/seagal.css",
+  "./css/settings.css",
   "./css/station.css",
+  "./css/stats.css",
   "./css/tokens.css",
   "./css/tonight.css",
+  "./css/wide.css",
   "./js/boot.js",
   "./js/club/client.js",
   "./js/club/service.js",
@@ -55,21 +64,41 @@ const FILES = [
   "./js/import/importers.js",
   "./js/journeys/invitations.js",
   "./js/journeys/passport.js",
+  "./js/journeys/post.js",
+  "./js/journeys/qr-later.js",
   "./js/journeys/qr.js",
+  "./js/journeys/upgrade.js",
+  "./js/lazy.js",
   "./js/main.js",
+  "./js/print/code.js",
+  "./js/print/paper.js",
+  "./js/print/pictures.js",
+  "./js/print/shapes.js",
+  "./js/print/sheets.js",
+  "./js/print/shop.js",
   "./js/share/images.js",
+  "./js/state/academy.js",
   "./js/state/calendar.js",
   "./js/state/catalog.js",
   "./js/state/dates.js",
+  "./js/state/diary-words.js",
+  "./js/state/diary.js",
   "./js/state/draw.js",
+  "./js/state/facts.js",
   "./js/state/group.js",
+  "./js/state/horses.js",
+  "./js/state/letters.js",
+  "./js/state/linemap.js",
   "./js/state/memory.js",
   "./js/state/merge.js",
+  "./js/state/rematch.js",
   "./js/state/shared.js",
+  "./js/state/showtime.js",
   "./js/state/stats.js",
   "./js/state/store.js",
   "./js/state/year.js",
   "./js/station/audio.js",
+  "./js/station/bigscreen.js",
   "./js/station/flaps.js",
   "./js/station/stations.js",
   "./js/station/timetable.js",
@@ -78,6 +107,7 @@ const FILES = [
   "./js/storage/safekeeping.js",
   "./js/storage/sync.js",
   "./js/tmdb/client.js",
+  "./js/ui/costumes.js",
   "./js/ui/dialogs.js",
   "./js/ui/dom.js",
   "./js/ui/engraving.js",
@@ -92,13 +122,23 @@ const FILES = [
   "./js/update.js",
   "./js/vendor/QRCODE-LICENSE.txt",
   "./js/vendor/qrcode.js",
+  "./js/views/academy.js",
+  "./js/views/acts.js",
   "./js/views/club.js",
+  "./js/views/context.js",
+  "./js/views/diary.js",
   "./js/views/evening.js",
   "./js/views/group.js",
+  "./js/views/horses.js",
   "./js/views/journeys.js",
+  "./js/views/letters.js",
   "./js/views/library.js",
+  "./js/views/linemap.js",
   "./js/views/nixie.js",
+  "./js/views/paper.js",
+  "./js/views/post.js",
   "./js/views/rails.js",
+  "./js/views/rematch.js",
   "./js/views/settings.js",
   "./js/views/stage.js",
   "./js/views/station.js",
@@ -172,6 +212,13 @@ self.addEventListener("activate", (e) => {
       if (PREVIEW && gone.some(NEXT_BEFORE)) for (const client of await self.clients.matchAll({ type: "window" })) client.navigate(client.url).catch(() => {});
     })(),
   );
+});
+
+// A version that has everything takes over at once (install, above). A browser can leave it waiting all the
+// same, when the version before it was answering a request at that very moment, and then it waits for as
+// long as a page stays open. The page asks again (js/main.js), and that second asking is heard.
+self.addEventListener("message", (e) => {
+  if (e.data === "take over") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (e) => {

@@ -12,10 +12,12 @@ before(async()=>{
  dom.window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};dom.window.HTMLDialogElement.prototype.close=function(){this.open=false;};
  const {resolveList}=await import('../../js/data/lists.js'),{makeCatalog}=await import('../../js/state/catalog.js'),{Store}=await import('../../js/state/store.js');
  ({Journeys}=await import('../../js/views/journeys.js'));({Club}=await import('../../js/views/club.js'));
+ // What Kuvert knows about each film arrives after the app is up (js/state/facts.js); here, before the tests.
+ const {learnFacts}=await import('../../js/state/facts.js'),{FilmContext}=await import('../../js/views/context.js');await learnFacts();
  ({CURATED_COLLECTIONS:collections}=await import('../../js/data/curated.js'));
  const list=resolveList(localStorage),catalog=makeCatalog(list),store=new Store({list,catalog,storage:localStorage});store.load();
  app={list,catalog,store,storage:localStorage,seagal:false,stage:{shown:null,open:false,openFilm(){}},router:{page:'journeys',show(page){this.page=page;}},toast:{show(message){messages.push(message);}},confetti(){},share:{deliver:async()=>{}},dialogs:{confirm:async()=>false},settings:{}};
- app.journeys=new Journeys(app);
+ app.journeys=new Journeys(app);app.context=new FilmContext(app);
 });
 after(()=>dom.window.close());
 test('new controller IDs exist, collections render, and without a club service the club stays out of sight',()=>{
@@ -24,8 +26,8 @@ test('new controller IDs exist, collections render, and without a club service t
  const ids=[...document.querySelectorAll('[id]')].map(el=>el.id);assert.equal(ids.length,new Set(ids).size,'IDs unique');
 });
 test('curator context is spoiler-gated, and all questions are proper list items',()=>{
- const f=collections[0].films[1];app.stage.open=true;app.journeys.context(f);assert.equal(document.querySelector('#filmContext').hidden,false);assert.equal(document.querySelectorAll('#filmContext details li').length,0);
- app.store.p.seen.add(f.id);app.journeys.context(f);assert.equal(document.querySelectorAll('#filmContext details li').length,2);app.store.p.seen.delete(f.id);
+ const f=collections[0].films[1];app.stage.open=true;app.context.render(f);assert.equal(document.querySelector('#filmContext').hidden,false);assert.equal(document.querySelectorAll('#filmContext details li').length,0);
+ app.store.p.seen.add(f.id);app.context.render(f);assert.equal(document.querySelectorAll('#filmContext details li').length,2);app.store.p.seen.delete(f.id);
 });
 test('journal notes require explicit choice, with text injection escaped by DOM construction',()=>{
  const f=app.catalog.films[0];app.store.markSeen(f.id,true);app.store.saveReview(f.id,{rating:4.5,note:'<script>PRIVATE JOURNAL NOTE</script>'});app.journeys.passport.show();

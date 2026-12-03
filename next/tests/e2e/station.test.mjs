@@ -1,7 +1,7 @@
 // The station: a departure board for the same draw as the envelope. Its ticket is tonight's ticket.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { env, newContext, openPage, go, problems } from "./helpers.mjs";
+import { env, newContext, openPage, go, problems, started } from "./helpers.mjs";
 import { resolveList } from "../../js/data/lists.js";
 import { makeCatalog } from "../../js/state/catalog.js";
 import * as T from "../../js/station/timetable.js";
@@ -195,7 +195,7 @@ test("with full motion: the ticket prints and gets stamped once, the announcer s
   await page.click("#stVoice");
   assert.equal(await page.getAttribute("#stVoice", "aria-pressed"), "false");
   await page.reload();
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   assert.equal(await page.getAttribute("#stVoice", "aria-pressed"), "false");
   assert.equal(await page.getAttribute("#stSound", "aria-pressed"), "true");
   assert.deepEqual(await problems(page), []);
@@ -240,7 +240,7 @@ test("Galan's station is Union Station, Los Angeles: one track for every ceremon
     const page = await openPage(context, "/");
     await page.evaluate(() => window.kuvert.app.router.show("settings"));
     await Promise.all([page.waitForEvent("load"), page.click("#galaLink")]);
-    await page.waitForFunction(() => window.kuvert?.app?.list.id === "gala");
+    await started(page, { list: "gala" });
     await page.click("#toStation");
     await ready(page);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.station), "union");

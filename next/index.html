@@ -28,6 +28,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="assets/fonts/familjen-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/playfair-400-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- SEAGAL's skin: fetched without being applied, and turned on before the first paint when that mode is on (js/boot.js). -->
+<link rel="stylesheet" href="css/seagal.css" media="not all" id="css-seagal">
 <script src="js/boot.js"></script>
 <script src="js/update.js"></script>
 <link rel="stylesheet" href="css/fonts.css">
@@ -36,85 +38,70 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/tonight.css">
 <link rel="stylesheet" href="css/pages.css">
-<link rel="stylesheet" href="css/station.css">
-<link rel="stylesheet" href="css/seagal.css">
-<link rel="stylesheet" href="css/journeys.css">
+<!-- A page's own sheet is fetched without being applied (the first screen never waits for it) and turned on
+     when the page first opens (js/lazy.js). Each keeps its place here, and so its place in the cascade. -->
+<link rel="stylesheet" href="css/library.css" media="not all" id="css-library">
+<link rel="stylesheet" href="css/stats.css" media="not all" id="css-stats">
+<link rel="stylesheet" href="css/diary.css" media="not all" id="css-diary">
+<link rel="stylesheet" href="css/settings.css" media="not all" id="css-settings">
+<link rel="stylesheet" href="css/wide.css">
+<link rel="stylesheet" href="css/station.css" media="not all" id="css-station">
+<link rel="stylesheet" href="css/journeys.css" media="not all" id="css-journeys">
+<!-- After the Envelopes' sheet: the printer takes its page margins from whichever sheet says so last, and a
+     sheet of tickets has none (css/paper.css). -->
+<link rel="stylesheet" href="css/paper.css" media="not all" id="css-paper">
+<link rel="stylesheet" href="css/acts.css" media="not all" id="css-acts">
+<link rel="stylesheet" href="css/doors.css" media="not all" id="css-doors">
+<link rel="stylesheet" href="css/after.css">
 <!-- <preload> written by tools/stamp.mjs (npm run stamp); do not edit by hand. -->
 <link rel="modulepreload" href="js/ui/dom.js">
 <link rel="modulepreload" href="js/ui/toast.js">
-<link rel="modulepreload" href="js/ui/dialogs.js">
-<link rel="modulepreload" href="js/ui/stars.js">
-<link rel="modulepreload" href="js/i18n/index.js">
-<link rel="modulepreload" href="js/i18n/sv.js">
-<link rel="modulepreload" href="js/i18n/journeys.js">
-<link rel="modulepreload" href="js/i18n/sv-more.js">
-<link rel="modulepreload" href="js/data/catalogue.js">
-<link rel="modulepreload" href="js/data/films.js">
-<link rel="modulepreload" href="js/compat/keys.js">
-<link rel="modulepreload" href="js/compat/legacy-ids.js">
-<link rel="modulepreload" href="js/compat/validate.js">
-<link rel="modulepreload" href="js/compat/legacy-code.js">
-<link rel="modulepreload" href="js/compat/codes.js">
-<link rel="modulepreload" href="js/data/lists.js">
-<link rel="modulepreload" href="js/storage/files.js">
-<link rel="modulepreload" href="js/state/dates.js">
-<link rel="modulepreload" href="js/i18n/titles.js">
-<link rel="modulepreload" href="js/i18n/titles-sv.js">
 <link rel="modulepreload" href="js/ui/horse.js">
 <link rel="modulepreload" href="js/state/stats.js">
 <link rel="modulepreload" href="js/state/catalog.js">
 <link rel="modulepreload" href="js/data/awards.js">
+<link rel="modulepreload" href="js/data/catalogue.js">
+<link rel="modulepreload" href="js/data/films.js">
+<link rel="modulepreload" href="js/compat/validate.js">
+<link rel="modulepreload" href="js/compat/legacy-ids.js">
+<link rel="modulepreload" href="js/compat/legacy-code.js">
+<link rel="modulepreload" href="js/i18n/index.js">
+<link rel="modulepreload" href="js/i18n/titles.js">
+<link rel="modulepreload" href="js/state/dates.js">
 <link rel="modulepreload" href="js/state/calendar.js">
 <link rel="modulepreload" href="js/state/memory.js">
 <link rel="modulepreload" href="js/ui/outfits.js">
+<link rel="modulepreload" href="js/state/facts.js">
+<link rel="modulepreload" href="js/print/shapes.js">
 <link rel="modulepreload" href="js/ui/sounds.js">
+<link rel="modulepreload" href="js/compat/keys.js">
+<link rel="modulepreload" href="js/data/lists.js">
 <link rel="modulepreload" href="js/state/store.js">
 <link rel="modulepreload" href="js/compat/serialize.js">
+<link rel="modulepreload" href="js/compat/codes.js">
 <link rel="modulepreload" href="js/state/draw.js">
 <link rel="modulepreload" href="js/state/merge.js">
+<link rel="modulepreload" href="js/state/diary.js">
 <link rel="modulepreload" href="js/storage/sync.js">
+<link rel="modulepreload" href="js/storage/files.js">
 <link rel="modulepreload" href="js/storage/safekeeping.js">
 <link rel="modulepreload" href="js/tmdb/client.js">
 <link rel="modulepreload" href="js/views/stage.js">
 <link rel="modulepreload" href="js/ui/light.js">
 <link rel="modulepreload" href="js/ui/engraving.js">
 <link rel="modulepreload" href="js/ui/marks.js">
+<link rel="modulepreload" href="js/ui/stars.js">
 <link rel="modulepreload" href="js/views/nixie.js">
-<link rel="modulepreload" href="js/views/journeys.js">
-<link rel="modulepreload" href="js/data/curated.js">
-<link rel="modulepreload" href="js/data/award-lists.js">
-<link rel="modulepreload" href="js/data/bafta.js">
-<link rel="modulepreload" href="js/data/basics.js">
-<link rel="modulepreload" href="js/journeys/invitations.js">
-<link rel="modulepreload" href="js/journeys/qr.js">
-<link rel="modulepreload" href="js/vendor/qrcode.js">
-<link rel="modulepreload" href="js/storage/library-backup.js">
-<link rel="modulepreload" href="js/journeys/passport.js">
-<link rel="modulepreload" href="js/fun/gala.js">
-<link rel="modulepreload" href="js/data/ceremonies.js">
-<link rel="modulepreload" href="js/data/posters.js">
-<link rel="modulepreload" href="js/state/shared.js">
 <link rel="modulepreload" href="js/i18n/premises.js">
 <link rel="modulepreload" href="js/views/evening.js">
+<link rel="modulepreload" href="js/views/context.js">
 <link rel="modulepreload" href="js/ui/install.js">
-<link rel="modulepreload" href="js/views/library.js">
-<link rel="modulepreload" href="js/views/stats.js">
-<link rel="modulepreload" href="js/views/settings.js">
-<link rel="modulepreload" href="js/import/importers.js">
 <link rel="modulepreload" href="js/views/rails.js">
 <link rel="modulepreload" href="js/views/group.js">
 <link rel="modulepreload" href="js/state/group.js">
-<link rel="modulepreload" href="js/views/station.js">
-<link rel="modulepreload" href="js/station/flaps.js">
-<link rel="modulepreload" href="js/station/timetable.js">
-<link rel="modulepreload" href="js/station/audio.js">
-<link rel="modulepreload" href="js/station/stations.js">
-<link rel="modulepreload" href="js/share/images.js">
-<link rel="modulepreload" href="js/state/year.js">
-<link rel="modulepreload" href="js/fun/seagal.js">
-<link rel="modulepreload" href="js/views/club.js">
-<link rel="modulepreload" href="js/club/client.js">
-<link rel="modulepreload" href="js/club/service.js">
+<link rel="modulepreload" href="js/state/shared.js">
+<link rel="modulepreload" href="js/state/letters.js">
+<link rel="modulepreload" href="js/lazy.js">
 <!-- </preload> -->
 <script type="module" src="js/main.js"></script>
 </head>
@@ -157,6 +144,7 @@
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
 <symbol id="i-train" viewBox="0 0 24 24"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" /><path d="m9 15-1-1" /><path d="m15 15 1-1" /><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" /><path d="m8 19-2 3" /><path d="m16 19 2 3" /></symbol>
 <symbol id="i-speech" viewBox="0 0 24 24"><path d="M5 5.5h14v9.5H11l-4 3.5V15H5z" /><path d="M9 9.5h6M9 12h4" /></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect width="20" height="15" x="2" y="7" rx="2" ry="2" /><path d="m17 2-5 5-5-5" /></symbol>
 <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol>
 <symbol id="crowns" viewBox="0 0 24 20"><path d="m1 8 v-5 l2.5 2 L6 1 l2.5 4 2.5-2 v5 z"/><path d="m13 8 v-5 l2.5 2 L18 1 l2.5 4 2.5-2 v5 z"/><path d="m7 18 v-5 l2.5 2 L12 11 l2.5 4 2.5-2 v5 z"/></symbol>
 <!-- A kurbits flower (Dalarna folk painting). Colors come from CSS. -->
@@ -244,6 +232,20 @@
         <button class="btn btn-sm" id="putBack" type="button" data-sg="Return the file">Put it back</button>
       </div>
     </div>
+    <!-- A rematch under way (js/views/rematch.js): a winner and a film it beat, both to watch, then the vote. -->
+    <section class="rematch card" id="rematch" aria-labelledby="rematchTitle" hidden>
+      <p class="kicker" lang="sv">Returmatch</p>
+      <h2 id="rematchTitle"></h2>
+      <p id="rematchText"></p>
+      <div class="row" id="rematchActions"></div>
+    </section>
+    <!-- A letter from yourself whose time has come (js/state/letters.js; js/views/letters.js opens it). -->
+    <section class="letter-note card" id="letterReady" aria-labelledby="letterReadyTitle" hidden>
+      <p class="kicker" lang="sv">Brev</p>
+      <h2 id="letterReadyTitle">A letter from yourself</h2>
+      <p id="letterReadyText"></p>
+      <div class="row"><button class="btn btn-primary btn-sm" id="letterReadyOpen" type="button">Open it</button></div>
+    </section>
     <div class="stage" id="stage" data-state="closed">
       <div class="nixie" id="nixie">
         <span class="nixie-label" lang="sv" aria-hidden="true" data-sg="Year">Årtal</span>
@@ -339,6 +341,9 @@
               <button class="link" id="wpClear" type="button" hidden>Clear stars</button>
             </div>
             <p class="wp-line"><span id="wpWhen"></span> <button class="link" id="wpDate" type="button">Change date</button></p>
+            <!-- On the night itself: one line to remember the film by. It is the first line of your note, and
+                 comes back when the evening comes round again (js/state/memory.js). -->
+            <label class="wp-oneline" id="wpLineWrap" hidden><span data-sg="One line for the file">One line to remember it by</span><input type="text" id="wpLine" maxlength="140" autocomplete="off" enterkeyhint="done"></label>
             <div class="row wp-actions">
               <button class="btn btn-ink" id="wpDone" type="button">Done</button>
               <button class="btn btn-paper" id="wpMore" type="button" aria-expanded="false" aria-controls="wpExtras"><span id="wpMoreLabel" data-sg="Field notes and more">Note and more</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
@@ -370,6 +375,14 @@
               <a class="t-link" id="watchLink" target="_blank" rel="noopener" hidden><span data-sg="Locate the target">Where to watch</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
               <a class="t-link" id="lbxBtn" target="_blank" rel="noopener" hidden>Letterboxd<svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
             </p>
+            <!-- The evening in three acts (js/views/acts.js): a start time, a calendar entry, and lights down.
+                 Under the ticket's buttons, so the ticket's first screen is the film and what to do with it. -->
+            <div class="t-show" id="showtime" hidden>
+              <label class="show-at"><span>Starts at</span><input type="time" id="showAt"></label>
+              <button class="link" id="showClear" type="button" hidden>Clear</button>
+              <button class="link" id="showCal" type="button">Add to calendar</button>
+              <button class="btn btn-paper btn-sm" id="lightsDown" type="button">Lights down</button>
+            </div>
           </div>
 
           <details class="t-details" id="moreDetails" hidden>
@@ -438,6 +451,9 @@
       <p class="memory" id="onThisDay" hidden></p>
       <p class="sleepy-note" id="sleepyNote" hidden><span lang="sv">Dags att sova?</span> Time for bed? One more is fine too.</p>
       <a class="to-station" id="toStation" href="#station" data-route="station"><svg class="icon" aria-hidden="true"><use href="#i-train"/></svg><span lang="sv">Gå till stationen</span> Go to the station</a>
+      <!-- The rematch: a winner drawn with a film it beat (js/views/rematch.js). Shown once the app knows the list
+           has winners, and so the last thing here: nothing above it moves when it arrives. -->
+      <button class="link rematch-link" id="rematchLink" type="button" hidden>Draw a rematch: a winner and a film it beat</button>
     </div>
     <!-- A first visit: the envelope and its button come first; this sits beneath them until the first draw. -->
     <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
@@ -488,6 +504,12 @@
       <button type="button" id="stDep" aria-pressed="true"><b lang="sv">Avgångar</b> <span>Departures</span></button>
       <button type="button" id="stArr" aria-pressed="false"><b lang="sv">Ankomster</b> <span>Arrivals</span></button>
     </div>
+    <!-- The big screen (js/station/bigscreen.js): tonight's departure, large, for the room. -->
+    <div class="st-tonight" id="stTonight" hidden>
+      <p class="st-tonight-kicker"><b id="stTonightSv"></b> <span id="stTonightEn"></span></p>
+      <p class="st-tonight-title" id="stTonightTitle"></p>
+      <p class="st-tonight-when" id="stTonightWhen"></p>
+    </div>
     <section class="st-board" aria-labelledby="stationHeading">
       <div class="st-board-top">
         <h2 class="st-title" id="stationHeading" tabindex="-1"><b lang="sv" id="stBoardSv">Avgångar</b><span id="stBoardEn">Departures</span></h2>
@@ -509,7 +531,9 @@
       <div class="st-toggles">
         <button class="st-tog" id="stSound" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>Sound</button>
         <button class="st-tog" id="stVoice" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-speech"/></svg>Announcer</button>
+        <button class="st-tog" id="stScreen" type="button" title="The board fills the screen, for the room: tonight's film, when it starts, and the boards in turn."><svg class="icon" aria-hidden="true"><use href="#i-tv"/></svg><span data-sg="War room">Big screen</span></button>
       </div>
+      <button class="st-screen-leave" id="stScreenLeave" type="button" data-sg="Stand down" hidden>Leave the big screen</button>
     </div>
     <p class="sr-only" id="stLive" aria-live="polite"></p>
     <div class="st-dispense">
@@ -525,6 +549,19 @@
   <section class="page page-journeys" id="page-journeys" aria-labelledby="journeysHeading" hidden>
     <header class="page-head"><p class="kicker" lang="sv">Kuvertsamlingen</p><h1 class="page-title" id="journeysHeading" tabindex="-1">A shelf of possibilities</h1><p class="page-lede">Small collections. A little context. A film night worth keeping.</p></header>
     <div class="curated-grid" id="curatedGrid"></div>
+    <!-- Envelopes by post (js/views/post.js): one filled for a friend, and the ones friends have sent. -->
+    <section class="post-office card" id="postOffice" aria-labelledby="postHeading">
+      <div class="post-office-words">
+        <p class="kicker" lang="sv">Med posten</p>
+        <h2 id="postHeading">An envelope by post</h2>
+        <p>Pick up to five films for a friend and seal them in a link. Their Kuvert draws from the envelope one film at a time. No accounts, and nothing goes anywhere unless you send it.</p>
+      </div>
+      <button class="btn btn-primary" id="postCompose" type="button">Fill an envelope</button>
+      <div class="post-received" id="postReceivedBlock" hidden>
+        <h3>Come by post</h3>
+        <ul id="postReceived"></ul>
+      </div>
+    </section>
     <section class="club-teaser card" id="clubTeaser" hidden><div><p class="kicker" lang="sv">Filmklubb</p><h2>Make it a shared ritual</h2><p>Find a film together. Keep ratings sealed until everyone is ready.</p></div><button class="btn btn-primary" id="openClub" type="button">Open film club</button></section>
   </section>
   <section class="page page-club" id="page-club" aria-labelledby="clubHeading" hidden>
@@ -611,6 +648,34 @@
       <p class="sg-record" id="sgRecord" hidden></p>
     </div>
     <button class="btn" id="viewFinale" type="button" hidden>Open your final ticket</button>
+    <!-- Doors to the pages that belong to this one (each fetched when first opened). -->
+    <nav class="doors" aria-label="More of your watchthrough">
+      <a class="door" href="#diary" data-route="diary">
+        <svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>
+        <strong data-sg="Mission log">The diary</strong>
+        <span data-sg="Every operation, in order. Roll one back, or look back.">Everything that has happened, evening by evening. Step back, or look back.</span>
+      </a>
+      <a class="door" href="#paper" data-route="paper">
+        <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+        <strong data-sg="Hard copy">On paper</strong>
+        <span data-sg="Target cards to cut out, and the year on file.">Tickets to cut out, a horse to fold, and the year as a book.</span>
+      </a>
+      <a class="door" href="#academy" data-route="academy" id="doorAcademy">
+        <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+        <strong>Your Academy</strong>
+        <span>Every year you have seen whole is yours to decide: the history you would have written.</span>
+      </a>
+      <a class="door" href="#map" data-route="map">
+        <svg class="icon" aria-hidden="true"><use href="#i-train"/></svg>
+        <strong data-sg="Supply lines">The line map</strong>
+        <span data-sg="Every target on the grid, decade by decade.">The list as a transit map: decades are lines, films are stations, directors run across.</span>
+      </a>
+      <a class="door" href="#horses" data-route="horses" id="doorHorses">
+        <svg class="icon door-horse" viewBox="0 0 100 90" aria-hidden="true"><use href="#dala-mark"/></svg>
+        <strong>A shelf of horses</strong>
+        <span>A horse for every list you keep, and the top shelf for the ones you have finished.</span>
+      </a>
+    </nav>
     <nav class="jump" aria-label="Jump to a section of your stats">
       <a href="#rankSection">Ranking</a><a href="#verdictBox" id="jumpVerdicts">Verdicts</a><a href="#watchDays">Watch days</a><a href="#milestoneSection">Milestones</a><a href="#shelfSection" id="jumpShelves">Award shelves</a><a href="#decadeSection">Decades</a>
     </nav>
@@ -690,6 +755,180 @@
     </div>
   </section>
 
+  <!-- ============================================================ THE DIARY (a page of Stats: js/views/diary.js) -->
+  <section class="page page-diary" id="page-diary" aria-labelledby="diaryHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Dagboken</p>
+      <h1 class="page-title" id="diaryHeading" tabindex="-1" data-sg="Mission log">The diary</h1>
+      <p class="page-lede">Everything that has happened in this list, in the order it happened. Any of it can be taken back, and any day looked back on.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+
+    <section class="block" aria-labelledby="stepHeading">
+      <div class="block-head"><h2 id="stepHeading">Step back</h2></div>
+      <p class="step-text" id="diaryStepText" role="status"></p>
+      <div class="row">
+        <button class="btn" id="diaryStep" type="button" data-key="diary-step"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>Step back</button>
+        <span class="fine keys-hint"><kbd>Ctrl</kbd> <kbd>Z</kbd> <span>steps back too, anywhere in Kuvert.</span></span>
+      </div>
+    </section>
+
+    <section class="block" id="diaryThen" aria-labelledby="thenHeading" hidden>
+      <div class="block-head"><h2 id="thenHeading">Look back</h2><span class="fine">How things stood at the end of an evening.</span></div>
+      <div class="then-card" id="thenCard"></div>
+      <input class="then-day" type="range" id="thenDay" min="0" max="0" step="1" value="0" aria-label="The evening to look back on" data-key="then-day">
+      <div class="then-jumps" id="thenJumps" role="group" aria-label="Jump to an evening"></div>
+    </section>
+
+    <!-- Letters to yourself (js/views/letters.js): written and sealed here, handed over on Tonight. -->
+    <section class="block" id="lettersBlock" aria-labelledby="lettersHeading">
+      <div class="block-head"><h2 id="lettersHeading">Letters to yourself</h2><span class="fine" id="lettersNote" role="status"></span></div>
+      <p class="paper-lede">Write to the you who has watched more films than you have now. The letter is sealed, and Kuvert hands it over when its time has come.</p>
+      <form class="letter-form" id="letterForm">
+        <label class="field"><span>Dear future me</span><textarea id="letterText" rows="4" required></textarea></label>
+        <div class="row">
+          <label class="field letter-when"><span>To be opened</span><select id="letterOpens"></select></label>
+          <button class="btn btn-primary" id="letterSeal" type="submit">Seal the letter</button>
+        </div>
+        <p class="fine">Sealed, not secret: Kuvert won't show it before its time, but it is kept with your progress in this browser, in your backups and in what you sync. It is not locked away.</p>
+      </form>
+      <ul class="letters" id="letterList"></ul>
+    </section>
+
+    <section class="block" aria-labelledby="daysHeading">
+      <div class="block-head"><h2 id="daysHeading">Evening by evening</h2><span class="fine" id="diarySummary"></span></div>
+      <p class="fine" id="diaryEmpty" hidden>Nothing here yet. Open the envelope: the diary starts with the first film you draw.</p>
+      <ol class="diary-days" id="diaryDays"></ol>
+      <button class="link list-more" id="diaryMore" type="button" aria-controls="diaryDays" data-key="diary-more" hidden>Show earlier evenings</button>
+    </section>
+
+    <section class="block" aria-labelledby="keptHeading">
+      <div class="block-head"><h2 id="keptHeading">Where it is kept</h2></div>
+      <p class="fine warn" id="diaryBroken" hidden>This browser's storage is full, so the diary can't be kept just now. What you do is still saved, and you can step back until you close Kuvert.</p>
+      <p class="fine diary-kept">In this browser, beside your progress, one diary for each list. It goes into your backup file and comes back with it, and two devices that sync share theirs. What was there before the diary began is filed under the evening each film was watched.</p>
+      <div class="row"><button class="btn btn-sm btn-danger" id="diaryErase" type="button" data-key="diary-erase">Erase the diary</button></div>
+    </section>
+  </section>
+
+  <!-- ============================================================ ON PAPER (a page of Stats: js/views/paper.js) -->
+  <section class="page page-paper" id="page-paper" aria-labelledby="paperHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">På papper</p>
+      <h1 class="page-title" id="paperHeading" tabindex="-1" data-sg="Hard copy">Kuvert on paper</h1>
+      <p class="page-lede">Printed as you see it here, on A4. Your printer's own window can save it as a PDF instead.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+
+    <section class="block" aria-labelledby="paperTicketsHeading">
+      <div class="block-head"><h2 id="paperTicketsHeading">Tickets to cut out</h2><span class="fine" id="paperTicketsNote" role="status"></span></div>
+      <p class="paper-lede">A real ticket for each film still to watch. Draw one from a jar; when the film is over, scan the code on its stub and Kuvert marks it watched.</p>
+      <div class="row">
+        <label class="field paper-field"><span>Which films</span>
+          <select id="paperWhich">
+            <option value="random">Fourteen, drawn at random</option>
+            <option value="winners">Every winner still to watch</option>
+            <option value="all">Every film still to watch</option>
+          </select>
+        </label>
+        <button class="btn btn-sm" id="paperOthers" type="button">Draw fourteen others</button>
+        <button class="btn btn-primary" id="paperPrintTickets" type="button">Print the tickets</button>
+      </div>
+      <div class="sheets" id="paperTickets" tabindex="0" role="group" aria-label="The first sheet of tickets, as it will print"></div>
+    </section>
+
+    <section class="block" id="paperHorseBlock" aria-labelledby="paperHorseHeading">
+      <div class="block-head"><h2 id="paperHorseHeading">A horse to fold</h2><span class="fine" id="paperHorseNote"></span></div>
+      <p class="paper-lede">Cut it out, fold it along its back, and it stands on its four legs: by the screen, on the shelf, on the popcorn bowl.</p>
+      <div class="row"><button class="btn btn-primary" id="paperPrintHorse" type="button">Print the horse</button></div>
+      <div class="sheets" id="paperHorse" tabindex="0" role="group" aria-label="The horse's sheet, as it will print"></div>
+    </section>
+
+    <section class="block" aria-labelledby="paperBookHeading">
+      <div class="block-head"><h2 id="paperBookHeading">The year as a book</h2><span class="fine" id="paperBookNote" role="status"></span></div>
+      <p class="paper-lede">A cover, the year's tickets month by month with their days and stars, and the year's best on the last page. Every list you keep is in it.</p>
+      <p class="fine" id="paperBookEmpty" hidden>There is no year to print yet: the book is made of films with a day on them.</p>
+      <div class="row" id="paperBookControls">
+        <label class="field paper-field"><span>Year</span><select id="paperYear"></select></label>
+        <label class="checkline"><input type="checkbox" id="paperLines" checked><span>Print the lines I wrote</span></label>
+        <button class="btn btn-primary" id="paperPrintBook" type="button">Print the book</button>
+      </div>
+      <div class="sheets" id="paperBook" tabindex="0" role="group" aria-label="The book's pages, as they will print"></div>
+    </section>
+  </section>
+
+  <!-- ============================================================ YOUR ACADEMY (a page of Stats: js/views/academy.js) -->
+  <section class="page page-academy" id="page-academy" aria-labelledby="academyHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Din akademi</p>
+      <h1 class="page-title" id="academyHeading" tabindex="-1">Your Academy</h1>
+      <p class="page-lede">Once you have seen every film of a year, its prize is yours to give: to the film that won on the night, or to one it beat. This is the history you would have written.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+    <p class="fine doors-note" id="academyEmpty" hidden>This list has no years to decide. Your Academy is for a list that follows an award: its winners, and the films they beat.</p>
+    <div id="academyBody">
+      <p class="doors-summary" id="academySummary" role="status"></p>
+      <div class="row academy-bar">
+        <div class="seg" id="academyShow" role="group" aria-label="Which years to show"></div>
+        <button class="btn btn-sm" id="academyShare" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share your history</button>
+      </div>
+      <ol class="plaques" id="academyWall"></ol>
+    </div>
+  </section>
+
+  <!-- ============================================================ THE LINE MAP (a page of Stats: js/views/linemap.js) -->
+  <section class="page page-map" id="page-map" aria-labelledby="mapHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Linjekartan</p>
+      <h1 class="page-title" id="mapHeading" tabindex="-1" data-sg="Supply lines">The line map</h1>
+      <p class="page-lede" data-sg="Every target on the grid, decade by decade. A station fills in when its target is neutralized.">The list as a transit map. Every decade is a line and every film a station on it; a director with three films or more has a line of their own. A station fills in when its film is watched.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+    <p class="doors-summary" id="mapSummary" role="status"></p>
+    <div class="map-frame">
+      <div class="map-scroll" id="mapArt" tabindex="0" role="group" aria-label="The map. It is wider than a small screen: scroll it sideways."></div>
+      <div class="map-card" id="mapCard" role="group" aria-label="The station you picked" hidden>
+        <p class="map-card-what"><strong id="mapCardTitle"></strong> <span class="fine" id="mapCardNote"></span></p>
+        <p class="map-lines" id="mapCardLines"></p>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" id="mapCardOpen" type="button">Open its ticket</button>
+          <button class="btn btn-quiet btn-sm" id="mapCardClose" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+    <section class="block" aria-labelledby="mapLinesHeading">
+      <div class="block-head"><h2 id="mapLinesHeading">The timetable</h2><span class="fine">Pick a line to see its stations.</span></div>
+      <div class="map-lines" id="mapDecades" role="group" aria-label="The decades' lines"></div>
+      <div id="mapDirectorsBlock">
+        <h3 class="map-sub">Directors' lines</h3>
+        <div class="map-lines" id="mapDirectors" role="group" aria-label="The directors' lines"></div>
+      </div>
+    </section>
+    <section class="block" id="mapStops" aria-labelledby="mapStopsTitle" hidden>
+      <div class="block-head"><h2 id="mapStopsTitle"></h2><span class="fine" id="mapStopsNote" role="status"></span></div>
+      <ol class="map-stops" id="mapStopsList"></ol>
+    </section>
+  </section>
+
+  <!-- ============================================================ A SHELF OF HORSES (a page of Stats: js/views/horses.js) -->
+  <section class="page page-horses" id="page-horses" aria-labelledby="horsesHeading" hidden>
+    <header class="page-head">
+      <p class="kicker" lang="sv">Hästhyllan</p>
+      <h1 class="page-title" id="horsesHeading" tabindex="-1">A shelf of horses</h1>
+      <p class="page-lede">Every list you keep has a horse of its own, in the list's own colours, painted as far as the list is watched. Watch a list to the end and its horse retires to the top shelf, in a pattern made from the stars you gave.</p>
+    </header>
+    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+    <p class="doors-summary" id="horsesSummary" role="status"></p>
+    <section class="block" id="horsesTopBlock" aria-labelledby="horsesTopHeading" hidden>
+      <div class="block-head"><h2 id="horsesTopHeading">The top shelf</h2><span class="fine">Retired: their lists are watched to the end.</span></div>
+      <ul class="shelf" id="horsesTop"></ul>
+    </section>
+    <section class="block" id="horsesStableBlock" aria-labelledby="horsesStableHeading">
+      <div class="block-head"><h2 id="horsesStableHeading">Still being painted</h2></div>
+      <ul class="shelf" id="horsesStable"></ul>
+    </section>
+    <p class="fine doors-note" id="horsesAlone" hidden>One list, one horse. Start an envelope, or add a list of your own, and it gets a horse too.</p>
+  </section>
+
   <!-- ============================================================ SETTINGS -->
   <section class="page page-settings" id="page-settings" aria-labelledby="settingsHeading" hidden>
     <header class="page-head">
@@ -699,7 +938,7 @@
     </header>
     <div class="settings">
       <nav class="settings-nav" aria-label="Settings sections">
-        <a href="#languageGroup">Language</a><a href="#soundGroup">Sound</a><a href="#sgListsBlock">Lists &amp; imports</a><a href="#backup">Your data</a><a href="#sgMoviesBlock">Movie details</a><a href="#aboutSection">About</a>
+        <a href="#languageGroup">Language</a><a href="#soundGroup">Sound and touch</a><a href="#sgListsBlock">Lists &amp; imports</a><a href="#backup">Your data</a><a href="#sgMoviesBlock">Movie details</a><a href="#aboutSection">About</a>
       </nav>
       <div class="settings-main">
         <section class="group" id="languageGroup" aria-labelledby="sgLanguage">
@@ -714,10 +953,14 @@
         </section>
 
         <section class="group" id="soundGroup" aria-labelledby="sgSound">
-          <h2 id="sgSound">Sound</h2>
+          <h2 id="sgSound">Sound and touch</h2>
           <div class="card setting">
             <label class="switch"><input type="checkbox" id="paperSounds"><span>Paper sounds</span></label>
             <p class="fine">The seal cracking, the envelope tearing open, the year dial ticking, stamps landing and a wooden knock when you tap the horse. Off by default, and only on this device.</p>
+            <div id="paperTouchWrap" hidden>
+              <label class="switch"><input type="checkbox" id="paperTouch"><span>A small buzz</span></label>
+              <p class="fine">The phone gives a short buzz as the seal breaks, the stub tears and a stamp lands. On unless you turn it off, and only on this device.</p>
+            </div>
           </div>
         </section>
 
@@ -889,6 +1132,8 @@
 <div class="kurbits kurbits-left" id="kurbitsLeft" aria-hidden="true"></div>
 <div class="kurbits kurbits-right" id="kurbitsRight" aria-hidden="true"></div>
 
+<!-- What is sent to the printer by Kuvert on paper (js/views/paper.js): sheets, each one a page. -->
+<div class="print-root" id="printRoot"></div>
 <div class="toast" id="toast" hidden>
   <span class="toast-text" id="toastText" role="status"></span>
   <button class="toast-btn" id="toastAction" type="button" hidden></button>
@@ -994,6 +1239,29 @@
     <button class="btn btn-primary" id="confirmYes" type="button"></button>
     <button class="btn btn-quiet" id="confirmNo" type="button">Cancel</button>
   </div>
+</dialog>
+<!-- A letter from yourself, opened (js/views/letters.js). -->
+<dialog class="letter-dialog" id="letterDialog" aria-labelledby="letterTitle">
+  <p class="kicker" lang="sv">Brev</p>
+  <h2 id="letterTitle">A letter from yourself</h2>
+  <p class="letter-date" id="letterWhen"></p>
+  <div class="letter-body" id="letterBody"></div>
+  <div class="row"><button class="btn btn-ink" id="letterClose" type="button">Fold it away</button></div>
+</dialog>
+<!-- Lights down (js/views/acts.js): the page goes dark and quiet while the film runs. -->
+<dialog class="lights" id="lightsDialog" aria-labelledby="lightsTitle">
+  <p class="kicker" id="lightsKicker" lang="sv">Ridå</p>
+  <h2 id="lightsTitle"></h2>
+  <p class="lights-clock" id="lightsClock" role="timer"></p>
+  <p class="lights-note" id="lightsNote"></p>
+  <p class="lights-half" id="lightsHalf" hidden><b lang="sv">Paus?</b> Halfway through. Time for a fika.</p>
+  <div class="lights-row" id="lightsBreak"><span id="lightsBreakLabel">Intermission</span><span class="lights-breaks" id="lightsBreaks" role="group" aria-labelledby="lightsBreakLabel"></span></div>
+  <button class="btn btn-lights" id="lightsResume" type="button" hidden>Back to the film</button>
+  <div class="lights-row">
+    <button class="btn btn-lights" id="lightsUp" type="button">Lights up: it's over</button>
+    <button class="link" id="lightsLeave" type="button">Step out of the dark</button>
+  </div>
+  <p class="lights-awake" id="lightsAwake" hidden>The screen stays awake while it is dark.</p>
 </dialog>
 <dialog id="lbxDialog" aria-labelledby="lbxTitle">
   <h2 id="lbxTitle">Letterboxd import</h2>

@@ -1,10 +1,110 @@
 # Kuvert feature inventory
 
-Everything the current app (`/index.html`, version 3.0, built 25 Sep 2026) does, read from its source.
-The rebuild keeps every line of this list. Items marked **changed** behave better on purpose;
-nothing is dropped.
+What Kuvert 2.0 does. The first part is what 2.0 adds; the rest is the inventory the rebuild was held
+to, every line of which 2.0 still does. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-For the additions in version 5, see the README and [ARCHITECTURE.md](ARCHITECTURE.md). The original feature inventory below remains the compatibility baseline.
+## New in 2.0
+
+### The diary (Stats → The diary)
+
+- Everything that happens in a list is written down as it happens: a film drawn, watched, dated, starred,
+  ranked, set aside; a note, a verdict, a disc on the shelf; a backup restored; what came from another
+  device or another tab.
+- **Step back**: the latest turn of yours is taken back, whatever it was and however long ago, from the
+  diary's page or with Ctrl/⌘+Z anywhere. The toast's Undo puts it forward again.
+- **Look back**: a slider over the evenings; the page shows how things stood at the end of any of them
+  (films watched, the horse's paint, the ranking's top, the latest stubs).
+- The evenings themselves, newest first, in plain sentences; what was there before the diary began is
+  listed as "before".
+- The diary travels with a backup file (all of it) and with sync (its latest entries). It can be erased
+  without touching progress.
+
+### Letters to yourself (on the diary's page)
+
+- Write to the you who has watched more films. Pick when it opens: the next round numbers of films, the
+  halfway mark, the last film, or a year from today.
+- Sealed: the page doesn't show it, and it can't be opened early. It can be torn up unread.
+- When its time has come it waits on Tonight, over the closed envelope. Opened, it is read on paper, and
+  stays on the diary's page to read again.
+- Sealed, not secret, and the page says so: letters are kept with the diary, in backups and in sync.
+
+### Tonight
+
+- **The evening in three acts.** *Before*: a start time on the ticket, when the film will end, and a
+  calendar entry to send yourself (`.ics`). *During*: Lights down is a dark, quiet screen that stays
+  awake and says how long is left; an intermission of 5, 10 or 15 minutes counts down, rings when it is
+  over, and moves the film's end by what it took; a long film offers one at the halfway mark. *After*:
+  Lights up is the stub, its stars, and one line to remember the film by. A year later, on the same
+  evening, Tonight shows the film again with that line.
+- **The horse notices the film.** While a ticket is open the horse dresses for it: a cowboy hat for a
+  western, a space helmet, a wizard's hat, a top hat for a musical, a fedora, a helmet, a sweatband, a
+  rose behind its ear. For a horror film it hides. A day's own outfit (Lucia, Midsummer) still comes first.
+- **Sound and touch.** A small buzz, where a phone can, as the seal breaks, the stub tears and a stamp
+  lands. On unless turned off in Settings, per device.
+- **The rematch.** Under the envelope: draw a winner together with a film it beat. A card keeps the two
+  until both are watched, then asks which should have won. The vote is the verdict on the winner's stub.
+
+### Stats: more pages behind its doors
+
+- **Your Academy.** A wall of the award's years. A year whose films on the list you have all seen is
+  yours to decide: the prize goes to the film that won on the night or to one it beat. Decided years
+  show yours beside the night's, can be changed or cleared, and can be shared as a picture. Other years
+  show how many films are left, and open the next one.
+- **The line map.** The list as a transit map: every decade a line, every film a station in the order
+  the films were made, and a line of their own for each director with three films or more. Watched
+  stations are filled in; tonight's ticket has a ring. Tap a station for its card; the timetable under
+  the map lists every line with how far along it you are, and the stops of the line picked.
+- **A shelf of horses.** One horse for every list on the device, in the list's own colours, painted as
+  far as the list is watched. A list watched to the end retires its horse to the top shelf in a pattern
+  made of the stars you gave: a mark for each film in the order you watched them, a flower for five stars.
+- **Kuvert on paper.** Printed as the page shows it, on A4: a sheet of tickets to cut out for the films
+  still to watch, each with a code that marks its film watched when scanned; a dala horse to cut out and
+  fold, painted as far as yours is; and the year as a book (a cover, the year's tickets month by month
+  with their days, stars and lines, the year's best and the year in numbers).
+
+### The station
+
+- **The big screen.** The board fills the screen (the whole screen, where the browser gives it) and
+  keeps it awake: the sign, tonight's departure in large type, the board with larger flaps, the clock
+  and the ticker. Tonight's train leaves when the evening starts (the start time on the ticket) and
+  counts down; at the hour it is boarding. Once the lights are down it says how much of the film is
+  left; an intermission counts down. The departures and the arrivals take turns. A ticket drawn on
+  Tonight goes up on the board when the big screen opens, and with none drawn, the draw button draws
+  one up there. Each station speaks its own language (Kuvert C, Union Station, the depot).
+- The station's printed ticket and board follow the evening's start time too.
+
+### Envelopes
+
+- **An envelope by post.** Pick up to five films from the list that is open (by title, or your best in
+  one go), add your name and a line, and seal them in a link with a code to scan. The friend's Kuvert
+  shows who it is from, the line and how many films, sealed; taken in, it becomes an envelope of their
+  own, named for its sender, from which Kuvert draws one film at a time. No accounts; the link is the
+  envelope, and holds nothing else of yours. The same link opened twice is taken in once.
+
+### Under the surface
+
+- **Only the page you're on.** Tonight starts alone; every other page, dialog and picture arrives when
+  first asked for, and the first screen is up sooner on a slow phone though the app does more.
+- **One print shop.** A ticket is the same ticket on the page, in a shared picture and on paper.
+- **Two tabs.** A tab that hears another tab save no longer writes its own copy back over it.
+
+### What stays
+
+No accounts, no tracking, nothing to install. Every save, code and backup file ever written still
+opens, and 2.0 writes the same format: the live Kuvert and the preview read each other's progress.
+The draw is truly random.
+
+### Not in 2.0 yet
+
+Two things wait for the film club's server: syncing two devices by scanning a code, and a live room for
+a group.
+
+---
+
+# The inventory the rebuild was held to
+
+Everything the app did before 2.0, read from its source. 2.0 keeps every line of it; items marked
+**changed** behave better on purpose.
 
 ## Lists and catalog
 

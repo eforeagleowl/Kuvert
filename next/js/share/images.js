@@ -3,9 +3,10 @@
 // look of the app itself: the ticket is on its decade's paper with the film's own engraving, in the light
 // of its poster; the best of a ranking or a year are stamps from the album, postmarked on the day.
 import { imageUrl } from "../tmdb/client.js";
-import { STAR_PATH } from "../ui/stars.js";
 import { HORSE_BODY } from "../ui/horse.js";
-import { engraving, stockOf, strikeTurn } from "../ui/engraving.js";
+import { inkOn, stockFor } from "../print/shop.js";
+import * as printed from "../print/paper.js";
+import { engraving } from "../ui/engraving.js";
 import { lightOf } from "../ui/light.js";
 import { slugify } from "../data/lists.js";
 import { dayLong, dateFull } from "../state/dates.js";
@@ -14,7 +15,7 @@ import { download } from "../storage/files.js";
 import { t, plural, LOCALE } from "../i18n/index.js";
 import { exportLibrary } from "../storage/library-backup.js";
 import { passportRecords } from "../journeys/passport.js";
-import { reviewYears, pickYear, yearReview } from "../state/year.js";
+import { reviewYears, pickYear, yearReview, yearOnOffer } from "../state/year.js";
 
 const F_SEAGAL = '"Michroma", "Arial Black", sans-serif';
 const RETICLE = "M50 3a42 42 0 1 0 0.01 0zM50 10a35 35 0 1 1 -0.01 0z M47 0h6v30h-6zM47 60h6v30h-6zM4 42h30v6h-30zM66 42h30v6h-30zM50 40a5 5 0 1 0 0.01 0z";
@@ -76,25 +77,8 @@ function spaced(ctx, text, x, y, spacing, align = "left") {
   ctx.fillText(text, x, y);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 }
-function drawStars(ctx, x, y, size, rating, fill, empty, count = 5) {
-  const path = new Path2D(STAR_PATH);
-  for (let i = 0; i < count; i++) {
-    const part = Math.max(0, Math.min(1, rating - i));
-    ctx.save();
-    ctx.translate(x + i * size * 1.12, y);
-    ctx.scale(size / 24, size / 24);
-    ctx.fillStyle = empty;
-    ctx.fill(path);
-    if (part > 0) {
-      ctx.beginPath();
-      ctx.rect(0, 0, 24 * part, 24);
-      ctx.clip();
-      ctx.fillStyle = fill;
-      ctx.fill(path);
-    }
-    ctx.restore();
-  }
-}
+// Stars and the postmark are the print shop's (js/print/paper.js): drawn once, for pictures as for paper.
+const drawStars = (ctx, x, y, size, rating, fill, empty, count = 5) => inkOn(ctx, printed.stars(x, y, size, rating, fill, empty, count));
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -104,16 +88,8 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-/** The paper and the band of a film's ticket, as the stylesheet has them: its decade's stock, brass for a winner. */
-function ticketStock(f, winner, c) {
-  const probe = Object.assign(document.createElement("div"), { className: "ticket" + (winner ? " win" : ""), hidden: true });
-  probe.dataset.stock = stockOf(f.y);
-  document.body.append(probe);
-  const style = getComputedStyle(probe),
-    stock = { paper: style.getPropertyValue("--stock").trim() || c.paper, band: style.getPropertyValue("--band").trim() || (winner ? c.brass : c.blue) };
-  probe.remove();
-  return stock;
-}
+/** The paper and the band of a film's ticket: the print shop's (js/print/shop.js). */
+const ticketStock = (f, winner, c) => stockFor(f.y, winner, c);
 /** Strokes lines drawn in a box of their own (bw by bh) into a place on the canvas, the pen's width unscaled. */
 function strokeIn(ctx, lines, x, y, w, h, bw, bh) {
   const place = new DOMMatrix().translateSelf(x, y).scaleSelf(w / bw, h / bh);
@@ -210,36 +186,7 @@ function stampCanvas({ w, poster, value, rank, c, F }) {
  * rings and the date, in dark ink with a pale edge, so it reads on the paper, on a dark poster and on the
  * dark of the picture beside it. `d` is the mark's width.
  */
-function postmark(ctx, cx, cy, d, date, id, c, F) {
-  const [year, month, day] = /^\d{4}-\d\d-\d\d$/.test(date || "") ? date.split("-") : [];
-  if (!year) return;
-  const k = d / 46,
-    pale = (alpha) => "rgba(" + hexRgb(c.paper).join(",") + "," + alpha + ")";
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate((strikeTurn(id) * Math.PI) / 180);
-  for (const [radius, width] of [[d / 2 - 0.65 * k, 1.3 * k], [d / 2 - 5.7 * k, 0.8 * k]]) {
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.lineWidth = width + 1.6 * k;
-    ctx.strokeStyle = pale(0.5);
-    ctx.stroke();
-    ctx.lineWidth = width;
-    ctx.strokeStyle = c.postmark;
-    ctx.stroke();
-  }
-  ctx.font = "700 " + (8.4 * k).toFixed(1) + "px " + F.mono;
-  ctx.textAlign = "center";
-  ctx.lineJoin = "round";
-  for (const [text, y] of [[day + "." + month, -1.9 * k], [year, 7.9 * k]]) {
-    ctx.lineWidth = 2.2 * k;
-    ctx.strokeStyle = pale(0.9);
-    ctx.strokeText(text, 0, y);
-    ctx.fillStyle = c.postmark;
-    ctx.fillText(text, 0, y);
-  }
-  ctx.restore();
-}
+const postmark = (ctx, cx, cy, d, date, id, c, F) => inkOn(ctx, printed.postmark(cx, cy, d, date, id, c), F);
 
 export class Share {
   constructor(app) {
@@ -672,8 +619,7 @@ export class Share {
   }
   /** The year the picture would show, or null when nothing is dated. Cheap: the open list's own dates. */
   yearOnOffer(now = new Date()) {
-    const { p } = this.app.store;
-    return pickYear(reviewYears([...p.seen].map((id) => ({ date: p.dates[id] || "" }))), now);
+    return yearOnOffer(this.app.store.p, now);
   }
   /** The film year as a picture: how much was watched, the best five, and a few facts. */
   async yearCanvas(r) {

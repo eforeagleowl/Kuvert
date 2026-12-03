@@ -8,6 +8,7 @@ import { resolveList, buildListDefinition } from "../data/lists.js";
 import { makeCatalog } from "../state/catalog.js";
 import { Store } from "../state/store.js";
 import { emptyProgress, keepLocal } from "../state/merge.js";
+import { readDiary, joinDiaries } from "../state/diary.js";
 
 export const LIBRARY_BACKUP_FILE = "kuvert-library.json";
 export const LIBRARY_BACKUP_LIMIT = 10000000;
@@ -186,7 +187,15 @@ export function validateLibraryBackup(raw) {
     const entry = lists.find((x) => x.id === id);
     groups[id] = checkedGroup(group, makeCatalog(listFor(entry.definition)).ids);
   }
-  return { app: "kuvert-library", v: 1, exportedAt: raw.exportedAt, activeList: raw.activeList, lists, preferences, groups };
+  // Each list's diary (js/state/diary.js), where the backup has them: only what entries are is kept.
+  assertObject(raw.diaries || {}, "library diaries");
+  const diaries = {};
+  for (const [id, diary] of Object.entries(raw.diaries || {})) {
+    if (!ids.has(id)) throw Error("A library diary belongs to an unknown list.");
+    const read = readDiary(diary);
+    if (read) diaries[id] = { v: 1, began: read.began, entries: read.entries };
+  }
+  return { app: "kuvert-library", v: 1, exportedAt: raw.exportedAt, activeList: raw.activeList, lists, preferences, groups, ...(Object.keys(diaries).length ? { diaries } : {}) };
 }
 
 /** Creates a JSON-ready snapshot; never writes storage. Unreadable saves are reported, not discarded. */
@@ -224,8 +233,14 @@ export function exportLibrary(storage, { store = null, now = () => new Date() } 
       groups[entry.id] = checkedGroup(group, makeCatalog(listFor(entry.definition)).ids);
     }
   }
+  // The diaries, as they are stored. One that can't be read is left out: the progress is the backup.
+  const diaries = {};
+  for (const entry of lists) {
+    const diary = readDiary(storage.getItem(KEYS.diary(entry.id)));
+    if (diary?.entries.length) diaries[entry.id] = { v: 1, began: diary.began, entries: diary.entries };
+  }
   const active = storage.getItem(KEYS.activeList) || "builtin";
-  return validateLibraryBackup({ app: "kuvert-library", v: 1, exportedAt: now().toISOString(), activeList: lists.some((x) => x.id === active) ? active : "builtin", lists, preferences, groups });
+  return validateLibraryBackup({ app: "kuvert-library", v: 1, exportedAt: now().toISOString(), activeList: lists.some((x) => x.id === active) ? active : "builtin", lists, preferences, groups, diaries });
 }
 
 /** Accepts a File, JSON text or parsed object. Existing single-list readers stay unchanged. */
@@ -325,7 +340,7 @@ function planRestore(storage, snapshot, mode, liveStore = null) {
     }
   }
   const activeList = mode === "merge" ? local.activeList : incoming.activeList;
-  const complete = validateLibraryBackup({ ...incoming, lists, preferences, groups, activeList });
+  const complete = validateLibraryBackup({ ...incoming, lists, preferences, groups, activeList, diaries: {} });
   const writes = new Map([
     [KEYS.lists, JSON.stringify(Object.fromEntries(complete.lists.filter((x) => x.definition).map((x) => [x.id, x.definition])))],
     [KEYS.activeList, complete.activeList],
@@ -334,6 +349,14 @@ function planRestore(storage, snapshot, mode, liveStore = null) {
   if (mode === "replace") for (const entry of local.lists) if (!complete.lists.some((x) => x.id === entry.id)) writes.set(KEYS.list(entry.id), null);
   for (const [key] of PREF_RULES) writes.set(key, complete.preferences[key] ?? null);
   for (const id of new Set([...local.lists.map((x) => x.id), ...complete.lists.map((x) => x.id)])) writes.set(KEYS.group(id), complete.groups[id] ? JSON.stringify(complete.groups[id]) : null);
+  // Diaries are histories, and a history only grows: each list's becomes this device's and the backup's
+  // together, whichever way the progress is restored. (What the restore itself changed is written down by
+  // the list's next comparison, when it is opened.) A list that goes takes its diary with it.
+  for (const entry of complete.lists) {
+    const joined = joinDiaries(storage.getItem(KEYS.diary(entry.id)), incoming.diaries?.[entry.id]);
+    if (joined !== null && joined !== storage.getItem(KEYS.diary(entry.id))) writes.set(KEYS.diary(entry.id), joined);
+  }
+  if (mode === "replace") for (const entry of local.lists) if (!complete.lists.some((x) => x.id === entry.id)) writes.set(KEYS.diary(entry.id), null);
   const summary = {
     mode, lists: complete.lists.length, newLists: complete.lists.filter((x) => !before.has(x.id)).length,
     removedLists: mode === "replace" ? local.lists.filter((x) => !complete.lists.some((y) => y.id === x.id)).length : 0,

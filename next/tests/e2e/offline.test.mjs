@@ -106,7 +106,8 @@ test("Kuvert starts offline after one visit", async () => {
 
     await page.goto(url + "/");
     await thisApp(page);
-    assert.equal(await page.evaluate(() => document.fonts.check('16px "Familjen Grotesk"')), true, "fonts come from the cache");
+    // (The app is up before its type has always arrived: asked for, the face comes, from the worker's copy.)
+    assert.equal(await page.evaluate(() => document.fonts.load('16px "Familjen Grotesk"').then((faces) => faces.length > 0 && document.fonts.check('16px "Familjen Grotesk"'))), true, "fonts come from the cache");
     await page.click("#drawBtn");
     await page.waitForSelector("#ticket:not([hidden])");
     // The premise lines are fetched when a ticket asks for them: offline, from the worker's cache.
@@ -432,6 +433,34 @@ test("a release: Kuvert opens on the version the device has, then starts again o
     assert.deepEqual(await appCaches(page), ["kv2-0123456789ab"], "the version before is gone");
     await page.click("#drawBtn");
     await page.waitForSelector("#ticket:not([hidden])");
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
+});
+
+test("a new version the browser leaves waiting is asked again by the page, and takes over", async () => {
+  const files = {};
+  const { server, url } = await serve(0, { files });
+  const { page, errors, close } = await browse(server);
+  try {
+    await page.addInitScript(LOADS);
+    await page.goto(url + "/");
+    await thisApp(page);
+    await controlledBy(page, "/sw.js");
+    await thisApp(page);
+    await page.waitForLoadState("networkidle");
+
+    // A browser can leave a version waiting that has everything, when the one before it was answering a
+    // request at that moment. To the page that looks like this: a worker that never takes over by itself.
+    release(files);
+    files["/sw.js"] = files["/sw.js"].replace(".then(() => self.skipWaiting()),", ".then(() => undefined),");
+    assert.ok(!files["/sw.js"].includes(".then(() => self.skipWaiting())"), "the release's worker waits");
+
+    await page.goto(url + "/");
+    await onNext(page);
+    assert.deepEqual(await loads(page), ["current", "current", "current", "next"]);
+    assert.deepEqual(await appCaches(page), ["kv2-0123456789ab"]);
     assert.deepEqual(errors, []);
   } finally {
     await close();

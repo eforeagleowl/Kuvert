@@ -1,6 +1,9 @@
 /* SEAGAL: a green-phosphor terminal over the same app. One face (Michroma) for everything, scanlines,
    a red accent, a manila case file instead of the envelope, and titles that come out from under
    black bars. Switched on from "for the brave." in About. */
+/* This sheet is linked before the others (js/boot.js turns it on ahead of the first paint), so it names
+   the order of the layers too, exactly as css/tokens.css does: whichever comes first decides it. */
+@layer tokens, base, components, tonight, pages, station, skin;
 @layer skin {
   html[data-mode="seagal"] {
     --night: #141b1d;

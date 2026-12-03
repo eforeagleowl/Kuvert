@@ -2,6 +2,10 @@
 // preview had here: it takes over, clears what that worker kept, steps aside, and sends open pages to the
 // main address. (The first rebuild lived here once too; anything its worker left goes the same way.)
 self.addEventListener("install", () => self.skipWaiting());
+// The page asks again if a browser leaves this waiting (js/main.js of the Kuvert that was previewed here).
+self.addEventListener("message", (e) => {
+  if (e.data === "take over") self.skipWaiting();
+});
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     (async () => {

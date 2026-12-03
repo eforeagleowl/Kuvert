@@ -14,6 +14,9 @@ export function pickYear(years, now = new Date()) {
   return years.includes(year) ? year : (years[0] ?? null);
 }
 
+/** The year a film-year picture would show for one list's own dated watches, or null when nothing is dated. Cheap: Stats asks on every render. */
+export const yearOnOffer = (p, now = new Date()) => pickYear(reviewYears([...p.seen].map((id) => ({ date: p.dates[id] || "" }))), now);
+
 /**
  * @param {{ t: string, y: number, date: string, rating: number|null, runtime: number|null, rank: number }[]} records
  * @param {number} year

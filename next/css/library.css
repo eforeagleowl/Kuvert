@@ -1,0 +1,622 @@
+/* The Library page. Linked from the start without being applied; turned on when the page first opens (js/lazy.js). */
+@layer pages {
+  /* ---------------------------------------------------------------- library */
+  .toolbar {
+    position: sticky;
+    top: calc(62px + env(safe-area-inset-top, 0px));
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+    margin: 0 calc(-1 * var(--gutter)) var(--s-4);
+    padding: var(--s-2) var(--gutter);
+    background: color-mix(in oklab, var(--deep) 82%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .toolbar .search {
+    flex: 1 1 220px;
+  }
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-3);
+  }
+  /* "Seen some before Kuvert?": the way in, and the bar while you tick them off. */
+  .backfill-start {
+    margin-top: var(--s-2);
+    font-size: var(--fs-2);
+  }
+  .backfill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    margin-bottom: var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    border-color: color-mix(in oklab, var(--brass) 45%, var(--line));
+    background: color-mix(in oklab, var(--surface) 94%, transparent);
+  }
+  .backfill p {
+    flex: 1 1 26ch;
+    color: var(--muted);
+    font-size: var(--fs-2);
+  }
+  .backfill b {
+    color: var(--paper);
+  }
+  .decades {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 6px;
+    margin-bottom: var(--s-4);
+  }
+  /* Phones: the toolbar scrolls away with the page, and the decades become one swipeable strip. */
+  @media (max-width: 600px) {
+    .toolbar {
+      position: static;
+    }
+    /* The search first, then every filter in one row that swipes sideways. */
+    .toolbar .search {
+      order: -1;
+      flex-basis: 100%;
+    }
+    .filter-row {
+      flex-wrap: nowrap;
+      min-width: 0;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 2px var(--gutter);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .filter-row .seg {
+      flex: none;
+      flex-wrap: nowrap;
+    }
+    /* The toolbar scrolls away here, so the bar stays in view while you tick. */
+    .backfill {
+      position: sticky;
+      top: calc(70px + env(safe-area-inset-top, 0px));
+      z-index: 21;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .decades {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 60px;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 2px var(--gutter) 6px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .dec {
+      scroll-snap-align: start;
+      padding: 6px 4px 5px;
+    }
+    .dec .bar {
+      height: 20px;
+    }
+  }
+  .dec {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    padding: 8px 4px 6px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-1);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: var(--fs-1);
+    transition: border-color var(--t-1), background var(--t-1);
+  }
+  .dec:hover {
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .dec[aria-pressed="true"] {
+    border-color: var(--brass);
+    background: var(--brass-wash);
+    color: var(--paper);
+  }
+  .dec .bar {
+    position: relative;
+    width: 12px;
+    height: 34px;
+    border-radius: 3px;
+    background: var(--well);
+    overflow: hidden;
+  }
+  .dec .bar i {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--p);
+    background: linear-gradient(0deg, var(--brass-lo), var(--brass));
+    transition: height 0.8s var(--ease);
+  }
+  .dec b {
+    color: var(--paper);
+    font: 500 var(--fs-1) var(--font-mono);
+  }
+  .dec span {
+    font-weight: 600;
+  }
+  .scope {
+    margin-bottom: var(--s-3);
+  }
+  .films {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* rows never push the page wider than the screen */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .films > li:not(.empty) {
+    display: grid;
+    grid-template-columns: 36px auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 54px;
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .films > li:not(.empty):hover {
+    background: color-mix(in oklab, var(--surface) 70%, transparent);
+  }
+  .films > li.no-thumb {
+    grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  }
+  /* A search also finds films by what they are about: they follow the titles, each with its line. */
+  .films > li.about-head {
+    display: block;
+    min-height: 0;
+    padding: 18px 6px 8px;
+    color: var(--brass);
+    font: 600 var(--fs-1) / 1.2 var(--font-ui);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .films > li.about-head:hover {
+    background: none;
+  }
+  .films > li.film-about {
+    row-gap: 0;
+    padding-block: 8px 10px;
+  }
+  .film-about > :is(.tick, .thumb) {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .film-about > .tick {
+    margin-top: 6px;
+  }
+  .about-line {
+    grid-column: 3 / -1;
+    color: var(--muted);
+    font-size: var(--fs-2);
+    line-height: 1.4;
+  }
+  .film-about.no-thumb > .about-line {
+    grid-column: 2 / -1;
+  }
+  /* The director and the running time: only where a row has the room for them. */
+  .film-dir,
+  .film-rt {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .films > li.film-row {
+      grid-template-columns: 36px auto minmax(0, 1fr) minmax(0, 24ch) 8ch minmax(52px, auto) auto;
+    }
+    .films > li.film-row.no-thumb {
+      grid-template-columns: 36px minmax(0, 1fr) minmax(0, 24ch) 8ch minmax(52px, auto) auto;
+    }
+    .film-row > .tag {
+      justify-self: end;
+    }
+    .film-dir,
+    .film-rt {
+      display: block;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: var(--fs-2);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .film-rt {
+      color: var(--faint);
+      font: 500 var(--fs-2) var(--font-mono);
+      text-align: right;
+    }
+  }
+  /* The list as posters: the poster opens the film, the ring in its corner ticks it off. */
+  .scope .list-view {
+    margin-left: auto;
+  }
+  .films.as-posters {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: var(--s-4) var(--s-3);
+    padding-top: var(--s-2);
+  }
+  .films.as-posters > li.p-film {
+    position: relative;
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+  .films.as-posters > li.p-film:hover {
+    background: none;
+  }
+  .films.as-posters > :is(.about-head, .empty) {
+    grid-column: 1 / -1;
+  }
+  .p-open {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    text-align: left;
+  }
+  .p-open:hover .wall-art {
+    transform: translateY(-4px) rotate(-1deg);
+    box-shadow: var(--shadow-3);
+  }
+  .p-film > .tick {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 1;
+    border-color: color-mix(in oklab, var(--paper) 70%, transparent);
+    background: color-mix(in oklab, var(--deep) 62%, transparent);
+  }
+  .p-film.done .wall-art img {
+    opacity: 0.45;
+  }
+  @media (min-width: 900px) {
+    .films.as-posters {
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    }
+  }
+  .tick {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    transition: background var(--t-2), border-color var(--t-2), transform var(--t-2) var(--spring);
+  }
+  .tick:hover {
+    border-color: var(--brass);
+  }
+  .tick svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: stroke-dashoffset 0.3s var(--ease) 0.05s;
+  }
+  .tick[aria-pressed="true"] {
+    border-color: var(--brass);
+    background: var(--brass);
+  }
+  .tick[aria-pressed="true"] svg {
+    stroke-dashoffset: 0;
+  }
+  .tick[aria-pressed="true"]:active {
+    transform: scale(0.9);
+  }
+  .thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--surface-2);
+  }
+  .thumb svg {
+    width: 70%;
+    fill: var(--line);
+  }
+  .thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: fade-in 0.4s var(--ease);
+  }
+  .film-title {
+    justify-self: start;
+    max-width: 100%;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: var(--fs-3);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .film-title:hover {
+    color: var(--paper);
+    text-decoration: underline;
+    text-decoration-color: var(--brass);
+    text-underline-offset: 4px;
+  }
+  .films li.done .film-title {
+    color: var(--muted);
+  }
+  .yr {
+    color: var(--faint);
+    font: 500 var(--fs-2) var(--font-mono);
+    text-align: right;
+  }
+  .when {
+    min-height: 30px;
+    padding: 0 8px;
+    border: 1px dashed transparent;
+    border-radius: var(--r-1);
+    background: none;
+    color: var(--muted);
+    font: 500 var(--fs-1) var(--font-mono);
+  }
+  .when:hover {
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .seen-list > li:not(.empty) {
+    grid-template-columns: 36px auto minmax(0, 1fr) auto auto auto;
+  }
+  .seen-list > li.no-thumb {
+    grid-template-columns: 36px minmax(0, 1fr) auto auto auto;
+  }
+  /* Phones: the title gets its own line; year, watch date and note go underneath it. */
+  @media (max-width: 480px) {
+    .seen-list > li:not(.empty),
+    .seen-list > li.no-thumb {
+      grid-template-columns: 36px auto auto auto minmax(0, 1fr);
+      row-gap: 0;
+      column-gap: var(--s-2);
+    }
+    .seen-list > li > .tick,
+    .seen-list > li > .thumb {
+      grid-row: 1 / span 2;
+    }
+    .seen-list > li > .tick {
+      grid-column: 1;
+    }
+    .seen-list > li > .thumb {
+      grid-column: 2;
+    }
+    .seen-list > li > .film-title {
+      grid-area: 1 / 3 / 2 / -1;
+    }
+    .seen-list > li > .yr {
+      grid-area: 2 / 3;
+    }
+    .seen-list > li > .when {
+      grid-area: 2 / 4;
+      white-space: nowrap;
+    }
+    .seen-list > li > .btn {
+      grid-area: 2 / 5;
+      justify-self: end;
+      padding-inline: var(--s-1);
+      white-space: normal;
+      text-align: right;
+    }
+  }
+  .archive-list > li:not(.empty) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .archive-main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .archive-meta {
+    color: var(--faint);
+    font-size: var(--fs-1);
+  }
+  .archive {
+    margin-top: var(--s-6);
+    border-top: 1px solid var(--line-soft);
+    padding-top: var(--s-3);
+  }
+  .archive > summary {
+    min-height: 48px;
+  }
+  .archive > summary h2 {
+    color: var(--paper);
+    font: 600 var(--fs-5) var(--font-display);
+  }
+  .count {
+    padding: 2px 9px;
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    color: var(--muted);
+    font: 500 var(--fs-1) var(--font-mono);
+  }
+  .archive-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+    padding-top: var(--s-3);
+  }
+  .poster-wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); /* three to a row on a phone, like a sheet of stamps */
+    gap: var(--s-4) var(--s-3);
+  }
+  .wall-film {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    text-align: left;
+  }
+  .wall-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 4px;
+    background: linear-gradient(160deg, var(--surface-2), var(--well));
+    box-shadow: var(--shadow-2);
+    transition: transform var(--t-2) var(--spring), box-shadow var(--t-2);
+  }
+  .wall-art svg {
+    width: 50%;
+    fill: var(--line);
+  }
+  .wall-art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .wall-film:hover .wall-art {
+    transform: translateY(-4px) rotate(-1deg);
+    box-shadow: var(--shadow-3);
+  }
+  /* The watched wall is a stamp album (js/views/library.js). A stamp: paper with a perforated edge, the
+     poster, and a foot with the stamp's value (your stars). The holes are cut by a mask: one layer keeps
+     the middle whole, the other bites a row of circles out of each edge. */
+  .wall-film {
+    position: relative;
+  }
+  .stamp {
+    --hole: 3px;
+    display: grid;
+    gap: 3px;
+    padding: 7px 7px 4px;
+    background: linear-gradient(170deg, color-mix(in oklab, var(--paper) 94%, white), var(--paper-2));
+    color: var(--ink);
+    -webkit-mask:
+      linear-gradient(#000 0 0) center / calc(100% - 2 * var(--hole)) calc(100% - 2 * var(--hole)) no-repeat,
+      radial-gradient(circle, transparent var(--hole), #000 calc(var(--hole) + 0.6px)) calc(var(--hole) * -1.7) calc(var(--hole) * -1.7) / calc(var(--hole) * 3.4) calc(var(--hole) * 3.4) round;
+    mask:
+      linear-gradient(#000 0 0) center / calc(100% - 2 * var(--hole)) calc(100% - 2 * var(--hole)) no-repeat,
+      radial-gradient(circle, transparent var(--hole), #000 calc(var(--hole) + 0.6px)) calc(var(--hole) * -1.7) calc(var(--hole) * -1.7) / calc(var(--hole) * 3.4) calc(var(--hole) * 3.4) round;
+    transition: transform var(--t-2) var(--spring);
+  }
+  .stamp .wall-art {
+    border-radius: 1px;
+    box-shadow: none;
+  }
+  .wall-film:hover .stamp {
+    transform: translateY(-4px) rotate(-1.5deg);
+  }
+  .wall-film:hover .stamp .wall-art {
+    transform: none;
+    box-shadow: none;
+  }
+  /* The foot is print: the name and the value are drawn here, not written in the page. */
+  .stamp-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    height: 16px;
+    color: var(--ink-2);
+    font: 600 8px / 1 var(--font-ui);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .stamp-foot::before {
+    content: "Kuvert";
+  }
+  .stamp-value::after {
+    content: attr(data-value);
+    color: var(--ink);
+    font: 700 15px / 1 var(--font-display);
+    letter-spacing: 0;
+  }
+  /* The postmark: the day you watched it, struck across the stamp's upper corner: two rings and the
+     date, in dark ink with a pale edge so it reads on a dark poster as well as on the paper. */
+  .stamp-cancel {
+    position: absolute;
+    top: -7px;
+    right: -9px;
+    display: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 1.3px solid var(--deep);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--paper) 55%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--paper) 55%, transparent);
+    color: var(--deep);
+    transform: rotate(var(--turn, -8deg));
+    pointer-events: none;
+  }
+  .stamp-cancel[data-day] {
+    display: grid;
+  }
+  .stamp-cancel::before {
+    content: attr(data-day) "\a" attr(data-year);
+    font: 700 9px / 1.15 var(--font-mono);
+    text-align: center;
+    white-space: pre;
+    text-shadow:
+      0 0 2px var(--paper),
+      0 0 2px var(--paper),
+      0 0 1px var(--paper);
+  }
+  .stamp-cancel::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 0.8px solid var(--deep);
+    border-radius: 50%;
+    box-shadow: 0 0 0 0.8px color-mix(in oklab, var(--paper) 45%, transparent);
+  }
+  .wall-rank {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 1;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--brass);
+    color: var(--ink);
+    font: 700 12px var(--font-mono);
+  }
+  .wall-caption {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--fs-2);
+    line-height: 1.3;
+  }
+  .wall-year {
+    color: var(--faint);
+    font: 500 12px var(--font-mono);
+  }
+}

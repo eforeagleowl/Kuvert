@@ -2,7 +2,7 @@
 // safety net (main, .appbar { overflow-x: clip }) switched off, so a real overflow can't hide behind it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { env, newContext, openPage, problems } from "./helpers.mjs";
+import { env, newContext, openPage, problems, started } from "./helpers.mjs";
 import { CURATED_COLLECTIONS } from "../../js/data/curated.js";
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
@@ -96,7 +96,7 @@ test("on phones, no page is wider than the screen", async () => {
     if (mode === "envelope") {
       const hitchcock = CURATED_COLLECTIONS.find((c) => c.id === "curated-hitchcock");
       await Promise.all([page.waitForEvent("load"), page.evaluate((pack) => window.kuvert.app.journeys.start(pack), hitchcock)]);
-      await page.waitForFunction(() => window.kuvert?.app?.list.id === "curated-hitchcock");
+      await started(page, { list: "curated-hitchcock" });
     }
     await page.evaluate(() => {
       document.getElementById("tmdbTok").value = "eyJhbGciOiJIUzI1NiJ9.test-read-access-token.signature-for-tests-only";
@@ -196,7 +196,7 @@ test("on a phone the bar keeps the name whole: the cheer after the count steps a
   const hitchcock = CURATED_COLLECTIONS.find((c) => c.id === "curated-hitchcock");
   await page.setViewportSize({ width: 390, height: 844 });
   await Promise.all([page.waitForEvent("load"), page.evaluate((pack) => window.kuvert.app.journeys.start(pack), hitchcock)]);
-  await page.waitForFunction(() => window.kuvert?.app?.list.id === "curated-hitchcock");
+  await started(page, { list: "curated-hitchcock" });
   await page.evaluate(() => document.fonts.ready);
   assert.deepEqual(await at(390, "library"), { name: "cut", count: "shown", cheer: "aside" });
   assert.deepEqual(await problems(page), []);

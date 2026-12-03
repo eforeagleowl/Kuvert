@@ -3,7 +3,7 @@ import { t } from "../i18n/index.js";
 import { ClubClient, readClubInvite } from "../club/client.js";
 import { CLUB_SERVICE } from "../club/service.js";
 import { availabilityFresh } from "../state/draw.js";
-import { qrSVG } from "../journeys/qr.js";
+import { qrLater } from "../journeys/qr-later.js";
 import { download } from "../storage/files.js";
 
 export const CLUB_KEY="kuvert:club:v1";
@@ -124,7 +124,7 @@ export class Club {
   }
   invite(){
     const url=this.client.inviteURL(location.href),input=h("textarea",{value:url,readOnly:true,rows:3,attrs:{"aria-label":t("Club invitation link")}});
-    this.app.journeys.open(t("Invite friends to the club"),qrSVG(url,t("Scan to join the film club")),input,
+    this.app.journeys.open(t("Invite friends to the club"),qrLater(url,t("Scan to join the film club")),input,
       btn("Copy link",async()=>{if(await copyText(url,input))this.app.toast.show(t("Club invitation copied."));}),h("p",{class:"fine",text:t("Anyone with this guest invitation can join. Keep it within your group; host access is never included.")}));
   }
 }

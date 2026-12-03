@@ -5,14 +5,18 @@
 //   js/state    progress and the rules (store, draw, stats, merge)
 //   js/storage  backup files and sync      js/tmdb     film details
 //   js/views    the pages                  js/ui       small building blocks
+//
+// Only what the first screen needs is imported here: Tonight, with its envelope. The other pages, the
+// dialogs, the pictures and the modes are fetched the first time they are asked for (js/lazy.js), and
+// what Kuvert knows about each film arrives just after the app is up (js/state/facts.js).
 import { $, h, s, transition, reduceMotion } from "./ui/dom.js";
 import { Toast, announce } from "./ui/toast.js";
-import { Dialogs } from "./ui/dialogs.js";
 import { Horse } from "./ui/horse.js";
 import { makeSounds } from "./ui/sounds.js";
-import { resolveList } from "./data/lists.js";
+import { resolveList, readCustomLists, GALA_LIST_ID } from "./data/lists.js";
 import { makeCatalog, freshPosters } from "./state/catalog.js";
 import { Store } from "./state/store.js";
+import { Diary, SYNC_ENTRIES } from "./state/diary.js";
 import { weekStreak, tallyNote, plural } from "./state/stats.js";
 import { Sync } from "./storage/sync.js";
 import { FileBackup, download } from "./storage/files.js";
@@ -20,28 +24,26 @@ import { Safekeeping } from "./storage/safekeeping.js";
 import { Details } from "./tmdb/client.js";
 import { Stage } from "./views/stage.js";
 import { Evening } from "./views/evening.js";
+import { FilmContext } from "./views/context.js";
 import { InstallHint } from "./ui/install.js";
-import { Library } from "./views/library.js";
-import { Stats } from "./views/stats.js";
-import { Settings } from "./views/settings.js";
 import { Rails } from "./views/rails.js";
 import { GroupNight } from "./views/group.js";
-import { Station } from "./views/station.js";
-import { Share } from "./share/images.js";
-import { enterSeagal, installSeagal, makeStandDown } from "./fun/seagal.js";
-import { GALA, GALA_LIST_ID, enterGala, leaveGala, installGala } from "./fun/gala.js";
 import { carryWatched } from "./state/shared.js";
+import { due as dueLetters } from "./state/letters.js";
+import { todayISO, isoDay, dateFull } from "./state/dates.js";
 import { PALETTES } from "./data/catalogue.js";
-import { t, translatePage } from "./i18n/index.js";
-import { POSTERS, POSTERS_AT } from "./data/posters.js";
-
-import { Journeys, seedBasics, localized, upgradeCurated } from "./views/journeys.js";
-import { Club } from "./views/club.js";
-import { CURATED_COLLECTIONS } from "./data/curated.js";
-import { AWARD_LISTS } from "./data/award-lists.js";
+import { KEYS } from "./compat/keys.js";
+import { t, translatePage, localized } from "./i18n/index.js";
 import { premises } from "./i18n/premises.js";
+import { learnFacts, seedBasics } from "./state/facts.js";
+import { later, sheet } from "./lazy.js";
+
 const arrivalHash = location.hash;
-const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "settings"];
+const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
+/** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
+const NEEDS = { station: ["station"], journeys: ["journeys", "post"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
+/** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, and to Stats the pages behind its doors. */
+const TAB = { station: "tonight", club: "journeys", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
 
 function safeStorage() {
   try {
@@ -53,6 +55,8 @@ function safeStorage() {
     return null;
   }
 }
+// When the browser has a moment: for what can wait until the first screen is up and answering.
+const idle = (fn, timeout = 4000) => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout }) : setTimeout(fn, 1500));
 
 // Swedish mode translates the page's own text before anything else reads it.
 translatePage();
@@ -60,12 +64,23 @@ document.documentElement.dataset.translated = "";
 
 const storage = safeStorage();
 const seagal = document.documentElement.dataset.mode === "seagal";
-if (storage) upgradeCurated(storage); // before the list is read: an envelope may have a newer version
+// Before the list is read: an envelope or an award list installed here may have a newer version. Only
+// someone who has installed a list has anything to bring up to date.
+let installed = {};
+try {
+  if (storage) installed = readCustomLists(storage);
+} catch {}
+if (storage && Object.keys(installed).length) (await import("./journeys/upgrade.js")).upgradeCurated(storage);
 const list = resolveList(storage || { getItem: () => null });
-const catalog = makeCatalog(list, { posters: freshPosters(POSTERS, POSTERS_AT) });
+const catalog = makeCatalog(list);
 const store = new Store({ list, catalog, storage });
 const loadError = store.load();
-seedBasics(store);
+// The diary of this list (js/state/diary.js). At the start it writes down whatever changed while this
+// Kuvert was closed (the Kuvert at the site's root keeps no diary), and from here on every change as it
+// is made. If the browser's storage ever runs out, it is the diary that gives up its place, not the save.
+const diary = new Diary({ store, storage, key: KEYS.diary(list.id), deviceKey: KEYS.device });
+store.makeRoom = () => diary.release();
+diary.record("elsewhere");
 
 /** Everything the views share. */
 const app = {
@@ -74,14 +89,33 @@ const app = {
   list,
   catalog,
   store,
+  diary,
   sg: (normal, sgWord) => (seagal ? sgWord : t(normal)),
   play: makeSounds(storage),
   announce,
   streak: () => weekStreak(store.p, catalog),
 };
+// Running times, directors, moods, the envelopes' notes and the list's posters: fetched now that the app
+// is starting, and never waited for by the envelope. Whatever shows a film waits for them (`app.facts`).
+let settled = false;
+app.facts = learnFacts().then(
+  ({ posters, postersAt }) => {
+    catalog.learnPosters(freshPosters(posters, postersAt));
+    seedBasics(store);
+  },
+  () => {}, // couldn't be fetched: films show without them, as they do offline before the first full visit
+);
+app.facts.then(() => app.renderSoon?.());
 app.details = new Details({ store });
-app.sync = new Sync({ store, storage: storage || { getItem: () => null, setItem() {}, removeItem() {} } });
-app.files = new FileBackup({ store });
+// The diary travels with the progress: all of it in a backup file, and its latest entries in the file two
+// devices sync through (each takes in what it lacks; js/storage/sync.js).
+app.travels = { out: () => ({ diary: diary.export() }), in: (file) => diary.absorb(file?.diary) };
+app.sync = new Sync({
+  store,
+  storage: storage || { getItem: () => null, setItem() {}, removeItem() {} },
+  travels: { out: () => ({ diary: diary.export({ newest: SYNC_ENTRIES }) }), in: (file) => diary.absorb(file?.diary, { newest: SYNC_ENTRIES }) },
+});
+app.files = new FileBackup({ store, travels: app.travels });
 app.safekeeping = new Safekeeping({ store, storage, files: app.files, sync: app.sync });
 app.toast = new Toast({
   onUndo: (snapshot) => {
@@ -94,9 +128,100 @@ app.toast = new Toast({
     if (!$("drawBtn").hidden) $("drawBtn").focus();
   },
 });
-app.dialogs = new Dialogs(app);
 app.horse = new Horse({ store, play: app.play, announce, seagal });
-app.share = new Share(app);
+
+// ---------------------------------------------------------------- what loads when it's first asked for
+// Each is a stand-in until then: the methods named can be called at once and are carried out when the
+// real thing has arrived (js/lazy.js). A page's stylesheet is turned on with it.
+const PARTS = [];
+const part = (name, load, methods, styles = []) =>
+  PARTS.push(name) &&
+  (app[name] = later(
+    async () => {
+      const [made] = await Promise.all([load(), ...styles.map(sheet)]);
+      return made;
+    },
+    methods,
+    (real) => (app[name] = real),
+    // Asked for by a tap, and it couldn't be fetched: say so. (What Kuvert asks for by itself asks quietly.)
+    () => {
+      app.toast.show(t("That couldn't be fetched. Check your connection and try again."));
+      stuck(name);
+    },
+  ));
+// Some browsers remember a script they couldn't fetch, and never ask for it again while the page lives: the
+// part it belongs to would stay out of reach however good the connection has become. So the second time the
+// same thing can't be had, Kuvert looks whether it can be reached at all; if it can, the page starts again
+// (on the page that was asked for), which is the one way through. What you did is saved by then; and it
+// never starts again over something that isn't: words being typed, an open dialog, the big screen.
+const unfetched = new Set();
+const midway = () =>
+  store.dirty ||
+  store.writeLocked ||
+  !!document.querySelector("dialog[open]") ||
+  !!document.fullscreenElement ||
+  "screen" in document.documentElement.dataset ||
+  [...document.querySelectorAll("textarea, input")].some((field) => /^(text|search|url|email|number|)$/.test(field.getAttribute("type") || "") && field.value !== field.defaultValue && field.getClientRects().length > 0);
+async function stuck(what, route = null) {
+  if (!unfetched.has(what)) return void unfetched.add(what);
+  if (midway()) return;
+  try {
+    if (!(await fetch("./manifest.webmanifest?reach=" + Date.now(), { cache: "no-store" })).ok) return;
+  } catch {
+    return; // out of reach: the message stands, and it can be tried again
+  }
+  if (midway()) return;
+  try {
+    // Once a minute at most (as js/update.js): a script that is truly gone never has the page starting over and over.
+    if (Date.now() - (Number(sessionStorage.getItem("kuvert:restarted")) || 0) < 60000) return;
+    sessionStorage.setItem("kuvert:restarted", String(Date.now()));
+  } catch {
+    return;
+  }
+  if (route) history.replaceState({ page: route }, "", "#" + route);
+  location.reload();
+}
+part("dialogs", async () => new (await import("./ui/dialogs.js")).Dialogs(app), ["confirm", "editDate", "editReview", "editMoods", "openCode", "readProgress", "requestRestore", "resumePendingRestore", "letterboxd", "listDraft", "lightbox"]);
+part("share", async () => new (await import("./share/images.js")).Share(app), ["ticket", "ranking", "year", "milestone", "deliver"]);
+// The pages that list films show their facts, so they wait for those too.
+part("library", async () => (await app.facts, new (await import("./views/library.js")).Library(app)), ["render", "setBackfill", "syncPosters", "stopPosters", "retryPosters"], ["css-library"]);
+// Stats shows films with the Library's own thumbnails, so it brings the Library along.
+part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"], ["css-stats"]);
+part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile", "switchList"], ["css-settings"]);
+// The diary's page is one of Stats' and wears its styles.
+part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);
+// Letters to yourself: written on the diary's page, and opened from Tonight when their time has come.
+part("letters", async () => new (await import("./views/letters.js")).Letters(app), ["render", "open"], ["css-diary"]);
+// The evening in three acts, on an open ticket: a start time, lights down, an intermission (js/views/acts.js).
+part("acts", async () => (await app.facts, new (await import("./views/acts.js")).Acts(app)), ["render"], ["css-acts"]);
+// The rematch: a winner drawn with a film it beat, on Tonight (js/views/rematch.js).
+part("rematch", async () => new (await import("./views/rematch.js")).Rematch(app), ["render", "draw"]);
+// Kuvert on paper: tickets to cut out, a horse to fold, the year as a book. It prints films with their facts.
+part("paperPage", async () => (await app.facts, new (await import("./views/paper.js")).PaperPage(app)), ["render"], ["css-stats", "css-diary", "css-paper"]);
+// Three more pages of Stats (they wear its styles and the diary's way back): Your Academy, the line map of
+// the list, which shows who directed what, and the shelf of horses.
+const DOORS = ["css-stats", "css-diary", "css-doors"];
+part("academyPage", async () => new (await import("./views/academy.js")).AcademyPage(app), ["render"], DOORS);
+part("mapPage", async () => (await app.facts, new (await import("./views/linemap.js")).LineMapPage(app)), ["render"], DOORS);
+part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPage(app), ["render"], DOORS);
+part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
+part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys"]);
+part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
+// Envelopes by post: one filled for a friend, one from a friend taken in. It uses the Envelopes page's own dialog.
+part("post", async () => new (await import("./views/post.js")).Post(app, await app.journeys.ready()), ["render", "compose", "receive"], ["css-journeys"]);
+/**
+ * Fetches every part nobody has asked for yet, one at a time and never during a draw. Once the service
+ * worker has the whole app (below) that is a read from the device, and no page waits on its first opening.
+ */
+app.warm = async ({ patient = true } = {}) => {
+  for (const name of PARTS) {
+    if (patient) {
+      while (app.stage?.busy) await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise((resolve) => idle(resolve, 2000));
+    }
+    await app[name].ready().catch(() => {});
+  }
+};
 
 // ---------------------------------------------------------------- shared actions
 app.toggleShelf = (id) => {
@@ -121,6 +246,20 @@ app.fillShouldHaveWon = (select, wrap, f, verdict = store.p.verdicts[f.id]) => {
   const rivals = catalog.ceremonyFilms(f.c).filter((x) => x !== f && !catalog.isWinner(x));
   select.replaceChildren(new Option(t("Pick a film…"), ""), ...rivals.map((x) => new Option(x.t, x.id)), new Option(t("A nominee not on my list"), "other"));
   select.value = store.p.snubs[f.id] || "";
+};
+// Step back: the latest turn of yours is taken back, whatever it was and however long ago (the diary knows;
+// js/state/diary.js). From the diary's page, or with Ctrl/⌘+Z anywhere. The toast's Undo puts it forward again.
+app.stepBack = async () => {
+  if (store.writeLocked || app.stage.busy) return null;
+  const shown = app.stage.shown,
+    step = diary.stepBack();
+  if (!step) return void app.toast.show(t("Nothing to step back."));
+  // A stub stays up if its film is still watched; otherwise tonight's ticket catches up.
+  if (app.stage.mode === "watched" && shown && store.p.seen.has(shown.id)) app.stage.renderWatched();
+  else app.stage.syncPick();
+  const words = await import("./state/diary-words.js").catch(() => null);
+  app.toast.show(words ? t("Stepped back: {what}", { what: words.say(step.turn, app) }) : t("Stepped back."), step.undo);
+  return step;
 };
 app.confetti = () => {
   if (seagal || reduceMotion()) return;
@@ -148,46 +287,74 @@ app.confetti = () => {
 // ---------------------------------------------------------------- the router
 // Pages live at #tonight, #library, #stats and #settings; tab switches slide in the direction of travel.
 // #station is a mode of Tonight (its tab stays lit): the board rises into view, and sinks away again.
-let page = null;
+let page = null,
+  wanted = null; // the page last asked for: one that is still being fetched gives way to it
 app.router = {
   get page() {
     return page;
   },
   /** Shows a page. Resolves once it's in place (after the transition, where there is one). */
-  show(name, { focus = true, push = true } = {}) {
+  show(name, opts = {}) {
     if (!PAGES.includes(name)) name = "tonight";
-    if (name === page) {
-      if (focus && name !== "tonight") $(name === "library" ? "libraryHeading" : name + "Heading")?.focus({ preventScroll: true });
-      return Promise.resolve();
-    }
-    const from = page;
-    const dir = name === "station" ? "station" : from === "station" && name === "tonight" ? "envelope" : from && PAGES.indexOf(name) < PAGES.indexOf(from) ? "back" : "forward";
-    page = name;
-    if (push && from) history.pushState({ page: name }, "", "#" + name);
-    const tab = name === "station" ? "tonight" : name === "club" ? "journeys" : name;
-    const swap = () => {
-      for (const p of PAGES) $("page-" + p).hidden = p !== name;
-      document.documentElement.dataset.page = name;
-      for (const a of document.querySelectorAll("a[data-route]"))
-        if (a.dataset.route === tab && !a.closest(".page")) a.setAttribute("aria-current", "page");
-        else a.removeAttribute("aria-current");
-      if (from === "station") app.station.hide();
-      if (name === "station") app.station.show();
-      render();
-      if (from) window.scrollTo({ top: 0 });
-    };
-    const shown = (from ? transition(swap, [dir]) : Promise.resolve(swap())).then(() => {
-      if (name === "stats") app.stats.enter();
-      if (name === "library") app.library.syncPosters();
-      if (name === "club") app.club?.render();
-    });
-    if (focus && from) {
-      const heading = { station: "stationHeading", library: "libraryHeading", stats: "statsHeading", settings: "settingsHeading", journeys: "journeysHeading", club: "clubHeading" }[name];
-      requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
-    }
-    return shown;
+    wanted = name;
+    const missing = (NEEDS[name] || []).filter((part) => !app[part].loaded);
+    // Here already: shown at once, as it always was.
+    if (!missing.length) return place(name, opts);
+    // Its code and styles first. Nothing moves until they are here; if they can't be had, nothing moves at all.
+    document.documentElement.dataset.fetching = name;
+    return Promise.all(missing.map((part) => app[part].ready()))
+      .then(
+        () => (wanted === name ? place(name, opts) : undefined),
+        () => {
+          if (wanted !== name) return;
+          app.toast.show(t("That page couldn't be fetched. Check your connection and try again."));
+          // A visit that began on that page has no page to stay on: Tonight, which is always here.
+          if (!page) {
+            history.replaceState({ page: "tonight" }, "", "#tonight");
+            place("tonight", { push: false, focus: false });
+          }
+          stuck("page " + name, name);
+        },
+      )
+      .finally(() => {
+        if (document.documentElement.dataset.fetching === name) delete document.documentElement.dataset.fetching;
+      });
   },
 };
+function place(name, { focus = true, push = true } = {}) {
+  if (name === page) {
+    if (focus && name !== "tonight") $(name === "library" ? "libraryHeading" : name + "Heading")?.focus({ preventScroll: true });
+    return Promise.resolve();
+  }
+  const from = page;
+  const dir = name === "station" ? "station" : from === "station" && name === "tonight" ? "envelope" : from && PAGES.indexOf(name) < PAGES.indexOf(from) ? "back" : "forward";
+  page = name;
+  if (push && from) history.pushState({ page: name }, "", "#" + name);
+  const tab = TAB[name] || name;
+  const swap = () => {
+    for (const p of PAGES) $("page-" + p).hidden = p !== name;
+    document.documentElement.dataset.page = name;
+    for (const a of document.querySelectorAll("a[data-route]"))
+      if (a.dataset.route === tab && !a.closest(".page")) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    if (from === "station") app.station.hide();
+    if (name === "station") app.station.show();
+    render();
+    if (from) window.scrollTo({ top: 0 });
+  };
+  const shown = (from ? transition(swap, [dir]) : Promise.resolve(swap())).then(() => {
+    if (name === "stats") app.stats.enter();
+    if (name === "library") app.library.syncPosters();
+    if (name === "club") app.club.render();
+    // The Envelopes page offers a film club only where a club service answers: asked once, on the way in.
+    if (name === "journeys") checkClub();
+  });
+  if (focus && from) {
+    const heading = name === "tonight" ? null : name + "Heading";
+    requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
+  }
+  return shown;
+}
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-route]");
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -202,29 +369,42 @@ window.addEventListener("popstate", () => {
 
 // ---------------------------------------------------------------- views
 app.stage = new Stage(app);
-app.library = new Library(app);
-app.stats = new Stats(app);
 app.install = new InstallHint(app);
 app.evening = new Evening(app);
-app.settings = new Settings(app);
+app.context = new FilmContext(app);
 app.rails = new Rails(app);
 app.group = new GroupNight(app);
-app.station = new Station(app);
-app.journeys = new Journeys(app);
-app.club = new Club(app);
-if (seagal) installSeagal(app);
-$("braveLink").addEventListener("click", () => storage && enterSeagal(storage));
+// Buttons that stand on one page and belong to another's code: the passport (kept with the Envelopes
+// page) opens from Stats, and "Back up every list" from Settings.
+$("openPassport").addEventListener("click", () => app.journeys.ready().then((journeys) => journeys.passport.show()));
+$("saveLibrary").addEventListener("click", () => app.journeys.backup());
+$("rematchLink").addEventListener("click", () => app.rematch.draw());
+$("letterReadyOpen").addEventListener("click", () => app.letters.open($("letterReady").dataset.letter));
+// SEAGAL, behind "for the brave.": its skin is on before the first paint (js/boot.js); its words here.
+const seagalMode = seagal ? await import("./fun/seagal.js") : null;
+seagalMode?.installSeagal(app);
+$("braveLink").addEventListener("click", () => storage && import("./fun/seagal.js").then((m) => m.enterSeagal(storage)));
 // Galan, the full Best Picture ballot: an extra mode beside the regular list (js/fun/gala.js).
 const gala = !seagal && list.id === GALA_LIST_ID;
 $("galaLink").hidden = seagal;
-$("galaLink").addEventListener("click", () => storage && enterGala(storage));
-for (const id of ["galaLeave", "galaLeaveFooter"]) $(id).addEventListener("click", () => storage && leaveGala(storage));
-if (gala) installGala(app);
-const standDown = makeStandDown(app);
-$("standDown").addEventListener("click", standDown);
-$("standDownFooter").addEventListener("click", standDown);
+$("galaLink").addEventListener("click", () => storage && import("./fun/gala.js").then((m) => m.enterGala(storage)));
+for (const id of ["galaLeave", "galaLeaveFooter"]) $(id).addEventListener("click", () => storage && import("./fun/gala.js").then((m) => m.leaveGala(storage)));
+if (gala) (await import("./fun/gala.js")).installGala(app);
+// Standing down is only ever on offer in SEAGAL, where its code is here already.
+const standDown = seagalMode?.makeStandDown(app);
+for (const id of ["standDown", "standDownFooter"]) $(id).addEventListener("click", () => standDown?.());
+// Galan and SEAGAL have stations of their own (Union Station, the depot), and the way there from Tonight
+// carries the station's name: in those modes the station is fetched at the start, to hang its signs.
+if (gala || seagal) await app.station.ready();
 
 // ---------------------------------------------------------------- rendering
+// The line under every page: where your progress is saved, and a warning when it isn't.
+app.saveLine = () => {
+  const line = $("saveState"),
+    text = app.files.message();
+  line.textContent = seagal ? text.replace(/Saved in this browser/, "Intel secured").replace(/ watched/, " neutralized") : text;
+  line.classList.toggle("warn", app.files.warn || store.dirty);
+};
 let scheduled = false;
 app.renderSoon = () => {
   if (scheduled) return;
@@ -236,8 +416,7 @@ app.renderSoon = () => {
 // already has its line, and they join the search: the Library finds films by what they are about.
 let learnt = null;
 app.learnPremises = () => (learnt ||= premises().then((lines) => void (catalog.learnPremises(lines) && store.settings.query.trim() && app.renderSoon())));
-if (typeof requestIdleCallback === "function") requestIdleCallback(app.learnPremises, { timeout: 4000 });
-else setTimeout(app.learnPremises, 1500);
+idle(app.learnPremises);
 function render() {
   scheduled = false;
   const n = store.p.seen.size,
@@ -250,23 +429,60 @@ function render() {
   );
   $("progressFill").style.setProperty("--p", (total ? (n / total) * 100 : 0) + "%");
   app.stage.render();
-  app.journeys.context(app.stage.shown);
+  app.context.render(app.stage.shown);
   app.evening.render();
+  // The three acts go on an open ticket: fetched the first time there is one.
+  if (app.acts.loaded) app.acts.render();
+  else if (app.stage.open && store.currentFilm) app.acts.ready().then(app.renderSoon, () => {});
+  // A rematch under way has its card over the envelope; the way to draw one stands under it.
+  if (app.rematch.loaded) app.rematch.render();
+  else $("rematchLink").hidden = seagal || !catalog.hasShelves || app.stage.open || app.stage.busy;
+  // A letter from yourself whose time has come waits over the closed envelope (js/state/letters.js).
+  const post = seagal ? [] : dueLetters(diary.letters(), { seen: n, total, today: todayISO() });
+  $("letterReady").hidden = !post.length || app.stage.open || app.stage.busy;
+  if (post.length) {
+    const day = post[0].written ? dateFull(isoDay(new Date(post[0].written))) : "";
+    $("letterReady").dataset.letter = post[0].id;
+    $("letterReadyText").textContent = (day ? t("You wrote it on {day}.", { day }) : "") + " " + (post.length > 1 ? t("Its time has come, and {n} more are waiting behind it.", { n: post.length - 1 }) : t("Its time has come."));
+  }
+  // The horse notices the film whose ticket is open.
+  app.horse.notice(app.stage.open && !app.stage.busy ? app.stage.shown : null);
   app.horse.render();
   app.rails.render();
   app.group.render();
+  // A page is only ever the one on screen once its code is here (the router sees to that).
   if (page === "station") app.station.render();
-  if (page === "journeys") app.journeys.render();
+  if (page === "journeys") {
+    app.journeys.render();
+    app.post.render();
+  }
   if (page === "club" && !app.club.client.room) app.club.render();
   if (page === "library") app.library.render();
   if (page === "stats") app.stats.render();
+  if (page === "diary") {
+    app.diaryPage.render();
+    app.letters.render();
+  }
+  if (page === "paper") app.paperPage.render();
+  if (page === "academy") app.academyPage.render();
+  if (page === "map") app.mapPage.render();
+  if (page === "horses") app.horsesPage.render();
   if (page === "settings") app.settings.render();
-  app.settings.renderBackup();
+  app.settings.loaded?.renderBackup();
+  app.saveLine();
 }
 app.render = render;
 
-let shownConflict = null;
+let shownConflict = null,
+  carrying = false, // films are coming along from the other lists (below): the diary says so
+  elsewhere = 0;
 store.addEventListener("change", (e) => {
+  // The diary writes down what changed, as the kind of turn the store says it was. A change from another
+  // tab waits a moment: a Kuvert there writes its own turn down, and only what none did is written here.
+  if (e.detail.kind.startsWith("cross-tab")) {
+    clearTimeout(elsewhere);
+    elsewhere = setTimeout(() => diary.record("cross-tab"), 500);
+  } else if (e.detail.saved) diary.record(carrying ? "carried" : e.detail.kind);
   if (e.detail.kind.startsWith("cross-tab")) app.stage.syncPick();
   if (e.detail.conflict && e.detail.conflict !== shownConflict) {
     shownConflict = e.detail.conflict;
@@ -274,7 +490,7 @@ store.addEventListener("change", (e) => {
   }
   if (e.detail.saved && !store.writeLocked) {
     if (app.files.handle) app.files.queueWrite();
-    app.sync.schedule(() => app.settings.syncNow({ quiet: true }));
+    app.sync.schedule(() => app.settings.ready().then((settings) => settings.syncNow({ quiet: true }), () => {}));
     // Once there's something to lose, ask the browser to keep it (some ask you, so after a tap).
     if (store.p.seen.size) app.safekeeping.ask().then(() => app.renderSoon());
   }
@@ -307,7 +523,9 @@ $("unreadableFresh").addEventListener("click", async () => {
 // The list's own name, counts and colors.
 for (const el of document.querySelectorAll("[data-count]")) el.textContent = String(catalog.films.length);
 if (!seagal) {
-  const editorial = list.id === GALA_LIST_ID ? GALA : [...CURATED_COLLECTIONS, ...AWARD_LISTS].find(p => p.id === list.id);
+  // Kuvert's own list is named in the page. An envelope, an award list and Galan carry their names in both
+  // languages, where the lists live (fetched only when one of them is the list open).
+  const editorial = list.id === "builtin" ? null : gala ? (await import("./fun/gala.js")).GALA : (await import("./journeys/upgrade.js")).PACKS.find((p) => p.id === list.id);
   const displayName = editorial ? localized(editorial.title || editorial.name) : list.name;
   for (const el of document.querySelectorAll("[data-name]")) el.textContent = displayName;
   // Long names: the masthead and the envelope's name mark size themselves by these (css/tonight.css).
@@ -323,13 +541,17 @@ if (!seagal) {
 
 // ---------------------------------------------------------------- keyboard
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
   const t = e.target,
     typing = t?.matches?.("input,textarea,select") || t?.isContentEditable;
+  // Ctrl/⌘+Z steps back, anywhere but in a field (where it is the field's own undo) or over a dialog.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z" && !e.repeat && !typing && !document.querySelector("dialog[open]")) {
+    e.preventDefault();
+    return void app.stepBack();
+  }
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
   if (e.key === "/" && !typing) {
     e.preventDefault();
-    app.router.show("library", { focus: false });
-    requestAnimationFrame(() => $("search").focus());
+    app.router.show("library", { focus: false }).then(() => requestAnimationFrame(() => $("search").focus()));
     return;
   }
   if (typing) {
@@ -360,21 +582,68 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 
+// ---------------------------------------------------------------- a printed ticket, scanned
+// The code on a ticket's stub (Kuvert on paper, js/views/paper.js) opens Kuvert at #watched=<film>. Nothing
+// is marked by the address alone: Kuvert asks first, then the film goes down as watched tonight, on its
+// stub, ready for its stars.
+async function scanned(id) {
+  const film = catalog.byId.get(id);
+  if (!film) return app.toast.show(t("That ticket is for a film that isn't on this list."));
+  if (store.p.seen.has(id)) return app.toast.show(t("{title} is already marked watched.", { title: film.t }));
+  if (store.writeLocked) return;
+  const yes = await app.dialogs.confirm({ title: t("Mark {title} watched?", { title: film.t }), text: t("Its ticket was scanned. It goes down as watched tonight."), confirm: t("Mark watched") });
+  if (!yes) return;
+  app.stage.openFilm(id);
+  app.stage.markWatched();
+}
+
+// ---------------------------------------------------------------- the film club
+// Offered only where a club service answers: at the site's own address when it runs one (server/), or at
+// the one named in js/club/service.js. Such a service can also supply film details, so it is asked on every
+// start: at once for someone with a club or arriving by a club's link, otherwise when the browser has a
+// moment (or on the way into the Envelopes page, the one place that offers a club).
+let clubAsked = false;
+function checkClub() {
+  if (clubAsked) return;
+  clubAsked = true;
+  // Quietly: nobody asked, so nobody is told if it can't be fetched just now.
+  app.club.ready().then(
+    (club) => club.check(),
+    () => (clubAsked = false),
+  );
+}
+
 // ---------------------------------------------------------------- start
-app.router.show(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "tonight", { push: false, focus: false });
-history.replaceState({ page }, "", "#" + page);
+const first = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "tonight";
+history.replaceState({ page: first }, "", "#" + first);
+const opening = app.router.show(first, { push: false, focus: false });
 app.stage.syncPick();
 render();
 if (loadError && !store.writeLocked) app.toast.show(loadError);
 app.safekeeping.check().then(() => app.renderSoon());
+carrying = true;
 carryWatched(app); // a film watched in one list is watched in every list that has it (js/state/shared.js)
-app.dialogs.resumePendingRestore();
+carrying = false;
+try {
+  if (sessionStorage.getItem(KEYS.pendingRestore)) app.dialogs.resumePendingRestore();
+} catch {}
+// A rematch under way: its card is on Tonight from the start.
+try {
+  if (storage?.getItem(KEYS.rematch(list.id))) app.rematch.ready().then(app.renderSoon, () => {});
+} catch {}
 if (arrivalHash.startsWith("#invite=")) app.journeys.receive(arrivalHash.slice(8));
+if (arrivalHash.startsWith("#post=")) app.post.receive(arrivalHash.slice(6));
+if (arrivalHash.startsWith("#watched=")) scanned(decodeURIComponent(arrivalHash.slice(9)));
 if (arrivalHash.startsWith("#club=")) app.club.receive(location.href.replace(location.hash, arrivalHash));
 const invitedFilm = sessionStorage.getItem("kuvert:invitedFilm");
 if (invitedFilm) { sessionStorage.removeItem("kuvert:invitedFilm"); app.stage.openFilm(invitedFilm); }
-app.club.check();
-if (app.sync.on) app.settings.syncNow({ quiet: true });
+let inClub = false;
+try {
+  inClub = !!storage?.getItem("kuvert:club:v1");
+} catch {}
+if (inClub || arrivalHash.startsWith("#club=")) checkClub();
+else idle(checkClub);
+if (app.sync.on) app.settings.ready().then((settings) => settings.syncNow({ quiet: true }), () => {});
 // Offline support and home-screen install when served from the web. Trusted Types allows one script
 // URL on this page, through the one policy the CSP names: the worker's own file.
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
@@ -390,12 +659,41 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     const registered = navigator.serviceWorker.register(policy ? policy.createScriptURL("sw.js") : "sw.js");
     let checked = Date.now();
     const check = () => registered.then((reg) => reg.update()).catch(() => {});
-    check();
+    // Once the worker has everything, the pages nobody has opened yet are read in from it. Only when this
+    // start's check for a new version has found none: a worker that is taking over waits for the one before
+    // it to fall quiet, and reading the pages in through that one can keep it from ever doing so. (A new
+    // version starts the page again anyway, and that start reads them in.)
+    navigator.serviceWorker.ready
+      .then(check)
+      .then(() => registered)
+      .then((reg) => !reg.installing && !reg.waiting && idle(app.warm, 6000))
+      .catch(() => {});
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible" || Date.now() - checked < 3600e3) return;
       checked = Date.now();
       check();
     });
+    // A new version that has everything, and waits all the same: a browser can leave it so when the version
+    // before it was answering a request at the moment it was ready (sw.js). It is asked again, a few times
+    // and further apart, until it has taken over.
+    const nudge = (reg) => {
+      let asked = 0;
+      const again = () => {
+        if (!reg.waiting || asked++ > 6) return;
+        reg.waiting.postMessage("take over");
+        setTimeout(again, 1500 * asked);
+      };
+      setTimeout(again, 1200);
+    };
+    registered
+      .then((reg) => {
+        if (reg.waiting) nudge(reg);
+        reg.addEventListener("updatefound", () => {
+          const fresh = reg.installing;
+          fresh?.addEventListener("statechange", () => fresh.state === "installed" && nudge(reg));
+        });
+      })
+      .catch(() => {});
     // A new version took over (sw.js fetched it in the background while this page ran on the one
     // before). Nothing touched yet and nothing to lose: start again on it straight away. Otherwise
     // say so once, with a reload at hand. js/update.js covers a page whose app never started.
@@ -410,8 +708,19 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     });
   } catch {}
 }
-// For tests and the curious: the app, read-only.
-Object.defineProperty(window, "kuvert", { value: Object.freeze({ app, version: "6.0", count: () => plural(store.p.seen.size, "film") }) });
+// For tests and the curious: the app, read-only. `settled` says when everything a start sets going has
+// arrived: the film facts, and the page the address asked for.
+Promise.allSettled([app.facts, opening]).then(() => (settled = true));
+Object.defineProperty(window, "kuvert", {
+  value: Object.freeze({
+    app,
+    version: "6.0",
+    count: () => plural(store.p.seen.size, "film"),
+    get settled() {
+      return settled;
+    },
+  }),
+});
 // The envelope's button was tapped before the app was up (js/boot.js kept the tap): open it now.
 if (document.documentElement.dataset.early === "draw") {
   delete document.documentElement.dataset.early;

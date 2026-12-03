@@ -1,0 +1,345 @@
+// Three pages behind Stats' doors: Your Academy (js/views/academy.js), the line map (js/views/linemap.js)
+// and the shelf of horses (js/views/horses.js).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { newContext, openPage, started, problems } from "./helpers.mjs";
+
+const toast = (page, like) => page.waitForFunction((source) => new RegExp(source).test(document.getElementById("toastText").textContent), like.source).then(() => page.textContent("#toastText"));
+const shown = (page, name) => page.waitForFunction((n) => document.documentElement.dataset.page === n && !document.getElementById("page-" + n).hidden, name);
+const frame = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+/** A plaque of Your Academy, as it reads. */
+const plaque = (page, c) =>
+  page.evaluate((c) => {
+    const li = document.querySelector('#academyWall li[data-year="' + c + '"]');
+    return li && { cls: li.className, head: li.querySelector("header").textContent, text: [...li.querySelectorAll("p")].map((p) => p.textContent), buttons: [...li.querySelectorAll("button")].map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? " ✓" : "")) };
+  }, c);
+
+test("Your Academy: a year seen whole is yours to decide, and your vote is the verdict on the winner's stub", async () => {
+  const context = await newContext();
+  const fetched = new Set();
+  context.on("request", (r) => fetched.add(new URL(r.url()).pathname));
+  const page = await openPage(context, "/", { cold: true });
+  // Behind a door on Stats; fetched when it is opened.
+  await page.click('.tabs a[data-route="stats"]');
+  await shown(page, "stats");
+  assert.ok(!fetched.has("/js/views/academy.js") && !fetched.has("/js/state/academy.js"));
+  assert.equal(await page.getAttribute("#css-doors", "media"), "not all");
+  // The doors are drawn by Stats' own sheet, the horse on the shelf's door included: a solid mark, in brass.
+  assert.deepEqual(await page.evaluate(() => ((cs) => [cs.fill, cs.stroke])(getComputedStyle(document.querySelector("#doorHorses svg")))), ["rgb(227, 195, 110)", "none"]);
+  await page.click("#doorAcademy");
+  await shown(page, "academy");
+  assert.ok(fetched.has("/js/views/academy.js"));
+  assert.equal(await page.getAttribute("#css-doors", "media"), "all");
+  // The keyboard is taken to the page's heading (on the frame after the page is in place).
+  await page.waitForFunction(() => document.activeElement.id === "academyHeading");
+  assert.equal(await page.getAttribute('.tabs a[data-route="stats"]', "aria-current"), "page", "it is one of Stats' pages");
+  // Nothing watched: every year is still to watch, and says how.
+  const { years, casablanca } = await page.evaluate(async () => {
+    const { academyYears } = await import("./js/state/academy.js");
+    const { store, catalog } = window.kuvert.app,
+      all = academyYears(store.p, catalog),
+      one = all.find((y) => y.winner.id === "1942-casablanca");
+    return { years: all.length, casablanca: { c: one.c, year: one.year, films: one.films.map((f) => ({ id: f.id, t: f.t })) } };
+  });
+  assert.equal(await page.textContent("#academySummary"), "Watch every film of a year, and its Best Picture is yours to give.");
+  assert.deepEqual(await page.$$eval("#academyShow button", (bs) => bs.map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? " ✓" : ""))), ["Every year " + years + " ✓", "Still to watch " + years]);
+  assert.equal(await page.$$eval("#academyWall li.watching", (li) => li.length), years);
+  assert.equal(await page.isHidden("#academyShare"), true);
+  // Casablanca is a film of 1942 that won among the films of 1943: its year is 1943.
+  const [winner, rival] = casablanca.films;
+  assert.equal(casablanca.year, 1943);
+  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque watching", head: "1943the 16th Academy Awards", text: ["", "0 of " + casablanca.films.length + " films seen", "Open Casablanca"], buttons: ["Open Casablanca"] });
+  // The next film of a year goes on tonight's ticket from here.
+  await page.click('#academyWall li[data-year="' + casablanca.c + '"] button');
+  await shown(page, "tonight");
+  await page.waitForFunction(() => window.kuvert.app.stage.open && !window.kuvert.app.stage.busy);
+  assert.equal(await page.evaluate(() => window.kuvert.app.store.p.current), "1942-casablanca");
+
+  // Every film of the year seen: it is yours to vote on, and the page opens on the years that are.
+  await page.evaluate((ids) => ids.forEach((id) => window.kuvert.app.store.markSeen(id, true)), casablanca.films.map((f) => f.id));
+  await page.reload();
+  await started(page);
+  await page.evaluate(() => window.kuvert.app.router.show("academy"));
+  await shown(page, "academy");
+  assert.equal(await page.textContent("#academySummary"), "1 waiting for your vote");
+  assert.deepEqual(await page.$$eval("#academyShow button", (bs) => bs.map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? " ✓" : ""))), ["Every year " + years, "To vote 1 ✓", "Still to watch " + (years - 1)]);
+  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque voting", head: "1943the 16th Academy Awards", text: ["Which gets it from you?"], buttons: ["Casablancawon on the night", ...casablanca.films.slice(1).map((f) => f.t)] });
+  // Another film takes it: a verdict in the save, as the stub gives one.
+  await page.click('[data-key="academy-' + casablanca.c + "-" + rival.id + '"]');
+  assert.equal(await toast(page, /^1943/), "1943: yours goes to " + rival.t + ".");
+  assert.deepEqual(await page.evaluate((id) => [window.kuvert.app.store.p.verdicts[id], window.kuvert.app.store.p.snubs[id]], winner.id), ["no", rival.id]);
+  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque decided overturned", head: "1943the 16th Academy Awards", text: ["Yours" + rival.t, "On the nightCasablanca", "Change"], buttons: ["Change"] });
+  assert.equal(await page.textContent("#academySummary"), "1 year decided · 1 overturned");
+  assert.equal(await page.getAttribute('[data-key="academy-change-' + casablanca.c + '"]', "aria-label"), "Change your choice for 1943");
+  // Changed: the films again, yours marked; the winner keeps it after all. The keyboard stays where it was.
+  await page.focus('[data-key="academy-change-' + casablanca.c + '"]');
+  await page.keyboard.press("Enter");
+  assert.deepEqual((await plaque(page, casablanca.c)).buttons, ["Casablancawon on the night", rival.t + " ✓", ...casablanca.films.slice(2).map((f) => f.t), "Leave it as it is", "Clear my vote"]);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "academy-" + casablanca.c + "-" + rival.id, "the keyboard is on the film that has it");
+  await page.focus('[data-key="academy-leave-' + casablanca.c + '"]');
+  await page.keyboard.press("Enter");
+  assert.equal((await plaque(page, casablanca.c)).cls, "plaque decided overturned");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "academy-change-" + casablanca.c);
+  await page.click('[data-key="academy-change-' + casablanca.c + '"]');
+  await page.focus('[data-key="academy-' + casablanca.c + "-" + winner.id + '"]');
+  await page.keyboard.press("Enter");
+  assert.equal(await toast(page, /keeps it/), "1943: Casablanca keeps it.");
+  assert.deepEqual(await page.evaluate((id) => [window.kuvert.app.store.p.verdicts[id], window.kuvert.app.store.p.snubs[id] ?? null], winner.id), ["yes", null]);
+  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque decided agreed", head: "1943the 16th Academy Awards", text: ["Yours, as on the nightCasablanca", "Change"], buttons: ["Change"] });
+  await frame(page);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "academy-change-" + casablanca.c, "and stays on the plaque once it is decided");
+  assert.equal(await page.textContent("#academySummary"), "1 year decided · 0 overturned");
+  // The toast's Undo takes the vote back to what it was.
+  await page.click("#undoBtn");
+  await page.waitForFunction((c) => document.querySelector('#academyWall li[data-year="' + c + '"]').classList.contains("overturned"), casablanca.c);
+  // Cleared: undecided again.
+  await page.click('[data-key="academy-change-' + casablanca.c + '"]');
+  await page.click('[data-key="academy-clear-' + casablanca.c + '"]');
+  assert.equal(await toast(page, /undecided/), "1943 is undecided again.");
+  assert.deepEqual(await page.evaluate((id) => [window.kuvert.app.store.p.verdicts[id] ?? null, window.kuvert.app.store.p.snubs[id] ?? null], winner.id), [null, null]);
+  assert.equal((await plaque(page, casablanca.c)).cls, "plaque voting");
+
+  // A verdict given on a winner's stub decides its year here too, with no film named.
+  await page.evaluate(() => {
+    window.kuvert.app.store.markSeen("1976-rocky", true);
+    window.kuvert.app.setVerdict("1976-rocky", "no", { quiet: true });
+  });
+  await frame(page);
+  const rocky = await page.evaluate(() => window.kuvert.app.catalog.byId.get("1976-rocky").c);
+  assert.deepEqual((await plaque(page, rocky)).text, ["YoursNot Rocky", "On the nightRocky", "Change"]);
+  // Decide Casablanca's year again, and share the history: a picture, 1080 wide.
+  await page.click('[data-key="academy-show-vote"]');
+  assert.equal(await page.$$eval("#academyWall li", (li) => li.length), 1);
+  await page.click('[data-key="academy-' + casablanca.c + "-" + rival.id + '"]');
+  await toast(page, /yours goes to/);
+  assert.equal(await page.isVisible("#academyShare"), true);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#academyShare")]);
+  assert.equal(download.suggestedFilename(), "kuvert-my-academy.png");
+  const png = readFileSync(await download.path());
+  assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
+  assert.equal(png.readUInt32BE(16), 1080, "the picture's width");
+  assert.equal(await toast(page, /Picture saved/), "Picture saved as kuvert-my-academy.png.");
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});
+
+test("Your Academy is for a list that follows an award: another list has no door to it", async () => {
+  const context = await newContext();
+  const page = await openPage(context, "/");
+  await page.evaluate(async () => {
+    const { buildListDefinition, readCustomLists, writeCustomLists } = await import("./js/data/lists.js");
+    const def = buildListDefinition({ id: "mine", name: "Mine", films: [{ title: "Casablanca", year: 1942 }, { title: "Rashomon", year: 1950 }, { title: "Ikiru", year: 1952 }] });
+    const lists = readCustomLists(localStorage);
+    lists[def.id] = def;
+    writeCustomLists(localStorage, lists);
+    localStorage.setItem("kuvert:activeList", "mine");
+  });
+  await page.reload();
+  await started(page, { list: "mine" });
+  await page.evaluate(() => window.kuvert.app.router.show("stats"));
+  await shown(page, "stats");
+  assert.deepEqual(await page.$$eval(".doors .door", (doors) => doors.filter((a) => a.checkVisibility()).map((a) => a.dataset.route)), ["diary", "paper", "map", "horses"]);
+  // Asked for by its address all the same: the page says why it is empty.
+  await page.evaluate(() => window.kuvert.app.router.show("academy"));
+  await shown(page, "academy");
+  assert.equal(await page.isVisible("#academyEmpty"), true);
+  assert.equal(await page.isHidden("#academyBody"), true);
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});
+
+test("the line map: decades are lines, films are stations, directors run across, and the timetable does all the map does", async () => {
+  const context = await newContext();
+  const fetched = new Set();
+  context.on("request", (r) => fetched.add(new URL(r.url()).pathname));
+  // Asked for by its address on a first visit: the page arrives with its code.
+  const page = await openPage(context, "/#map", { cold: true });
+  await shown(page, "map");
+  await page.waitForSelector("#mapArt svg");
+  assert.ok(fetched.has("/js/views/linemap.js") && fetched.has("/js/state/linemap.js"));
+  const map = await page.evaluate(() => {
+    const { map } = window.kuvert.app.mapPage;
+    return { w: map.w, stations: map.stations.length, decades: map.decades.map((d) => d.key), directors: map.directors.map((d) => ({ key: d.key, name: d.name, stations: d.stations })) };
+  });
+  assert.equal(map.stations, 275);
+  assert.deepEqual(await page.evaluate(() => [document.querySelectorAll("#mapArt .map-station").length, document.querySelectorAll("#mapArt .map-decade").length, document.querySelectorAll("#mapArt .map-director").length]), [275, map.decades.length, map.directors.length]);
+  assert.equal(await page.textContent("#mapSummary"), "0 of 275 stations visited");
+  assert.equal(await page.getAttribute("#mapArt svg", "aria-label"), "The line map: 0 of 275 stations visited. The timetable under it lists every line and station.");
+  assert.deepEqual(await page.$$eval("#mapArt .map-name", (names) => names.map((n) => n.textContent)), map.decades.map((d) => d + "s"));
+  // On a laptop the whole map is in its frame; the stations' names are all on it.
+  assert.deepEqual(await page.evaluate(() => [document.getElementById("mapArt").scrollWidth <= document.getElementById("mapArt").clientWidth, document.documentElement.scrollWidth <= innerWidth]), [true, true]);
+  assert.equal(await page.evaluate(() => {
+    const box = document.querySelector("#mapArt svg").getBoundingClientRect();
+    return [...document.querySelectorAll("#mapArt .map-label")].filter((label) => ((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1)(label.getBoundingClientRect())).length;
+  }), 0, "no station's name is cut off");
+
+  // Watched films fill their stations in; tonight's ticket has a ring round its own.
+  await page.evaluate(() => {
+    const { store } = window.kuvert.app;
+    for (const id of ["1927-wings", "1929-the-broadway-melody", "1975-jaws", "1993-schindler-s-list"]) store.markSeen(id, true);
+    store.rate("1975-jaws", 4.5);
+    store.pick("1942-casablanca");
+  });
+  await frame(page);
+  assert.deepEqual(await page.$$eval("#mapArt .map-station.seen", (gs) => gs.map((g) => g.dataset.film).sort()), ["1927-wings", "1929-the-broadway-melody", "1975-jaws", "1993-schindler-s-list"]);
+  assert.deepEqual(await page.$$eval("#mapArt .map-station.tonight", (gs) => gs.map((g) => g.dataset.film)), ["1942-casablanca"]);
+  // Both films of the 1920s line: that line is travelled end to end.
+  assert.equal(await page.textContent("#mapSummary"), "4 of 275 stations visited · 1 line travelled end to end");
+  assert.deepEqual(await page.$$eval("#mapDecades .map-line.done", (bs) => bs.map((b) => b.textContent)), ["1920s2 of 2"]);
+
+  // A station tapped on the map: its card, and its decade's line lit while the others dim.
+  await page.locator('#mapArt [data-film="1975-jaws"] .map-hit').click();
+  assert.equal(await page.isVisible("#mapCard"), true);
+  assert.deepEqual([await page.textContent("#mapCardTitle"), await page.textContent("#mapCardNote"), await page.textContent("#mapCardOpen")], ["Jaws", "1975 · ★★★★½", "Open its stub"]);
+  const spielberg = map.directors.find((d) => d.name === "Steven Spielberg");
+  assert.deepEqual(await page.$$eval("#mapCardLines button", (bs) => bs.map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? " ✓" : ""))), ["1970s ✓", "Steven Spielberg"]);
+  assert.deepEqual(await page.evaluate(() => [document.querySelectorAll("#mapArt .map-decade.on").length, document.querySelectorAll("#mapArt .map-decade.off").length, document.querySelector('#mapArt [data-film="1975-jaws"]').getAttribute("class")]), [1, map.decades.length - 1, "map-station change seen picked on"]);
+  // The card stays on the screen, over the map.
+  assert.ok(await page.evaluate(() => ((r) => r.top >= 0 && r.bottom <= innerHeight)(document.getElementById("mapCard").getBoundingClientRect())));
+  // The director's line through it, from the card.
+  await page.click("#mapCardLines button:nth-child(2)");
+  assert.deepEqual(await page.evaluate(() => [document.querySelector("#mapArt .map-director.on") !== null, document.querySelectorAll("#mapArt .map-station.on").length]), [true, spielberg.stations.length]);
+  assert.equal(await page.textContent("#mapStopsTitle"), "The Steven Spielberg line");
+  assert.equal(await page.textContent("#mapStopsNote"), "2 of " + spielberg.stations.length + " stations visited.");
+  assert.deepEqual(await page.$$eval("#mapStopsList li", (lis) => lis.map((li) => li.dataset.film ?? li.querySelector("button").dataset.key.slice(9))), spielberg.stations);
+  assert.equal(await page.$eval("#mapStopsList li.picked", (li) => li.textContent), "Jaws 1975 · ★★★★½");
+  // Its ticket (here its stub: the film is watched) opens from the card.
+  await page.click("#mapCardOpen");
+  await shown(page, "tonight");
+  assert.equal(await page.evaluate(() => window.kuvert.app.stage.shown.id), "1975-jaws");
+
+  // The timetable, from the keyboard: a line is picked, its stations listed in order, and one opened.
+  await page.evaluate(() => window.kuvert.app.router.show("map"));
+  await shown(page, "map");
+  await page.click("#mapCardClose");
+  assert.equal(await page.isHidden("#mapCard"), true);
+  await page.focus('[data-key="map-line-1940"]');
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "map-line-1940", "the keyboard stays on the line");
+  assert.equal(await page.getAttribute('[data-key="map-line-1940"]', "aria-pressed"), "true");
+  assert.equal(await page.textContent("#mapStopsTitle"), "The 1940s line");
+  const forties = await page.$$eval("#mapStopsList li", (lis) => lis.map((li) => li.textContent));
+  assert.ok(forties.length >= 15 && forties.includes("Casablanca 1942 · tonight's ticket"), forties.join(" | "));
+  assert.deepEqual(forties.map((text) => +text.match(/ (\d{4})/)[1]), forties.map((text) => +text.match(/ (\d{4})/)[1]).sort((a, b) => a - b), "in the order the films were made");
+  // Pressed again, the line is let go: the whole map is lit.
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await page.evaluate(() => [document.getElementById("mapStops").hidden, document.querySelectorAll("#mapArt .off").length]), [true, 0]);
+  await page.keyboard.press("Enter");
+  await page.focus('[data-key="map-stop-1944-double-indemnity"]');
+  await page.keyboard.press("Enter");
+  await shown(page, "tonight");
+  await page.waitForFunction(() => window.kuvert.app.store.p.current === "1944-double-indemnity");
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+
+  // On a phone the map keeps its size and its frame scrolls sideways; the page itself does not.
+  const small = await newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await openPage(small, "/#map");
+  await shown(phone, "map");
+  await phone.waitForSelector("#mapArt svg");
+  const sizes = await phone.evaluate(() => ({ svg: document.querySelector("#mapArt svg").getBoundingClientRect().width, frame: document.getElementById("mapArt").clientWidth, scroll: document.getElementById("mapArt").scrollWidth, page: document.documentElement.scrollWidth, label: parseFloat(getComputedStyle(document.querySelector("#mapArt .map-label")).fontSize) }));
+  assert.ok(sizes.svg > 800 && sizes.scroll > sizes.frame && sizes.page <= 390 && sizes.label >= 9, JSON.stringify(sizes));
+  await phone.locator('#mapArt [data-film="1930-all-quiet-on-the-western-front"] .map-hit').click();
+  assert.equal(await phone.textContent("#mapCardTitle"), "All Quiet on the Western Front");
+  // The card clears the tab bar.
+  assert.ok(await phone.evaluate(() => document.getElementById("mapCard").getBoundingClientRect().bottom <= document.querySelector(".tabbar").getBoundingClientRect().top));
+  assert.deepEqual(await problems(phone), []);
+  await small.close();
+});
+
+test("a shelf of horses: one for every list, in its own colours, and the top shelf for a list watched to the end", async () => {
+  const context = await newContext();
+  await context.clock.setFixedTime(new Date("2026-11-18T20:00:00"));
+  const page = await openPage(context, "/");
+  await page.evaluate(() => window.kuvert.app.router.show("stats"));
+  await shown(page, "stats");
+  await page.click("#doorHorses");
+  await shown(page, "horses");
+  // One list: one horse, bare wood, and a word on how to get another.
+  assert.equal(await page.textContent("#horsesSummary"), "One horse so far.");
+  assert.equal(await page.isVisible("#horsesAlone"), true);
+  assert.equal(await page.isHidden("#horsesTopBlock"), true);
+  assert.deepEqual(await page.$$eval("#horsesStable li", (lis) => lis.map((li) => [li.dataset.list, li.className, li.querySelector("svg").getAttribute("aria-label"), [...li.querySelectorAll("strong, span")].map((x) => x.textContent).join(" | ")])), [
+    ["builtin", "shelf-horse open", "Kuvert's horse: bare wood", "Kuvert | 0 of 275 · bare wood | The list that is open"],
+  ]);
+
+  // Two more lists. One is watched to the end, with stars on every film; the other is begun.
+  const open = async (id) => {
+    await page.evaluate((id) => localStorage.setItem("kuvert:activeList", id), id);
+    await page.reload();
+    await started(page, { list: id });
+  };
+  await page.evaluate(async () => {
+    const { buildListDefinition, readCustomLists, writeCustomLists } = await import("./js/data/lists.js");
+    const lists = readCustomLists(localStorage);
+    const noir = buildListDefinition({ id: "noir", name: "Six nights of noir", palette: "skog", films: [["Gun Crazy", 1950], ["Detour", 1945], ["The Big Heat", 1953], ["Night and the City", 1950], ["Laura", 1944], ["Out of the Past", 1947]].map(([title, year]) => ({ title, year })) });
+    const begun = buildListDefinition({ id: "kurosawa", name: "Summer of Kurosawa", films: [["Seven Samurai", 1954], ["Rashomon", 1950], ["Ikiru", 1952], ["Ran", 1985]].map(([title, year]) => ({ title, year })) });
+    lists[noir.id] = noir;
+    lists[begun.id] = begun;
+    writeCustomLists(localStorage, lists);
+  });
+  await open("noir");
+  await page.evaluate(() => {
+    const { store, catalog } = window.kuvert.app;
+    catalog.films.forEach((f, i) => {
+      store.markSeen(f.id, true, { date: "2026-06-0" + (i + 1) });
+      store.rate(f.id, [5, 4, 4.5, 3, 5, 2.5][i]);
+    });
+  });
+  await open("kurosawa");
+  await page.evaluate(() => window.kuvert.app.store.markSeen(window.kuvert.app.catalog.films[0].id, true, { date: "2026-07-01" }));
+  await open("builtin");
+  // And a film watched here, so this list's horse has its coat.
+  await page.evaluate(() => window.kuvert.app.store.markSeen("1942-casablanca", true));
+  await page.evaluate(() => window.kuvert.app.router.show("horses"));
+  await shown(page, "horses");
+  assert.equal(await page.textContent("#horsesSummary"), "3 horses. One has retired.");
+  assert.equal(await page.isHidden("#horsesAlone"), true);
+  const cards = await page.$$eval(".shelf-horse", (lis) => lis.map((li) => [li.parentElement.id, li.dataset.list, li.className, li.querySelector("svg").getAttribute("aria-label"), [...li.querySelectorAll("strong, span, button")].map((x) => x.textContent).join(" | ")]));
+  const here = await page.evaluate(() => window.kuvert.app.store.p.seen.size);
+  assert.ok(here >= 1 && here <= 5, "watched on this list: " + here);
+  assert.deepEqual(cards, [
+    ["horsesTop", "noir", "shelf-horse retired", "Six nights of noir's horse, retired", "Six nights of noir | Retired 6 Jun 2026 | Its pattern is your stars: 6 of them | Open this list"],
+    ["horsesStable", "kurosawa", "shelf-horse", "Summer of Kurosawa's horse: harness", "Summer of Kurosawa | 1 of 4 · harness | Open this list"],
+    // (A film of the other lists that this list has too came along as watched: one record across lists.)
+    ["horsesStable", "builtin", "shelf-horse open", "Kuvert's horse: red coat", "Kuvert | " + here + " of 275 · red coat | The list that is open"],
+  ]);
+  // Each in its list's own colours; the retired one wears a mark for each of its six stars, on its coat.
+  const paint = await page.evaluate(async () => {
+    const { PALETTES } = await import("./js/data/catalogue.js");
+    // The horse's marks: its body in wood, the grain, then the body again in the coat's colour.
+    const coat = (id) => document.querySelector('.shelf-horse[data-list="' + id + '"] svg > g > path:nth-of-type(2)')?.getAttribute("fill")?.toLowerCase();
+    const worn = document.querySelector('.shelf-horse[data-list="noir"] svg [clip-path]');
+    return { noir: [coat("noir"), PALETTES.skog.velvet.toLowerCase()], kuvert: [coat("builtin"), PALETTES.kuvert.velvet.toLowerCase()], marks: worn ? worn.children.length : 0, others: document.querySelectorAll(".shelf-horse:not(.retired) svg [clip-path]").length };
+  });
+  assert.equal(paint.noir[0], paint.noir[1]);
+  assert.equal(paint.kuvert[0], paint.kuvert[1]);
+  assert.notEqual(paint.noir[0], paint.kuvert[0]);
+  assert.deepEqual([paint.marks, paint.others], [6, 0]);
+  // A horse opens its list.
+  await Promise.all([page.waitForEvent("load"), page.click('[data-key="shelf-open-noir"]')]);
+  await started(page, { list: "noir" });
+  await page.evaluate(() => window.kuvert.app.router.show("horses"));
+  await shown(page, "horses");
+  assert.deepEqual(await page.$$eval(".shelf-horse", (lis) => lis.map((li) => [li.dataset.list, li.classList.contains("open")])), [["noir", true], ["kurosawa", false], ["builtin", false]]);
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});
+
+test("at the depot there are no horses: the shelf has no door, and the map speaks the depot's language", async () => {
+  const context = await newContext();
+  await context.addInitScript(() => localStorage.setItem("kuvert:mode", "seagal"));
+  const page = await openPage(context, "/");
+  await started(page, { mode: "seagal" });
+  await page.evaluate(() => window.kuvert.app.router.show("stats"));
+  await shown(page, "stats");
+  assert.deepEqual(await page.$$eval(".doors .door", (doors) => doors.filter((a) => a.checkVisibility()).map((a) => [a.dataset.route, a.querySelector("strong").textContent])), [["diary", "Mission log"], ["paper", "Hard copy"], ["map", "Supply lines"]]);
+  await page.click('.doors [data-route="map"]');
+  await shown(page, "map");
+  await page.waitForSelector("#mapArt svg");
+  assert.equal(await page.textContent("#mapHeading"), "Supply lines");
+  assert.equal(await page.evaluate(() => document.querySelectorAll("#mapArt .map-station").length), await page.evaluate(() => window.kuvert.app.catalog.films.length));
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});

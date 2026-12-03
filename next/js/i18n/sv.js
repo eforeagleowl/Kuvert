@@ -984,6 +984,9 @@ export const NOUNS = {
   "honorable mention": ["hedersomnämnande", "hedersomnämnanden"],
   "person": ["person", "personer"],
   "ticket": ["biljett", "biljetter"],
+  "sheet": ["ark", "ark"],
+  "page": ["sida", "sidor"],
   "card": ["kort", "kort"],
   "change": ["ändring", "ändringar"],
+  "line": ["linje", "linjer"],
 };

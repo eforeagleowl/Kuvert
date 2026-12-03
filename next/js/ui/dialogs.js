@@ -215,12 +215,12 @@ export class Dialogs {
       this.finishRestore(null);
     });
   }
-  /** Previews a restore: how many films each choice adds or removes. */
-  requestRestore(d, handle = null) {
+  /** Previews a restore: how many films each choice adds or removes. `file` is the backup as it was read, for what travels beside the progress. */
+  requestRestore(d, handle = null, file = null) {
     if (this.pendingRestore) return Promise.resolve(false);
     const p = this.store.p;
     return new Promise((resolve) => {
-      this.pendingRestore = { d, handle, resolve };
+      this.pendingRestore = { d, handle, file, resolve };
       const added = [...d.seen].filter((id) => !p.seen.has(id)).length,
         removed = [...p.seen].filter((id) => !d.seen.has(id)).length,
         dateChanges = [...d.seen].filter((id) => p.seen.has(id) && (p.dates[id] || "") !== (d.dates[id] || "")).length;
@@ -238,6 +238,8 @@ export class Dialogs {
     this.pendingRestore = null;
     $("restoreDialog").close();
     if (!mode) return pending.resolve(false);
+    // The backup's diary first: what it tells is then already written down when its progress comes in.
+    if (pending.file) this.app.travels?.in(pending.file);
     const undo = this.store.restore(pending.d, mode);
     if (pending.handle) {
       this.app.files.adopt(pending.handle);
@@ -255,7 +257,7 @@ export class Dialogs {
       const d = await this.chooseLegacy(obj.code, obj);
       return d ? this.requestRestore(d, handle) : false;
     }
-    return this.requestRestore(validateProgress(obj, this.app.catalog.ctx), handle);
+    return this.requestRestore(validateProgress(obj, this.app.catalog.ctx), handle, obj);
   }
   // A backup made for another list: offer to switch (adding the list if it came with one), then preview there.
   async offerOtherListBackup(obj) {
@@ -288,7 +290,8 @@ export class Dialogs {
     } catch {}
     if (!raw) return;
     try {
-      this.requestRestore(validateProgress(JSON.parse(raw), this.app.catalog.ctx));
+      const obj = JSON.parse(raw);
+      this.requestRestore(validateProgress(obj, this.app.catalog.ctx), null, obj);
     } catch (e) {
       this.app.toast.show(t(e.message || "That backup could not be restored."));
     }

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { newContext, openPage, withoutShippedPosters } from "./helpers.mjs";
+import { newContext, openPage, withoutShippedPosters, started } from "./helpers.mjs";
 import { FILMS } from "../../js/data/catalogue.js";
 
 const golden = JSON.parse(readFileSync(new URL("../fixtures/golden.json", import.meta.url), "utf8"));
@@ -200,6 +200,7 @@ test("GitHub sync: connecting and syncing sends what Kuvert Classic sends", asyn
       await page.evaluate((save) => localStorage.setItem("kuvert:v4", save), golden.builtin.full.browser);
       await page.reload();
       await page.waitForLoadState("load");
+      if (path === "/") await started(page);
       await page.evaluate((t) => {
         document.getElementById("syncToken").value = t;
         document.getElementById("syncConnect").click();
@@ -216,13 +217,23 @@ test("GitHub sync: connecting and syncing sends what Kuvert Classic sends", asyn
   // Every write is the same, in the same order, with the same credentials, headers and bodies.
   const writes = (log) => log.filter((e) => !e.request.startsWith("GET "));
   // The progress file also carries Kuvert's offline facts (js/data/basics.js) for films Classic had no
-  // runtime or mood suggestions for: those, and only those, are extra.
+  // runtime or mood suggestions for, and the list's diary beside the progress (js/state/diary.js), which
+  // Classic passes over when it reads the file: those, and only those, are extra.
   const { BASIC_METADATA } = await import("../../js/data/basics.js");
+  const { cleanEntry, SYNC_ENTRIES } = await import("../../js/state/diary.js");
   const offline = { runtimes: (id) => BASIC_METADATA[id]?.runtime, moodSuggestions: (id) => BASIC_METADATA[id]?.moods };
+  let diaries = 0;
   writes(next.log).forEach((e, i) => {
     for (const [name, file] of Object.entries(e.body?.files || {})) {
       const theirs = writes(classic.log)[i]?.body?.files?.[name];
       if (!file || typeof file !== "object" || !theirs) continue;
+      if (file.diary) {
+        diaries++;
+        assert.deepEqual(Object.keys(file.diary).sort(), ["began", "entries", "v"]);
+        assert.ok(file.diary.entries.length > 0 && file.diary.entries.length <= SYNC_ENTRIES, "its latest entries, and no more than travel");
+        for (const entry of file.diary.entries) assert.deepEqual(cleanEntry(entry), entry, "an entry and nothing else");
+        delete file.diary;
+      }
       for (const field of Object.keys(offline))
         for (const id of Object.keys(file[field] || {}))
           if (!Object.hasOwn(theirs[field] || {}, id)) {
@@ -232,6 +243,7 @@ test("GitHub sync: connecting and syncing sends what Kuvert Classic sends", asyn
     }
   });
   assert.deepEqual(writes(next.log), writes(classic.log), "the same writes");
+  assert.ok(diaries > 0, "and the diary went with the progress");
   // Kuvert also reads the gist again just before it writes and just after (to catch another device's
   // change), so it makes more reads than Classic: the same ones, the same way.
   const reads = (log) => new Map(log.filter((e) => e.request.startsWith("GET ")).map((e) => [e.request, e]));

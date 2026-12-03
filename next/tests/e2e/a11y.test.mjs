@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { env, go } from "./helpers.mjs";
+import { env, go, started } from "./helpers.mjs";
 
 // Found wherever the packages are installed: beside this Kuvert, or a folder up while it is built in next/.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -40,7 +40,7 @@ async function open(lang, mode, width) {
   if (mode === "gala") {
     await page.evaluate(() => window.kuvert.app.router.show("settings"));
     await Promise.all([page.waitForEvent("load"), page.click("#galaLink")]);
-    await page.waitForFunction(() => window.kuvert?.app);
+    await started(page);
   }
   // Some history, so the Library, Stats and the calendar have something in them.
   await page.evaluate(() => {
@@ -68,6 +68,16 @@ for (const [lang, mode, width] of [
     await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
     await check("The ticket");
     if (mode !== "seagal") {
+      // Lights down: the dark screen of the evening's second act, and its intermission.
+      await page.click("#lightsDown");
+      await page.waitForSelector("#lightsDialog[open]");
+      await check("lights down", "#lightsDialog");
+      await page.click("#lightsBreaks button");
+      await check("the intermission", "#lightsDialog");
+      await page.click("#lightsResume");
+      await page.click("#lightsLeave");
+      await page.evaluate(() => localStorage.removeItem("kuvert:evening:" + window.kuvert.app.list.id));
+      await page.evaluate(() => window.kuvert.app.render());
       await page.click("#shareBtn");
       await page.waitForSelector("#journeyDialog[open]");
       await check("the share choice", "#journeyDialog");
@@ -78,19 +88,53 @@ for (const [lang, mode, width] of [
     await page.waitForSelector("#watchedPanel:not([hidden])");
     await page.click("#wpMore");
     await check("the stub");
-    for (const name of mode === "seagal" ? ["station", "library", "stats", "settings"] : ["station", "journeys", "library", "stats", "settings"]) {
+    for (const name of mode === "seagal" ? ["station", "library", "stats", "diary", "paper", "map", "settings"] : ["station", "journeys", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"]) {
       await page.evaluate((n) => window.kuvert.app.router.show(n), name);
+      // Your Academy with a year to vote on and a year decided; the map with a station's card and its line's stops.
+      if (name === "academy")
+        await page.evaluate(async () => {
+          const { academyYears } = await import("./js/state/academy.js");
+          const { store, catalog } = window.kuvert.app,
+            [vote, decided] = academyYears(store.p, catalog);
+          for (const f of [...vote.films, ...decided.films]) store.markSeen(f.id, true);
+          store.judge(decided.winner.id, "no", decided.films[1].id);
+        });
+      // The diary with letters to yourself: one sealed, one whose time has come.
+      if (name === "diary" && mode !== "seagal")
+        await page.evaluate(async () => {
+          const { newLetter } = await import("./js/state/letters.js");
+          const { diary } = window.kuvert.app;
+          diary.write("letter", [{ f: "$letter:waits", k: "letter", v: newLetter("Not yet.", { at: "finale" }, { seen: 3 }) }]);
+          diary.write("letter", [{ f: "$letter:due", k: "letter", v: newLetter("Dear me,\nhere we are.", { at: "films", n: 1 }, { seen: 0 }) }]);
+          window.kuvert.app.render();
+        });
+      if (name === "map") {
+        await page.waitForSelector("#mapArt svg");
+        await page.evaluate(() => window.kuvert.app.mapPage.pick(window.kuvert.app.catalog.films[12].id));
+      }
       if (name === "library") await page.evaluate(() => (document.getElementById("watchedArchive").open = true));
       // Ticking off films seen before Kuvert: the bar that says so.
       if (name === "library") await page.evaluate(() => window.kuvert.app.library.setBackfill(true));
       await page.waitForTimeout(400);
       await check(name);
+      // A letter, opened and read.
+      if (name === "diary" && mode !== "seagal") {
+        await page.evaluate(() => window.kuvert.app.letters.open("due"));
+        await page.waitForSelector("#letterDialog[open]");
+        await check("a letter", "#letterDialog");
+        await page.evaluate(() => document.getElementById("letterDialog").close());
+      }
       // The station's printed ticket too (Kuvert C's, Union Station's or the depot's).
       if (name === "station") {
         await page.waitForFunction(() => window.kuvert.app.station.fontsReady && !window.kuvert.app.station.busy);
         await page.click("#stDraw");
         await page.waitForFunction(() => !window.kuvert.app.station.busy && !document.getElementById("stTicket").hidden);
         await check("the station's ticket");
+        // And the board put up for the room.
+        await page.click("#stScreen");
+        await page.waitForFunction(() => "screen" in document.documentElement.dataset && !window.kuvert.app.station.busy);
+        await check("the big screen");
+        await page.evaluate(() => window.kuvert.app.station.screen.leave());
       }
     }
     if (!mode) {
@@ -110,6 +154,27 @@ for (const [lang, mode, width] of [
         await check(id, "#" + id);
         await page.evaluate((d) => document.getElementById(d).close(), id);
       }
+      await page.evaluate(() => window.kuvert.app.router.show("journeys"));
+      // An envelope by post: being filled (two films in, one found, the link made), and one that has come.
+      await page.click("#postCompose");
+      await page.waitForSelector("#journeyDialog[open]");
+      await page.fill("#postFrom", "Maja");
+      for (const query of ["casablanca", "rocky"]) {
+        await page.fill("#postSearch", query);
+        await page.click("#postResults button");
+      }
+      await page.locator("#journeyContent .btn-primary").click();
+      await page.waitForSelector("#postOutput textarea");
+      await page.fill("#postSearch", "the");
+      await check("an envelope being filled", "#journeyDialog");
+      await page.evaluate(() => document.getElementById("journeyDialog").close());
+      await page.evaluate(async () => {
+        const { encodePost } = await import("./js/journeys/post.js");
+        window.kuvert.app.post.receive(encodePost({ v: 1, from: "Olle", note: "For the dark evenings.", films: [{ id: "1942-casablanca", t: "Casablanca", y: 1942 }, { id: "1976-rocky", t: "Rocky", y: 1976 }], sent: "2026-12-03" }));
+      });
+      await page.waitForSelector("#journeyDialog[open] .sealed-invite");
+      await check("an envelope come by post", "#journeyDialog");
+      await page.evaluate(() => document.getElementById("journeyDialog").close());
       await page.evaluate(() => window.kuvert.app.router.show("journeys"));
       await page.locator("#curatedGrid .collection-card:not(.gala-card, .award-card)").last().locator("button").last().click();
       await page.waitForSelector("#journeyDialog[open]");

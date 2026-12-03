@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { devices } from "playwright";
-import { env, newContext, openPage, problems, withFreshPosters } from "./helpers.mjs";
+import { env, newContext, openPage, problems, withFreshPosters, started } from "./helpers.mjs";
 
 const opened = (page) => page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
 // Tonight at rest: under reduced motion every change is a transition of a hundredth of a millisecond, and
@@ -120,7 +120,7 @@ test("a film Kuvert has no line for (your own list's) shows a ticket without one
     localStorage.setItem("kuvert:activeList", "mine");
   });
   await page.reload();
-  await page.waitForFunction(() => window.kuvert?.app?.list.id === "mine");
+  await started(page, { list: "mine" });
   await page.evaluate(() => window.kuvert.app.stage.openFilm("2019-a-home-movie-nobody-knows"));
   await page.waitForSelector("#ticket:not([hidden])");
   await page.waitForFunction(() => !window.kuvert.app.stage.busy);
@@ -212,7 +212,7 @@ test("the next day: Watched it dates the film the night it was drawn, and opens 
     return f.id;
   });
   await page.reload();
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   // The saved ticket is the first thing on Tonight, still sealed.
   const order = await page.evaluate(() => [...document.querySelectorAll("#page-tonight > :not([hidden])")].map((e) => e.id || e.className.split(" ")[0]));
   assert.ok(order.indexOf("resumePick") < order.indexOf("stage"), "above the envelope: " + order.join(", "));
@@ -302,7 +302,7 @@ test("the Home Screen hint: on an iPhone after the first film, until Got it", as
   await page.click("#installLater");
   assert.equal(await page.isHidden("#installHint"), true);
   await page.reload();
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   assert.equal(await page.isHidden("#installHint"), true, "put away for good");
   assert.deepEqual(await problems(page), []);
   await context.close();
@@ -500,7 +500,7 @@ test("the Library shows the list as rows or as posters, and remembers which", as
   await page.fill("#search", "");
   // Remembered after a reload.
   await page.reload();
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   await page.evaluate(() => window.kuvert.app.router.show("library"));
   await page.waitForSelector("#list.as-posters .p-film");
   await page.locator('#list [data-key="title-1976-rocky"]').click();

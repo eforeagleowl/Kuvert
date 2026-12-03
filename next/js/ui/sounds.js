@@ -1,6 +1,9 @@
 // Paper sounds, made on the fly with Web Audio (no sound files): the seal cracking, the envelope tearing,
 // the year dial ticking, stamps landing, the gold seal's ping and a wooden knock. Off by default,
 // remembered on this device only. SEAGAL stays silent.
+//
+// And touch: where a phone can, the same moments give a short buzz (the seal, the stub, a stamp). On unless
+// turned off, and only ever in answer to a tap.
 import { KEYS } from "../compat/keys.js";
 
 let ctx = null;
@@ -12,6 +15,18 @@ export function soundsOn(storage) {
     return false;
   }
 }
+/** Whether this device can buzz at all (phones on Android; no iPhone, no desktop). */
+export const canBuzz = () => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+export function touchOn(storage) {
+  if (!canBuzz() || document.documentElement.dataset.mode === "seagal") return false;
+  try {
+    return storage?.getItem(KEYS.touch) !== "off";
+  } catch {
+    return true;
+  }
+}
+// How each moment feels: milliseconds on, off, on. The dial's tick is too many to buzz for.
+const BUZZ = { open: [14, 70, 22], crack: 14, tear: [8, 40, 8, 40, 8], close: 8, stamp: 24, seal: [24, 50, 14], knock: 10, settle: 8, hush: 12, bell: [30, 90, 30] };
 /** The page's one audio context, woken if the browser put it to sleep. The station shares it. */
 export function audio() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -92,12 +107,29 @@ const SOUNDS = {
     tone(c, { dur: 0.25, type: "sine", freq: 880, to: 870, gain: 0.05 });
     noise(c, { dur: 0.02, type: "highpass", freq: 3000, gain: 0.08 });
   },
+  // The lights going down: a curtain drawn, low and soft.
+  hush(c) {
+    noise(c, { dur: 0.7, type: "lowpass", freq: 900, to: 220, gain: 0.14 });
+  },
+  // The intermission's end: a small bell, twice.
+  bell(c) {
+    for (const at of [0, 0.42]) {
+      tone(c, { at, dur: 0.9, type: "sine", freq: 1568, to: 1560, gain: 0.12 });
+      tone(c, { at, dur: 0.5, type: "triangle", freq: 3136, gain: 0.03 });
+    }
+  },
 };
 
 export function makeSounds(storage) {
   return function play(name, delay = 0) {
-    if (!soundsOn(storage)) return;
+    const sound = soundsOn(storage),
+      touch = BUZZ[name] && touchOn(storage);
+    if (!sound && !touch) return;
     const run = () => {
+      try {
+        if (touch) navigator.vibrate(BUZZ[name]);
+      } catch {}
+      if (!sound) return;
       try {
         const c = audio();
         if (c) SOUNDS[name](c);

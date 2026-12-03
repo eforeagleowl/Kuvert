@@ -14,7 +14,9 @@ const turns = (page) => page.evaluate(() => window.kuvert.app.diary.turns().map(
 test("an evening is written down as it happens; its page tells it back, and any of it can be stepped back", async () => {
   const context = await newContext();
   const page = await openPage(context, "/");
-  // The evening: the envelope, a film, watched, four stars.
+  // The evening: the envelope, a film, watched, four stars. (The draw is pinned to the first film, which
+  // stands alone: the first part of a series would put the next part on the ticket as it is watched.)
+  await page.evaluate(() => (Math.random = () => 0));
   await page.click("#drawBtn");
   await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
   const film = await page.evaluate(() => ({ id: window.kuvert.app.stage.shown.id, t: window.kuvert.app.stage.shown.t }));

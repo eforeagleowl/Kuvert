@@ -61,52 +61,18 @@ export function stockFor(year, winner, c = inks()) {
 /** A mark's type as CSS writes a font. */
 export const fontOf = (mark, faces = FACES) => (mark.italic ? "italic " : "") + (mark.weight || 400) + " " + mark.size + "px " + (faces[mark.face || "body"] || mark.face);
 let pen = null;
-// How a canvas's type compares with the SVG press's. The stylesheet scales two of the faces (size-adjust in
-// css/fonts.css), and SVG type is the page's type; a canvas sets a face at the page's scale in one browser
-// and not in the next. So for each face the same words are set once as SVG and once on a canvas, and the
-// canvas's size is corrected by what that shows: both presses set type at the same size everywhere.
-const scales = new Map();
-let watching = false;
-export function canvasScale(mark, faces = FACES) {
-  if (!globalThis.document?.body) return 1;
-  const font = fontOf({ face: mark.face, weight: mark.weight, italic: mark.italic, size: 200 }, faces);
-  if (scales.has(font)) return scales.get(font);
-  // Until a face is here both are set in a stand-in: measured again once it has arrived.
-  if (!watching && document.fonts?.addEventListener) {
-    watching = true;
-    document.fonts.addEventListener("loadingdone", () => scales.clear());
-  }
-  const words = "Hamburgefonstiv 1942";
-  pen ||= document.createElement("canvas").getContext("2d");
-  pen.font = font;
-  const drawn = pen.measureText(words).width,
-    line = document.createElementNS(SVG_NS, "text"),
-    sheet = document.createElementNS(SVG_NS, "svg");
-  for (const [k, v] of Object.entries({ x: 0, y: 200, "font-family": faces[mark.face || "body"] || mark.face, "font-size": 200, "font-weight": mark.weight || 400, "font-style": mark.italic ? "italic" : "normal" })) line.setAttribute(k, v);
-  line.textContent = words;
-  for (const [k, v] of Object.entries({ width: 10, height: 10, "aria-hidden": "true" })) sheet.setAttribute(k, v);
-  for (const [k, v] of Object.entries({ position: "absolute", left: "-9999px", top: "0", visibility: "hidden" })) sheet.style.setProperty(k, v);
-  sheet.append(line);
-  document.body.append(sheet);
-  const set = line.getComputedTextLength();
-  sheet.remove();
-  const scale = drawn > 0 && set > 0 && Math.abs(set / drawn - 1) > 0.004 ? set / drawn : 1;
-  scales.set(font, scale);
-  return scale;
-}
-/** A mark's type as a canvas is to be told it. */
-function canvasFont(mark, faces) {
-  const scale = canvasScale(mark, faces);
-  return scale === 1 ? fontOf(mark, faces) : fontOf({ ...mark, size: Math.round(mark.size * scale * 1000) / 1000 }, faces);
-}
+// Measured large and brought down to the mark's own size. A browser that rounds each letter's width to whole
+// pixels (hinted type, as on many a Linux desktop) is a tenth off at 8px; measured at this size the width
+// is the face's own, the same in every browser, and what is laid out by it is laid out the same everywhere.
+const MEASURE = 1000;
 /** How wide a line of type runs, tracking included. Measured on a canvas; estimated where there is none (the tests). */
 export function widthOf(mark, faces = FACES) {
   const text = String(mark.text ?? ""),
     track = (mark.track || 0) * mark.size * Math.max(0, [...text].length - 1);
   if (!globalThis.document) return [...text].length * mark.size * (mark.face === "mono" ? 0.6 : 0.5) + track;
   pen ||= document.createElement("canvas").getContext("2d");
-  pen.font = canvasFont(mark, faces);
-  return pen.measureText(text).width + track;
+  pen.font = fontOf({ ...mark, size: MEASURE }, faces);
+  return (pen.measureText(text).width * mark.size) / MEASURE + track;
 }
 /**
  * A text set in lines no wider than `width`: at most `lines` of them, the last one ending in an ellipsis
@@ -165,12 +131,18 @@ export function toSvg(drawing, { faces = FACES, width = null, cls = "" } = {}) {
     if (m.k === "line") return el("line", { x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2, ...stroked(m) });
     if (m.k === "path") return el("path", { d: m.d, fill: paint(m.fill), "fill-rule": m.rule || null, ...stroked(m) });
     if (m.k === "text") {
-      const node = el("text", { x: m.x, y: m.y, fill: m.fill || "#000", "font-family": faces[m.face || "body"] || m.face, "font-size": m.size, "font-weight": m.weight || 400, "font-style": m.italic ? "italic" : null, "text-anchor": m.align && m.align !== "start" ? m.align : null, "letter-spacing": m.track ? round(m.track * m.size) : null });
+      // Longer than its room: set narrower, glyphs and spaces alike.
+      const natural = m.max ? widthOf(m, faces) : 0,
+        squeeze = natural > m.max ? m.max / natural : 1,
+        // SVG counts the space after the last letter of tracked type as part of the line. A line that is centred
+        // or set to the right is placed by its letters (as the canvas press places it), so it is moved by that.
+        tail = m.track ? m.track * m.size * squeeze : 0,
+        x = m.align === "middle" ? m.x + tail / 2 : m.align === "end" ? m.x + tail : m.x;
+      const node = el("text", { x: tail ? round(x) : m.x, y: m.y, fill: m.fill || "#000", "font-family": faces[m.face || "body"] || m.face, "font-size": m.size, "font-weight": m.weight || 400, "font-style": m.italic ? "italic" : null, "text-anchor": m.align && m.align !== "start" ? m.align : null, "letter-spacing": m.track ? round(m.track * m.size) : null });
       if (m.halo) for (const [k, v] of Object.entries({ stroke: m.halo, "stroke-width": m.haloWidth ?? 1, "stroke-linejoin": "round", "paint-order": "stroke" })) node.setAttribute(k, v);
       node.textContent = m.text;
-      // Longer than its room: set narrower, glyphs and spaces alike.
-      if (m.max && widthOf(m, faces) > m.max) {
-        node.setAttribute("textLength", m.max);
+      if (squeeze < 1) {
+        node.setAttribute("textLength", round(m.max + tail));
         node.setAttribute("lengthAdjust", "spacingAndGlyphs");
       }
       return node;
@@ -263,38 +235,47 @@ export function inkOn(ctx, marks, faces = FACES) {
       shape({ ...m, fill: null }, path);
     } else if (m.k === "path") shape(m, new Path2D(m.d));
     else if (m.k === "text") {
-      ctx.font = canvasFont(m, faces);
+      const text = String(m.text ?? ""),
+        letters = [...text];
+      // The type is set at the size it has on the device, not at its size on the drawing: that is the size
+      // the SVG press's type is set at too. A browser that rounds each letter's width to whole pixels then
+      // rounds both alike, and the two presses agree (rounded at 8px, a line of small type runs a tenth wide).
+      const { a, b } = ctx.getTransform(),
+        k = Math.min(32, Math.max(0.1, Math.hypot(a, b) || 1)),
+        gap = (m.track || 0) * m.size * k,
+        spaces = "letterSpacing" in ctx;
+      ctx.save();
+      ctx.font = fontOf({ ...m, size: Math.round(m.size * k * 100) / 100 }, faces);
       ctx.fillStyle = m.fill || "#000";
       ctx.textBaseline = "alphabetic";
-      const text = String(m.text ?? ""),
-        natural = widthOf(m, faces),
-        squeeze = m.max && natural > m.max ? m.max / natural : 1,
-        wide = natural * squeeze,
-        start = m.align === "middle" ? m.x - wide / 2 : m.align === "end" ? m.x - wide : m.x;
-      ctx.save();
-      ctx.translate(start, m.y);
-      ctx.scale(squeeze, 1);
       ctx.textAlign = "left";
-      // Tracked type: spaced by the canvas itself where it can (as the page spaces it, letter widths unrounded),
-      // and put down letter by letter where it can't.
-      const spaces = !!m.track && "letterSpacing" in ctx;
-      if (spaces) ctx.letterSpacing = m.track * m.size + "px";
-      const set = (put) => {
-        if (!m.track || spaces) return put(text, 0);
+      if (spaces) ctx.letterSpacing = "0px";
+      // Tracked type is spaced by the canvas itself where it can be, and put down letter by letter where not.
+      const each = gap && !spaces ? letters.map((ch) => ctx.measureText(ch).width) : null,
+        // As wide as it comes out here, without the space after its last letter, in the drawing's own units.
+        set = ((each ? each.reduce((sum, w) => sum + w, 0) : ctx.measureText(text).width) + gap * Math.max(0, letters.length - 1)) / k,
+        squeeze = m.max && set > 0 && widthOf(m, faces) > m.max ? m.max / set : 1,
+        wide = set * squeeze,
+        start = m.align === "middle" ? m.x - wide / 2 : m.align === "end" ? m.x - wide : m.x;
+      ctx.translate(start, m.y);
+      ctx.scale(squeeze / k, 1 / k);
+      if (gap && spaces) ctx.letterSpacing = gap + "px";
+      const put = (draw) => {
+        if (!each) return draw(text, 0);
         let x = 0;
-        for (const ch of text) {
-          put(ch, x);
-          x += ctx.measureText(ch).width + m.track * m.size;
-        }
+        letters.forEach((ch, i) => {
+          draw(ch, x);
+          x += each[i] + gap;
+        });
       };
       if (m.halo) {
         ctx.lineJoin = "round";
-        ctx.lineWidth = m.haloWidth ?? 1;
+        ctx.lineWidth = (m.haloWidth ?? 1) * k;
         ctx.strokeStyle = m.halo;
         ctx.setLineDash([]);
-        set((s, x) => ctx.strokeText(s, x, 0));
+        put((s, x) => ctx.strokeText(s, x, 0));
       }
-      set((s, x) => ctx.fillText(s, x, 0));
+      put((s, x) => ctx.fillText(s, x, 0));
       ctx.restore();
     } else if (m.k === "image") {
       if (!m.bitmap) continue;

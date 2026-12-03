@@ -21,9 +21,10 @@ after(async () => {
   env.server?.close();
 });
 
-/** A fresh profile. Service workers are off unless a test is about them. */
-export async function newContext({ serviceWorkers = "block", viewport = { width: 1280, height: 900 }, welcomed = true } = {}) {
-  const context = await env.browser.newContext({ serviceWorkers, viewport, reducedMotion: "reduce" });
+/** A fresh profile. Service workers are off unless a test is about them. `browser`: one the test launched itself. */
+export async function newContext({ serviceWorkers = "block", viewport = { width: 1280, height: 900 }, welcomed = true, browser = null } = {}) {
+  const options = { serviceWorkers, viewport, reducedMotion: "reduce" };
+  const context = browser ? await onTestDay(await browser.newContext(options)) : await env.browser.newContext(options);
   // Nothing leaves the machine: TMDB, GitHub and fonts from elsewhere are all refused.
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await context.addInitScript((welcomed) => {

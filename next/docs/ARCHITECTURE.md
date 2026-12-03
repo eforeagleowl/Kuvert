@@ -139,6 +139,14 @@ prints a drawing as SVG for the page and the printer, or on a canvas for a pictu
 (`js/print/sheets.js`) and the pictures (`js/share/images.js`, `js/print/pictures.js`) are made of the
 same objects, so a ticket is the same ticket wherever it turns up.
 
+Type is where the two presses could part. Some browsers round each letter's width to whole pixels
+(hinted type, as on many a Linux desktop), and at 8px that is a tenth of a line's width. So a line of
+type is measured at a large size and brought down to its own (`widthOf`), which gives the face's own
+width in every browser; and the canvas press sets type at the size it has on the device, not at its size
+on the drawing, which is the size the SVG press's type is set at too. Both then round alike.
+`tests/e2e/print.test.mjs` prints a ticket on both presses in a browser that rounds and in one that
+doesn't, and compares the two pictures.
+
 Printing renders the sheets as SVG into `#printRoot` and calls the browser's own print window; the
 tests print to a PDF and count its pages. A printed ticket carries a code (`js/print/code.js`) whose
 address ends in `#watched=<film>`: scanned, Kuvert asks whether to mark that film watched.

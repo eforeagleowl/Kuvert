@@ -2,6 +2,7 @@
 // printer and on a canvas for pictures, comes out the same.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { chromium } from "playwright";
 import { newContext, openPage, problems } from "./helpers.mjs";
 
 /**
@@ -43,12 +44,25 @@ async function apart(page, a, b) {
   );
 }
 
-test("one drawing, two presses: a ticket is the same ticket as SVG and on a canvas", async () => {
-  const context = await newContext({ viewport: { width: 760, height: 720 } });
+// Two browsers, alike but for how they set small type. One places every letter where the face says, to a
+// fraction of a pixel. The other rounds each letter's width to whole pixels: hinted type, as on many a Linux
+// desktop. (Which of the two a browser is by itself differs from one version to the next.) The presses
+// agree in both.
+for (const hinting of ["none", "full"])
+  test("one drawing, two presses: a ticket is the same ticket as SVG and on a canvas (type hinting: " + hinting + ")", async () => {
+    const browser = await chromium.launch({ args: ["--font-render-hinting=" + hinting] });
+    try {
+      await pressed(browser, hinting);
+    } finally {
+      await browser.close();
+    }
+  });
+async function pressed(browser, hinting) {
+  const context = await newContext({ viewport: { width: 760, height: 720 }, browser });
   const page = await openPage(context, "/");
   const made = await page.evaluate(async () => {
     const { ticket, horse } = await import("./js/print/paper.js");
-    const { toSvg, toCanvas, inks, widthOf, canvasScale } = await import("./js/print/shop.js");
+    const { toSvg, toCanvas, inks, widthOf } = await import("./js/print/shop.js");
     await Promise.all(['600 23px "Playfair Display"', 'italic 500 11px "Playfair Display"', '400 10px "Familjen Grotesk"', '700 9px "Courier Prime"'].map((font) => document.fonts.load(font)));
     const c = inks();
     const drawing = ticket({ id: "1942-casablanca", t: "Casablanca", y: 1942 }, { c, band: c.brass, kicker: "1942 · Best Picture winner", meta: "Michael Curtiz · 102 min", date: "2026-12-02", rating: 3.5, line: "The ending.", no: "017" });
@@ -72,9 +86,14 @@ test("one drawing, two presses: a ticket is the same ticket as SVG and on a canv
       for (const m of marks) m.k === "text" ? lines.push(m) : m.marks && walk(m.marks);
     })(drawing.marks);
     const set = [...svg.querySelectorAll("text")];
+    const pen = document.createElement("canvas").getContext("2d");
+    pen.font = '700 9.5px "Courier Prime"';
     return {
-      type: lines.map((m, i) => ({ text: m.text.slice(0, 14), face: (m.face || "body") + " " + (m.weight || 400) + (m.italic ? "i" : ""), size: m.size, canvas: +widthOf(m).toFixed(2), svg: +(set[i].getComputedTextLength() - (m.track || 0) * m.size).toFixed(2), scale: +canvasScale(m).toFixed(4) })),
+      // Each line of type: how wide the shop measures it, and how wide the SVG press sets it at this size.
+      type: lines.map((m, i) => ({ text: m.text.slice(0, 14), face: (m.face || "body") + " " + (m.weight || 400) + (m.italic ? "i" : ""), size: m.size, letters: [...m.text].length, measured: +widthOf(m).toFixed(2), svg: +(set[i].getComputedTextLength() - (m.track || 0) * m.size).toFixed(2) })),
       browser: navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0],
+      // Five letters of the typewriter face at 9.5px, each 5.7px wide by the face: 28.5 in all, or 30 where widths are rounded.
+      five: pen.measureText("02.12").width,
       svg: { role: svg.getAttribute("role"), label: svg.getAttribute("aria-label"), viewBox: svg.getAttribute("viewBox"), texts: [...svg.querySelectorAll("text")].map((node) => node.textContent) },
       canvas: [canvas.width, canvas.height],
       decoration: horses.getAttribute("aria-hidden"),
@@ -90,9 +109,18 @@ test("one drawing, two presses: a ticket is the same ticket as SVG and on a canv
   const shot = (top, height) => page.screenshot({ clip: { x: 36, y: top, width: 688, height } });
   const [a, b] = [await shot(10, 288), await shot(310, 288)];
   const diff = await apart(page, a, b);
-  // Each line of type is as wide on a canvas as it is in the SVG, whatever the browser makes of the faces.
-  const told = JSON.stringify({ diff, browser: made.browser, type: made.type });
-  for (const line of made.type) assert.ok(Math.abs(line.canvas - line.svg) <= Math.max(1, line.svg * 0.02), line.text + ": " + line.canvas + " on a canvas, " + line.svg + " in the SVG. " + told);
+  const told = JSON.stringify({ diff, hinting, browser: made.browser, five: made.five, type: made.type });
+  // The browser asked to round each letter's width does (so this test is about what it says it is about).
+  const rounds = Number.isInteger(made.five);
+  if (hinting === "full") assert.equal(made.five, 30, "this browser rounds each letter's width to whole pixels: " + told);
+  // What the shop measures is the face's own width. The SVG press sets just that where letters are placed to a
+  // fraction of a pixel. Where each letter's width is rounded to whole pixels, every letter is at most half a
+  // pixel of the screen from it, which at twice the drawing's size is a quarter of a unit.
+  for (const line of made.type) {
+    const off = Math.abs(line.measured - line.svg),
+      room = rounds ? 0.25 * line.letters + 0.5 : Math.max(0.5, line.svg * 0.01);
+    assert.ok(off <= room, line.text + ": measured " + line.measured + ", " + line.svg + " in the SVG, " + room + " allowed. " + told);
+  }
   assert.ok(diff.mean < 3, "the mean difference between the two is small: " + told);
   assert.ok(diff.plain < 0.012, "and hardly a pixel differs plainly: " + told);
   // And they are not alike because both are blank: the ticket is on them. A blank sheet is far from either.
@@ -105,4 +133,4 @@ test("one drawing, two presses: a ticket is the same ticket as SVG and on a canv
   assert.ok(empty.mean > 6 && empty.plain > 0.03, "a blank sheet is not the ticket: " + JSON.stringify(empty));
   assert.deepEqual(await problems(page), []);
   await context.close();
-});
+}

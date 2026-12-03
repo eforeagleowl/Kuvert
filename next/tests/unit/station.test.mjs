@@ -82,6 +82,12 @@ test("narrower boards drop the track, then the year and remarks", () => {
     assert.ok(units * L.cw <= w + 0.5, `${w}px fits`);
     assert.equal(L.rows, 8);
   }
+  // A flap is never wider than 27px, however wide the page; on the big screen it may be (js/station/bigscreen.js).
+  assert.equal(T.chooseLayout(1800).cw, 27);
+  assert.equal(T.chooseLayout(1800, 36).cw, 36);
+  assert.ok(T.chooseLayout(1500, 46).cw > 27 && T.chooseLayout(1500, 46).cw * 45.4 <= 1500.5);
+  assert.equal(T.chooseArrivals(1800).cw, 27);
+  assert.equal(T.chooseArrivals(1800, 36).cw, 36);
 });
 
 test("the ticker never names a saved ticket; the announcer reads like a station", () => {

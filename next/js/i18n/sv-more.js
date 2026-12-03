@@ -289,4 +289,12 @@ export const MORE_SV = {
   "{n} horses.": "{n} hästar.",
   "One has retired.": "En har gått i pension.",
   "{n} have retired.": "{n} har gått i pension.",
+  // The station as the big screen (index.html and js/station/bigscreen.js).
+  "The board fills the screen, for the room: tonight's film, when it starts, and the boards in turn.": "Tavlan fyller skärmen, för hela rummet: kvällens film, när den börjar, och tavlorna i tur och ordning.",
+  "Big screen": "Stor skärm",
+  "Leave the big screen": "Lämna stora skärmen",
+  "No film drawn yet": "Ingen film dragen än",
+  "Draw tonight's film, and it goes up here.": "Dra kvällens film, så kommer den upp här.",
+  "Intermission · back in {time}": "Paus · tillbaka om {time}",
+  "The film is on · {left} left · it ends around {end}": "Filmen pågår · {left} kvar · den slutar runt {end}",
 };

@@ -114,6 +114,11 @@ for (const [lang, mode, width] of [
         await page.click("#stDraw");
         await page.waitForFunction(() => !window.kuvert.app.station.busy && !document.getElementById("stTicket").hidden);
         await check("the station's ticket");
+        // And the board put up for the room.
+        await page.click("#stScreen");
+        await page.waitForFunction(() => "screen" in document.documentElement.dataset && !window.kuvert.app.station.busy);
+        await check("the big screen");
+        await page.evaluate(() => window.kuvert.app.station.screen.leave());
       }
     }
     if (!mode) {

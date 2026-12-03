@@ -120,10 +120,12 @@
     border-color: var(--brass-lo);
     background: var(--surface-3);
   }
+  /* "Won on the night", in the button's own colour: a quieter one fails on the ground the button takes under the pointer. */
   .plaque-film small {
     flex: none;
-    color: var(--muted);
+    color: inherit;
     font-size: var(--fs-1);
+    font-style: italic;
   }
   .plaque-film[aria-pressed="true"] {
     border-color: var(--brass);

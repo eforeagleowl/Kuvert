@@ -143,6 +143,7 @@
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
 <symbol id="i-train" viewBox="0 0 24 24"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" /><path d="m9 15-1-1" /><path d="m15 15 1-1" /><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" /><path d="m8 19-2 3" /><path d="m16 19 2 3" /></symbol>
 <symbol id="i-speech" viewBox="0 0 24 24"><path d="M5 5.5h14v9.5H11l-4 3.5V15H5z" /><path d="M9 9.5h6M9 12h4" /></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect width="20" height="15" x="2" y="7" rx="2" ry="2" /><path d="m17 2-5 5-5-5" /></symbol>
 <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol>
 <symbol id="crowns" viewBox="0 0 24 20"><path d="m1 8 v-5 l2.5 2 L6 1 l2.5 4 2.5-2 v5 z"/><path d="m13 8 v-5 l2.5 2 L18 1 l2.5 4 2.5-2 v5 z"/><path d="m7 18 v-5 l2.5 2 L12 11 l2.5 4 2.5-2 v5 z"/></symbol>
 <!-- A kurbits flower (Dalarna folk painting). Colors come from CSS. -->
@@ -495,6 +496,12 @@
       <button type="button" id="stDep" aria-pressed="true"><b lang="sv">Avgångar</b> <span>Departures</span></button>
       <button type="button" id="stArr" aria-pressed="false"><b lang="sv">Ankomster</b> <span>Arrivals</span></button>
     </div>
+    <!-- The big screen (js/station/bigscreen.js): tonight's departure, large, for the room. -->
+    <div class="st-tonight" id="stTonight" hidden>
+      <p class="st-tonight-kicker"><b id="stTonightSv"></b> <span id="stTonightEn"></span></p>
+      <p class="st-tonight-title" id="stTonightTitle"></p>
+      <p class="st-tonight-when" id="stTonightWhen"></p>
+    </div>
     <section class="st-board" aria-labelledby="stationHeading">
       <div class="st-board-top">
         <h2 class="st-title" id="stationHeading" tabindex="-1"><b lang="sv" id="stBoardSv">Avgångar</b><span id="stBoardEn">Departures</span></h2>
@@ -516,7 +523,9 @@
       <div class="st-toggles">
         <button class="st-tog" id="stSound" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>Sound</button>
         <button class="st-tog" id="stVoice" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-speech"/></svg>Announcer</button>
+        <button class="st-tog" id="stScreen" type="button" title="The board fills the screen, for the room: tonight's film, when it starts, and the boards in turn."><svg class="icon" aria-hidden="true"><use href="#i-tv"/></svg><span data-sg="War room">Big screen</span></button>
       </div>
+      <button class="st-screen-leave" id="stScreenLeave" type="button" data-sg="Stand down" hidden>Leave the big screen</button>
     </div>
     <p class="sr-only" id="stLive" aria-live="polite"></p>
     <div class="st-dispense">

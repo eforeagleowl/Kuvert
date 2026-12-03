@@ -30,6 +30,7 @@ test("a letter to yourself: sealed on the diary's page, handed over on Tonight w
   await page.fill("#letterText", WORDS);
   await page.click("#letterSeal");
   assert.equal(await toast(page, /^Sealed/), "Sealed. Kuvert hands it to you when its time has come.");
+  await page.waitForSelector("#letterList li");
   assert.deepEqual(await list(page), [["letter sealed", "Sealed 3 Dec 2026 | It opens at the 5th film: 2 films to go.", "Tear it up"]]);
   assert.equal(await page.inputValue("#letterText"), "");
   assert.equal(await page.textContent("#lettersNote"), "1 sealed");

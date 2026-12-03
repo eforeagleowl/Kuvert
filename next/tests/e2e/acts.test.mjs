@@ -62,7 +62,9 @@ test("before: a start time on the ticket says when it ends, and goes into a cale
   await page.dispatchEvent("#showAt", "change");
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1942-casablanca"));
   await page.waitForFunction(() => document.getElementById("pickTitle").textContent.includes("Casablanca"));
-  assert.equal(await page.inputValue("#showAt"), "");
+  // (The row follows the ticket on the page's next frame.)
+  await page.waitForFunction(() => document.getElementById("showAt").value === "");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("kuvert:evening:builtin") || "{}").film ?? null), "1992-unforgiven", "the plan kept is still the first film's own");
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
   assert.deepEqual(await problems(page), []);
   await context.close();

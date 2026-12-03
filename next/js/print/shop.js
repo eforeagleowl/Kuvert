@@ -61,13 +61,51 @@ export function stockFor(year, winner, c = inks()) {
 /** A mark's type as CSS writes a font. */
 export const fontOf = (mark, faces = FACES) => (mark.italic ? "italic " : "") + (mark.weight || 400) + " " + mark.size + "px " + (faces[mark.face || "body"] || mark.face);
 let pen = null;
+// How a canvas's type compares with the SVG press's. The stylesheet scales two of the faces (size-adjust in
+// css/fonts.css), and SVG type is the page's type; a canvas sets a face at the page's scale in one browser
+// and not in the next. So for each face the same words are set once as SVG and once on a canvas, and the
+// canvas's size is corrected by what that shows: both presses set type at the same size everywhere.
+const scales = new Map();
+let watching = false;
+export function canvasScale(mark, faces = FACES) {
+  if (!globalThis.document?.body) return 1;
+  const font = fontOf({ face: mark.face, weight: mark.weight, italic: mark.italic, size: 200 }, faces);
+  if (scales.has(font)) return scales.get(font);
+  // Until a face is here both are set in a stand-in: measured again once it has arrived.
+  if (!watching && document.fonts?.addEventListener) {
+    watching = true;
+    document.fonts.addEventListener("loadingdone", () => scales.clear());
+  }
+  const words = "Hamburgefonstiv 1942";
+  pen ||= document.createElement("canvas").getContext("2d");
+  pen.font = font;
+  const drawn = pen.measureText(words).width,
+    line = document.createElementNS(SVG_NS, "text"),
+    sheet = document.createElementNS(SVG_NS, "svg");
+  for (const [k, v] of Object.entries({ x: 0, y: 200, "font-family": faces[mark.face || "body"] || mark.face, "font-size": 200, "font-weight": mark.weight || 400, "font-style": mark.italic ? "italic" : "normal" })) line.setAttribute(k, v);
+  line.textContent = words;
+  for (const [k, v] of Object.entries({ width: 10, height: 10, "aria-hidden": "true" })) sheet.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ position: "absolute", left: "-9999px", top: "0", visibility: "hidden" })) sheet.style.setProperty(k, v);
+  sheet.append(line);
+  document.body.append(sheet);
+  const set = line.getComputedTextLength();
+  sheet.remove();
+  const scale = drawn > 0 && set > 0 && Math.abs(set / drawn - 1) > 0.004 ? set / drawn : 1;
+  scales.set(font, scale);
+  return scale;
+}
+/** A mark's type as a canvas is to be told it. */
+function canvasFont(mark, faces) {
+  const scale = canvasScale(mark, faces);
+  return scale === 1 ? fontOf(mark, faces) : fontOf({ ...mark, size: Math.round(mark.size * scale * 1000) / 1000 }, faces);
+}
 /** How wide a line of type runs, tracking included. Measured on a canvas; estimated where there is none (the tests). */
 export function widthOf(mark, faces = FACES) {
   const text = String(mark.text ?? ""),
     track = (mark.track || 0) * mark.size * Math.max(0, [...text].length - 1);
   if (!globalThis.document) return [...text].length * mark.size * (mark.face === "mono" ? 0.6 : 0.5) + track;
   pen ||= document.createElement("canvas").getContext("2d");
-  pen.font = fontOf(mark, faces);
+  pen.font = canvasFont(mark, faces);
   return pen.measureText(text).width + track;
 }
 /**
@@ -225,7 +263,7 @@ export function inkOn(ctx, marks, faces = FACES) {
       shape({ ...m, fill: null }, path);
     } else if (m.k === "path") shape(m, new Path2D(m.d));
     else if (m.k === "text") {
-      ctx.font = fontOf(m, faces);
+      ctx.font = canvasFont(m, faces);
       ctx.fillStyle = m.fill || "#000";
       ctx.textBaseline = "alphabetic";
       const text = String(m.text ?? ""),
@@ -237,9 +275,12 @@ export function inkOn(ctx, marks, faces = FACES) {
       ctx.translate(start, m.y);
       ctx.scale(squeeze, 1);
       ctx.textAlign = "left";
-      // Tracked type goes down letter by letter: not every browser's canvas spaces letters itself.
+      // Tracked type: spaced by the canvas itself where it can (as the page spaces it, letter widths unrounded),
+      // and put down letter by letter where it can't.
+      const spaces = !!m.track && "letterSpacing" in ctx;
+      if (spaces) ctx.letterSpacing = m.track * m.size + "px";
       const set = (put) => {
-        if (!m.track) return put(text, 0);
+        if (!m.track || spaces) return put(text, 0);
         let x = 0;
         for (const ch of text) {
           put(ch, x);

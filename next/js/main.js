@@ -144,8 +144,43 @@ const part = (name, load, methods, styles = []) =>
     methods,
     (real) => (app[name] = real),
     // Asked for by a tap, and it couldn't be fetched: say so. (What Kuvert asks for by itself asks quietly.)
-    () => app.toast.show(t("That couldn't be fetched. Check your connection and try again.")),
+    () => {
+      app.toast.show(t("That couldn't be fetched. Check your connection and try again."));
+      stuck(name);
+    },
   ));
+// Some browsers remember a script they couldn't fetch, and never ask for it again while the page lives: the
+// part it belongs to would stay out of reach however good the connection has become. So the second time the
+// same thing can't be had, Kuvert looks whether it can be reached at all; if it can, the page starts again
+// (on the page that was asked for), which is the one way through. What you did is saved by then; and it
+// never starts again over something that isn't: words being typed, an open dialog, the big screen.
+const unfetched = new Set();
+const midway = () =>
+  store.dirty ||
+  store.writeLocked ||
+  !!document.querySelector("dialog[open]") ||
+  !!document.fullscreenElement ||
+  "screen" in document.documentElement.dataset ||
+  [...document.querySelectorAll("textarea, input")].some((field) => /^(text|search|url|email|number|)$/.test(field.getAttribute("type") || "") && field.value !== field.defaultValue && field.getClientRects().length > 0);
+async function stuck(what, route = null) {
+  if (!unfetched.has(what)) return void unfetched.add(what);
+  if (midway()) return;
+  try {
+    if (!(await fetch("./manifest.webmanifest?reach=" + Date.now(), { cache: "no-store" })).ok) return;
+  } catch {
+    return; // out of reach: the message stands, and it can be tried again
+  }
+  if (midway()) return;
+  try {
+    // Once a minute at most (as js/update.js): a script that is truly gone never has the page starting over and over.
+    if (Date.now() - (Number(sessionStorage.getItem("kuvert:restarted")) || 0) < 60000) return;
+    sessionStorage.setItem("kuvert:restarted", String(Date.now()));
+  } catch {
+    return;
+  }
+  if (route) history.replaceState({ page: route }, "", "#" + route);
+  location.reload();
+}
 part("dialogs", async () => new (await import("./ui/dialogs.js")).Dialogs(app), ["confirm", "editDate", "editReview", "editMoods", "openCode", "readProgress", "requestRestore", "resumePendingRestore", "letterboxd", "listDraft", "lightbox"]);
 part("share", async () => new (await import("./share/images.js")).Share(app), ["ticket", "ranking", "year", "milestone", "deliver"]);
 // The pages that list films show their facts, so they wait for those too.
@@ -270,7 +305,16 @@ app.router = {
     return Promise.all(missing.map((part) => app[part].ready()))
       .then(
         () => (wanted === name ? place(name, opts) : undefined),
-        () => void (wanted === name && app.toast.show(t("That page couldn't be fetched. Check your connection and try again."))),
+        () => {
+          if (wanted !== name) return;
+          app.toast.show(t("That page couldn't be fetched. Check your connection and try again."));
+          // A visit that began on that page has no page to stay on: Tonight, which is always here.
+          if (!page) {
+            history.replaceState({ page: "tonight" }, "", "#tonight");
+            place("tonight", { push: false, focus: false });
+          }
+          stuck("page " + name, name);
+        },
       )
       .finally(() => {
         if (document.documentElement.dataset.fetching === name) delete document.documentElement.dataset.fetching;

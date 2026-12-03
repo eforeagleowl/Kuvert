@@ -96,6 +96,14 @@ every sheet keeps its place in the cascade; `sheet()` turns it on. On any visit 
 service worker already has everything, so "fetched" is a read from the device. `app.warm()` fetches the
 rest once the page has settled.
 
+Some browsers never ask twice for a script they couldn't fetch: for as long as the page lives, that part
+stays out of reach. So the second time the same thing can't be had, `stuck()` in `js/main.js` looks
+whether Kuvert can be reached at all, and if it can, starts the page again on the page that was asked
+for. It never does so over something that isn't saved (words being typed, an open dialog, the big
+screen, progress that couldn't be written), and once a minute at most, so a script that is truly gone
+never has the page starting over and over. A visit that begins on a page it can't fetch begins on
+Tonight, and says why.
+
 The unit test `tests/unit/start.test.mjs` walks the import graph and fails if a page, a dialog or a
 picture finds its way back onto the path to the first screen.
 

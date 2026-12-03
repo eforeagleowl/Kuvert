@@ -159,10 +159,78 @@ test("a page that can't be fetched says so and leaves you where you were; it ope
   await page.waitForSelector("#toast:not([hidden])");
   assert.equal(await page.textContent("#toastText"), "That page couldn't be fetched. Check your connection and try again.");
   assert.deepEqual(await page.evaluate(() => [window.kuvert.app.router.page, document.getElementById("page-tonight").hidden, location.hash]), ["tonight", false, "#tonight"]);
+  // (A browser that asks for the script again gets it now. One that remembers it couldn't be fetched is
+  // helped through by Kuvert starting again on that page: either way the Library is there.)
   down = false;
   await page.click('a[data-route="library"]:visible');
-  await page.waitForFunction(() => window.kuvert.app.router.page === "library");
+  await page.waitForFunction(() => window.kuvert?.settled && window.kuvert.app.router.page === "library");
   await page.waitForSelector("#list li", { state: "visible" });
+  assert.deepEqual(page.problems.filter((p) => p.startsWith("pageerror")), [], "nothing was left unhandled");
+  await context.close();
+});
+
+test("a browser that never asks twice for a script it couldn't fetch: Kuvert starts again on the page asked for, once it can be reached", async () => {
+  const context = await newContext();
+  // The script can't be had for as long as this page lives, whatever the connection does: as in a browser
+  // that remembers the failure. A page started afresh gets it.
+  let remembered = true,
+    asked = 0;
+  await context.route("**/js/views/stats.js", (route) => (++asked, remembered ? route.abort() : route.continue()));
+  const page = await openPage(context, "/", { cold: true });
+  await page.evaluate(() => (window.__first = true));
+  page.on("framenavigated", () => (remembered = false));
+  await page.click('a[data-route="stats"]:visible');
+  await page.waitForSelector("#toast:not([hidden])");
+  assert.equal(await page.textContent("#toastText"), "That page couldn't be fetched. Check your connection and try again.");
+  // Once is no reason to start again: the page is as it was.
+  await page.waitForTimeout(300);
+  assert.deepEqual(await page.evaluate(() => [window.__first === true, window.kuvert.app.router.page]), [true, "tonight"]);
+  // The second time, with Kuvert within reach: it starts again, on Stats.
+  await page.click('a[data-route="stats"]:visible');
+  await page.waitForFunction(() => window.__first === undefined && window.kuvert?.settled && window.kuvert.app.router.page === "stats");
+  assert.equal(await page.evaluate(() => location.hash), "#stats");
+  assert.ok(asked >= 2);
+  await context.close();
+});
+
+test("Kuvert never starts again over something of yours, nor when it can't be reached, nor over and over; a visit that begins on a page it can't fetch begins on Tonight", async () => {
+  // Here the script is gone for good, whatever is tried.
+  const context = await newContext();
+  await context.route("**/js/views/stats.js", (route) => route.abort());
+  const page = await openPage(context, "/", { cold: true });
+  const again = async () => {
+    await page.evaluate(() => window.kuvert.app.toast.hide());
+    await page.click('a[data-route="stats"]:visible');
+    await page.waitForSelector("#toast:not([hidden])");
+    await page.waitForTimeout(400);
+    return page.evaluate(() => [window.__first === true, window.kuvert.app.router.page, location.hash]);
+  };
+  // A letter is being written on the diary's page: asked for twice and more, Stats can't be had, and the words stay.
+  await page.evaluate(() => window.kuvert.app.router.show("diary"));
+  await page.waitForFunction(() => window.kuvert.app.router.page === "diary");
+  await page.fill("#letterText", "Dear me,");
+  await page.evaluate(() => (window.__first = true));
+  assert.deepEqual(await again(), [true, "diary", "#diary"]);
+  assert.deepEqual(await again(), [true, "diary", "#diary"]);
+  assert.deepEqual(await again(), [true, "diary", "#diary"]);
+  assert.equal(await page.inputValue("#letterText"), "Dear me,");
+  // Nothing of yours is under way, but Kuvert is out of reach altogether: the message stands, and the page with it.
+  await page.fill("#letterText", "");
+  let reachable = false;
+  await context.route("**/manifest.webmanifest*", (route) => (reachable ? route.continue() : route.abort()));
+  assert.deepEqual(await again(), [true, "diary", "#diary"]);
+  // Within reach: it starts again, on Stats. Which still can't be had, so the visit begins on Tonight, and says why.
+  reachable = true;
+  await page.click('a[data-route="stats"]:visible');
+  await page.waitForFunction(() => window.__first === undefined && window.kuvert?.settled && window.kuvert.app.router.page === "tonight");
+  await page.waitForSelector("#toast:not([hidden])");
+  assert.equal(await page.textContent("#toastText"), "That page couldn't be fetched. Check your connection and try again.");
+  assert.deepEqual(await page.evaluate(() => [location.hash, document.documentElement.dataset.page, document.getElementById("page-tonight").hidden, document.querySelector('a[data-route="tonight"][aria-current="page"]') !== null]), ["#tonight", "tonight", false, true]);
+  await page.waitForSelector("#drawBtn", { state: "visible" });
+  // And not over and over: asked for again and again within the minute, the page stays as it is.
+  await page.evaluate(() => (window.__first = true));
+  assert.deepEqual(await again(), [true, "tonight", "#tonight"]);
+  assert.deepEqual(await again(), [true, "tonight", "#tonight"]);
   assert.deepEqual(page.problems.filter((p) => p.startsWith("pageerror")), [], "nothing was left unhandled");
   await context.close();
 });

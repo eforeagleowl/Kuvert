@@ -97,6 +97,7 @@ export class Letters {
     $("letterText").value = "";
     this.app.play("seal");
     toast.show(t("Sealed. Kuvert hands it to you when its time has come."));
+    this.render(); // the letter is on the list as the toast says so
     this.app.renderSoon();
   }
   /** Opens a letter whose time has come (or one opened before), and shows it. */
@@ -107,6 +108,7 @@ export class Letters {
     if (!letter.opened) {
       diary.write("letter", [{ f: "$letter:" + id, k: "opened", v: Date.now() }]);
       this.app.play("open");
+      this.render();
       this.app.renderSoon();
     }
     const day = letter.written ? dayOf(letter.written) : "";
@@ -131,6 +133,7 @@ export class Letters {
     diary.write("letter", [{ f: "$letter:" + letter.id, k: "letter", v: null }]);
     this.app.play("tear");
     toast.show(letter.opened ? t("The letter is thrown away.") : t("The letter is torn up."));
+    this.render();
     this.app.renderSoon();
   }
 }

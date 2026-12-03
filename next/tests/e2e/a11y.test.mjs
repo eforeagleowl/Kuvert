@@ -99,6 +99,15 @@ for (const [lang, mode, width] of [
           for (const f of [...vote.films, ...decided.films]) store.markSeen(f.id, true);
           store.judge(decided.winner.id, "no", decided.films[1].id);
         });
+      // The diary with letters to yourself: one sealed, one whose time has come.
+      if (name === "diary" && mode !== "seagal")
+        await page.evaluate(async () => {
+          const { newLetter } = await import("./js/state/letters.js");
+          const { diary } = window.kuvert.app;
+          diary.write("letter", [{ f: "$letter:waits", k: "letter", v: newLetter("Not yet.", { at: "finale" }, { seen: 3 }) }]);
+          diary.write("letter", [{ f: "$letter:due", k: "letter", v: newLetter("Dear me,\nhere we are.", { at: "films", n: 1 }, { seen: 0 }) }]);
+          window.kuvert.app.render();
+        });
       if (name === "map") {
         await page.waitForSelector("#mapArt svg");
         await page.evaluate(() => window.kuvert.app.mapPage.pick(window.kuvert.app.catalog.films[12].id));
@@ -108,6 +117,13 @@ for (const [lang, mode, width] of [
       if (name === "library") await page.evaluate(() => window.kuvert.app.library.setBackfill(true));
       await page.waitForTimeout(400);
       await check(name);
+      // A letter, opened and read.
+      if (name === "diary" && mode !== "seagal") {
+        await page.evaluate(() => window.kuvert.app.letters.open("due"));
+        await page.waitForSelector("#letterDialog[open]");
+        await check("a letter", "#letterDialog");
+        await page.evaluate(() => document.getElementById("letterDialog").close());
+      }
       // The station's printed ticket too (Kuvert C's, Union Station's or the depot's).
       if (name === "station") {
         await page.waitForFunction(() => window.kuvert.app.station.fontsReady && !window.kuvert.app.station.busy);

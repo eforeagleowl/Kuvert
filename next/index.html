@@ -100,6 +100,7 @@
 <link rel="modulepreload" href="js/views/group.js">
 <link rel="modulepreload" href="js/state/group.js">
 <link rel="modulepreload" href="js/state/shared.js">
+<link rel="modulepreload" href="js/state/letters.js">
 <link rel="modulepreload" href="js/lazy.js">
 <!-- </preload> -->
 <script type="module" src="js/main.js"></script>
@@ -237,6 +238,13 @@
       <h2 id="rematchTitle"></h2>
       <p id="rematchText"></p>
       <div class="row" id="rematchActions"></div>
+    </section>
+    <!-- A letter from yourself whose time has come (js/state/letters.js; js/views/letters.js opens it). -->
+    <section class="letter-note card" id="letterReady" aria-labelledby="letterReadyTitle" hidden>
+      <p class="kicker" lang="sv">Brev</p>
+      <h2 id="letterReadyTitle">A letter from yourself</h2>
+      <p id="letterReadyText"></p>
+      <div class="row"><button class="btn btn-primary btn-sm" id="letterReadyOpen" type="button">Open it</button></div>
     </section>
     <div class="stage" id="stage" data-state="closed">
       <div class="nixie" id="nixie">
@@ -759,6 +767,21 @@
       <div class="then-jumps" id="thenJumps" role="group" aria-label="Jump to an evening"></div>
     </section>
 
+    <!-- Letters to yourself (js/views/letters.js): written and sealed here, handed over on Tonight. -->
+    <section class="block" id="lettersBlock" aria-labelledby="lettersHeading">
+      <div class="block-head"><h2 id="lettersHeading">Letters to yourself</h2><span class="fine" id="lettersNote" role="status"></span></div>
+      <p class="paper-lede">Write to the you who has watched more films than you have now. The letter is sealed, and Kuvert hands it over when its time has come.</p>
+      <form class="letter-form" id="letterForm">
+        <label class="field"><span>Dear future me</span><textarea id="letterText" rows="4" required></textarea></label>
+        <div class="row">
+          <label class="field letter-when"><span>To be opened</span><select id="letterOpens"></select></label>
+          <button class="btn btn-primary" id="letterSeal" type="submit">Seal the letter</button>
+        </div>
+        <p class="fine">Sealed, not secret: Kuvert won't show it before its time, but it is kept with your progress in this browser, in your backups and in what you sync. It is not locked away.</p>
+      </form>
+      <ul class="letters" id="letterList"></ul>
+    </section>
+
     <section class="block" aria-labelledby="daysHeading">
       <div class="block-head"><h2 id="daysHeading">Evening by evening</h2><span class="fine" id="diarySummary"></span></div>
       <p class="fine" id="diaryEmpty" hidden>Nothing here yet. Open the envelope: the diary starts with the first film you draw.</p>
@@ -1203,6 +1226,14 @@
     <button class="btn btn-primary" id="confirmYes" type="button"></button>
     <button class="btn btn-quiet" id="confirmNo" type="button">Cancel</button>
   </div>
+</dialog>
+<!-- A letter from yourself, opened (js/views/letters.js). -->
+<dialog class="letter-dialog" id="letterDialog" aria-labelledby="letterTitle">
+  <p class="kicker" lang="sv">Brev</p>
+  <h2 id="letterTitle">A letter from yourself</h2>
+  <p class="letter-date" id="letterWhen"></p>
+  <div class="letter-body" id="letterBody"></div>
+  <div class="row"><button class="btn btn-ink" id="letterClose" type="button">Fold it away</button></div>
 </dialog>
 <!-- Lights down (js/views/acts.js): the page goes dark and quiet while the film runs. -->
 <dialog class="lights" id="lightsDialog" aria-labelledby="lightsTitle">

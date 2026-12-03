@@ -24,7 +24,7 @@ export function say(turn, { catalog, diary, byId = null }) {
     return back && back.a !== "undo" ? t("Stepped back: {what}", { what: say(back, { catalog, diary, byId }) }) : t("Took a change back");
   }
   if (turn.a === "reset") return t("Cleared all progress");
-  if (one("letter")) return t("Wrote a letter to yourself");
+  if (one("letter")) return one("letter").v ? t("Wrote a letter to yourself") : t("Tore up a letter to yourself");
   if (one("opened")) return t("Opened a letter from yourself");
 
   // Several films at once: a restore, the other device, films that came along from another list.

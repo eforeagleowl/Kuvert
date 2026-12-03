@@ -232,3 +232,119 @@
     }
   }
 }
+
+/* ---------------------------------------------------------------- letters to yourself (js/views/letters.js)
+   Their part of the diary's page, and the letter as it is read. (This sheet is turned on for the letter
+   too, when one is opened from Tonight.) */
+@layer pages {
+  .letter-form {
+    display: grid;
+    gap: var(--s-3);
+    max-width: 640px;
+    margin-top: var(--s-3);
+  }
+  .letter-form textarea {
+    min-height: 7em;
+    resize: vertical;
+    font: italic 500 var(--fs-4) / 1.5 var(--font-display);
+  }
+  .letter-form .row {
+    align-items: end;
+  }
+  .letter-when {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  .letters {
+    display: grid;
+    gap: var(--s-2);
+    max-width: 640px;
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .letters:empty {
+    display: none;
+  }
+  /* A letter where it waits. */
+  .letter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-2);
+    background: color-mix(in oklab, var(--surface) 88%, transparent);
+  }
+  .letter > .icon {
+    grid-row: span 2;
+    width: 20px;
+    height: 20px;
+    margin-top: 3px;
+    color: var(--muted);
+  }
+  .letter.ready > .icon {
+    color: var(--brass);
+  }
+  .letter p {
+    margin: 0;
+  }
+  .letter strong {
+    display: block;
+    color: var(--paper);
+    font: 600 var(--fs-4) / 1.3 var(--font-display);
+  }
+  .letter span {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-2);
+  }
+  .letter.ready {
+    border-color: var(--brass-lo);
+    background-color: var(--brass-wash);
+  }
+  .letter.ready span {
+    color: var(--brass);
+  }
+  .letter-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--s-4);
+    font-size: var(--fs-2);
+  }
+  .letter-links .link {
+    min-height: 28px;
+  }
+  /* The letter, read: paper, ink, and the hand it was written in. */
+  dialog.letter-dialog {
+    width: min(600px, calc(100vw - 32px));
+    padding: clamp(20px, 5vw, 40px);
+    border-color: var(--paper-line);
+    background: var(--paper-texture, none), var(--paper);
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+  .letter-dialog .kicker {
+    color: var(--ink-2);
+  }
+  .letter-dialog h2 {
+    color: var(--ink);
+  }
+  .letter-date {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--fs-2);
+  }
+  .letter-body {
+    display: grid;
+    gap: 0.7em;
+    padding: var(--s-3) 0;
+    border-block: 1.5px dashed var(--paper-line);
+    color: var(--ink);
+    font: italic 500 var(--fs-5) / 1.5 var(--font-display);
+    overflow-wrap: anywhere;
+  }
+  .letter-body p {
+    margin: 0;
+  }
+}

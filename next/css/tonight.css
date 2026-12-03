@@ -1853,7 +1853,9 @@
     color: var(--muted);
     font-size: var(--fs-2);
   }
-  .rematch {
+  /* (A letter from yourself whose time has come stands over the envelope the same way: js/views/letters.js.) */
+  .rematch,
+  .letter-note {
     display: grid;
     gap: var(--s-2);
     justify-items: center;
@@ -1862,18 +1864,18 @@
     padding: var(--s-4);
     text-align: center;
   }
-  .rematch h2 {
+  :is(.rematch, .letter-note) h2 {
     color: var(--paper);
     font: 600 var(--fs-5) / 1.2 var(--font-display);
     text-wrap: balance;
   }
-  .rematch p:not(.kicker) {
+  :is(.rematch, .letter-note) p:not(.kicker) {
     max-width: 52ch;
     color: var(--muted);
     font-size: var(--fs-3);
     text-wrap: balance;
   }
-  .rematch .row {
+  :is(.rematch, .letter-note) .row {
     justify-content: center;
   }
   .sleepy-note span {

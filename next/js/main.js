@@ -29,6 +29,8 @@ import { InstallHint } from "./ui/install.js";
 import { Rails } from "./views/rails.js";
 import { GroupNight } from "./views/group.js";
 import { carryWatched } from "./state/shared.js";
+import { due as dueLetters } from "./state/letters.js";
+import { todayISO, isoDay, dateFull } from "./state/dates.js";
 import { PALETTES } from "./data/catalogue.js";
 import { KEYS } from "./compat/keys.js";
 import { t, translatePage, localized } from "./i18n/index.js";
@@ -39,7 +41,7 @@ import { later, sheet } from "./lazy.js";
 const arrivalHash = location.hash;
 const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
 /** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
-const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
+const NEEDS = { station: ["station"], journeys: ["journeys"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
 /** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, and to Stats the pages behind its doors. */
 const TAB = { station: "tonight", club: "journeys", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
 
@@ -153,6 +155,8 @@ part("stats", async () => (await app.library.ready(), new (await import("./views
 part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile", "switchList"], ["css-settings"]);
 // The diary's page is one of Stats' and wears its styles.
 part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);
+// Letters to yourself: written on the diary's page, and opened from Tonight when their time has come.
+part("letters", async () => new (await import("./views/letters.js")).Letters(app), ["render", "open"], ["css-diary"]);
 // The evening in three acts, on an open ticket: a start time, lights down, an intermission (js/views/acts.js).
 part("acts", async () => (await app.facts, new (await import("./views/acts.js")).Acts(app)), ["render"], ["css-acts"]);
 // The rematch: a winner drawn with a film it beat, on Tonight (js/views/rematch.js).
@@ -329,6 +333,7 @@ app.group = new GroupNight(app);
 $("openPassport").addEventListener("click", () => app.journeys.ready().then((journeys) => journeys.passport.show()));
 $("saveLibrary").addEventListener("click", () => app.journeys.backup());
 $("rematchLink").addEventListener("click", () => app.rematch.draw());
+$("letterReadyOpen").addEventListener("click", () => app.letters.open($("letterReady").dataset.letter));
 // SEAGAL, behind "for the brave.": its skin is on before the first paint (js/boot.js); its words here.
 const seagalMode = seagal ? await import("./fun/seagal.js") : null;
 seagalMode?.installSeagal(app);
@@ -386,6 +391,14 @@ function render() {
   // A rematch under way has its card over the envelope; the way to draw one stands under it.
   if (app.rematch.loaded) app.rematch.render();
   else $("rematchLink").hidden = seagal || !catalog.hasShelves || app.stage.open || app.stage.busy;
+  // A letter from yourself whose time has come waits over the closed envelope (js/state/letters.js).
+  const post = seagal ? [] : dueLetters(diary.letters(), { seen: n, total, today: todayISO() });
+  $("letterReady").hidden = !post.length || app.stage.open || app.stage.busy;
+  if (post.length) {
+    const day = post[0].written ? dateFull(isoDay(new Date(post[0].written))) : "";
+    $("letterReady").dataset.letter = post[0].id;
+    $("letterReadyText").textContent = (day ? t("You wrote it on {day}.", { day }) : "") + " " + (post.length > 1 ? t("Its time has come, and {n} more are waiting behind it.", { n: post.length - 1 }) : t("Its time has come."));
+  }
   // The horse notices the film whose ticket is open.
   app.horse.notice(app.stage.open && !app.stage.busy ? app.stage.shown : null);
   app.horse.render();
@@ -397,7 +410,10 @@ function render() {
   if (page === "club" && !app.club.client.room) app.club.render();
   if (page === "library") app.library.render();
   if (page === "stats") app.stats.render();
-  if (page === "diary") app.diaryPage.render();
+  if (page === "diary") {
+    app.diaryPage.render();
+    app.letters.render();
+  }
   if (page === "paper") app.paperPage.render();
   if (page === "academy") app.academyPage.render();
   if (page === "map") app.mapPage.render();

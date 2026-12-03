@@ -2,7 +2,7 @@
 // or a browser clearing data for space or after weeks away. So Kuvert asks the browser to keep it,
 // makes a copy easy to put somewhere else, and reminds you on Tonight when there's no recent copy.
 import { KEYS, BACKUP_FILE } from "../compat/keys.js";
-import { download } from "./files.js";
+import { download, backupText } from "./files.js";
 import { t } from "../i18n/index.js";
 
 const DAY = 864e5;
@@ -56,7 +56,7 @@ export class Safekeeping {
   }
 
   backupFile(data = this.store.data()) {
-    return new File([JSON.stringify(data, null, 2)], BACKUP_FILE, { type: "application/json" });
+    return new File([backupText(data, this.files.travels?.out())], BACKUP_FILE, { type: "application/json" });
   }
   /** The share sheet can take a file here (phones, Safari): Notes, Files, iCloud Drive, Mail… */
   get canShareFile() {
@@ -88,7 +88,7 @@ export class Safekeeping {
         if (e.name === "AbortError") return null;
       }
     }
-    download(JSON.stringify(data, null, 2), BACKUP_FILE);
+    download(backupText(data, this.files.travels?.out()), BACKUP_FILE);
     this.store.recordBackup(data, "download");
     this.ask();
     return "downloaded";

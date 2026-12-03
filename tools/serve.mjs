@@ -25,7 +25,8 @@ const TYPES = {
 };
 
 /**
- * `root` defaults to this repo; `setRoot` swaps it while running (a deploy, for upgrade tests).
+ * `root` defaults to this repo; `setRoot` swaps it while running (a deploy, for upgrade tests), and the
+ * mounts with it when it is given new ones.
  * `mounts` serves other folders at addresses of their own: { "/classic/": "/path/to/folder" }.
  * `files` serves a file's text in place of the one on disk: { "/index.html": "<!doctype html>..." }.
  */
@@ -56,7 +57,16 @@ export function serve(port = 0, { root = ROOT, mounts = {}, files = {} } = {}) {
     }
   });
   return new Promise((resolve) =>
-    server.listen(port, "127.0.0.1", () => resolve({ server, url: "http://127.0.0.1:" + server.address().port, setRoot: (dir) => (root = dir) })),
+    server.listen(port, "127.0.0.1", () =>
+      resolve({
+        server,
+        url: "http://127.0.0.1:" + server.address().port,
+        setRoot: (dir, others = mounts) => {
+          root = dir;
+          mounts = others;
+        },
+      }),
+    ),
   );
 }
 

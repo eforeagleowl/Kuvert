@@ -7,9 +7,9 @@ import { KEYS } from "../compat/keys.js";
 import { CEREMONIES } from "../data/ceremonies.js";
 import { KUVERT } from "../data/catalogue.js";
 import { listed } from "../data/films.js";
-import { buildListDefinition, readCustomLists, writeCustomLists, supersede, renameSave } from "../data/lists.js";
+import { buildListDefinition, readCustomLists, writeCustomLists, supersede, renameSave, GALA_LIST_ID } from "../data/lists.js";
 
-export const GALA_LIST_ID = "gala";
+export { GALA_LIST_ID };
 // Bump when the ballots change, so installed copies are rebuilt (ids stay, so progress stays).
 const GALA_VERSION = 2; // 2: "Les Misérables" (2012) spelled right
 export const GALA = {

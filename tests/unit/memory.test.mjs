@@ -38,12 +38,13 @@ test("on this day: the film watched when this evening last came round", () => {
   assert.equal(onThisDay(watched(), catalog, evening), null);
   // Watched this year, on other days, or with no date: nothing to remember.
   assert.equal(onThisDay(watched([a, "2026-11-23", 5], [b, "2025-11-22", 5], [c, null, 5]), catalog, evening), null);
-  assert.deepEqual(onThisDay(watched([a, "2025-11-23", 4.5]), catalog, evening), { film: a, years: 1, rating: 4.5, more: 0 });
+  assert.deepEqual(onThisDay(watched([a, "2025-11-23", 4.5]), catalog, evening), { film: a, years: 1, rating: 4.5, line: "", more: 0 });
   // No stars: remembered all the same.
-  assert.deepEqual(onThisDay(watched([a, "2023-11-23"]), catalog, evening), { film: a, years: 3, rating: null, more: 0 });
+  assert.deepEqual(onThisDay(watched([a, "2023-11-23"]), catalog, evening), { film: a, years: 3, rating: null, line: "", more: 0 });
   // The nearest year wins; within it the film rated highest, and the others that evening are counted.
   const several = watched([a, "2022-11-23", 5], [b, "2025-11-23", 3], [c, "2025-11-23", 4], [d, "2025-11-23"]);
-  assert.deepEqual(onThisDay(several, catalog, evening), { film: c, years: 1, rating: 4, more: 2 });
+  assert.deepEqual(onThisDay(several, catalog, evening), { film: c, years: 1, rating: 4, line: "", more: 2 });
+  // (The line you wrote that night comes with it: tests/unit/showtime.test.mjs.)
   // Kuvert's evening lasts until four: at two in the morning it is still the 23rd, at five it is the 24th.
   assert.equal(onThisDay(watched([a, "2025-11-23", 4]), catalog, at("2026-11-24T02:00:00")).film, a);
   assert.equal(onThisDay(watched([a, "2025-11-23", 4]), catalog, at("2026-11-24T05:00:00")), null);

@@ -7,7 +7,7 @@ import { readCustomLists, writeCustomLists, exportableList } from "../data/lists
 import { download } from "../storage/files.js";
 import { readLetterboxd, letterboxdPlan, listRowsFromText } from "../import/importers.js";
 import { progressSignature } from "../compat/serialize.js";
-import { soundsOn } from "../ui/sounds.js";
+import { soundsOn, touchOn, canBuzz } from "../ui/sounds.js";
 import { plural } from "../state/stats.js";
 import { LANG, LOCALE, swedish, t } from "../i18n/index.js";
 
@@ -21,7 +21,7 @@ const regionName = (code) => {
   }
 };
 
-export const APP_VERSION = "5.0";
+export const APP_VERSION = "6.0";
 
 export class Settings {
   constructor(app) {
@@ -131,7 +131,7 @@ export class Settings {
       this.loader?.controller.abort();
       this.providerRun++;
       this.providerLoading = false;
-      app.library.stopPosters();
+      app.library.loaded?.stopPosters();
       app.details.cache.clear();
       store.setTmdbToken(null);
       $("tmdbTok").value = "";
@@ -197,6 +197,7 @@ export class Settings {
       writeCustomLists(storage, lists);
       try {
         storage.removeItem(app.list.storageKey);
+        storage.removeItem(KEYS.diary(app.list.id)); // its diary goes with it
       } catch {}
       storage.setItem(KEYS.activeList, "builtin");
       location.reload();
@@ -249,14 +250,28 @@ export class Settings {
       },
       "change",
     );
+    // A small buzz: offered where the device can give one.
+    $("paperTouchWrap").hidden = !canBuzz();
+    $("paperTouch").checked = touchOn(storage);
+    on(
+      "paperTouch",
+      (e) => {
+        try {
+          storage.setItem(KEYS.touch, e.target.checked ? "on" : "off");
+        } catch {}
+        if (e.target.checked) app.play("stamp");
+      },
+      "change",
+    );
     // With the release this device is running, for anyone reporting a problem: the worker names its
     // cache after it (sw.js). The first visit has no cache yet, and shows the version alone.
     $("aboutVersion").textContent = APP_VERSION;
     globalThis.caches
       ?.keys()
       .then((keys) => {
-        const release = keys.find((k) => /^kvapp-[0-9a-f]{12}$/.test(k));
-        if (release) $("aboutVersion").textContent = APP_VERSION + t(" · release ") + release.slice(6, 14);
+        const family = "kv2-";
+        const release = keys.find((k) => k.startsWith(family) && /^[0-9a-f]{12}$/.test(k.slice(family.length)));
+        if (release) $("aboutVersion").textContent = APP_VERSION + t(" · release ") + release.slice(family.length, family.length + 8);
       })
       .catch(() => {});
     on("aboutLink", () => this.open("aboutSection"));
@@ -307,7 +322,7 @@ export class Settings {
 
   // ------------------------------------------------ backup status and the save line
   renderBackup() {
-    const { store, sync, files } = this.app;
+    const { store, sync } = this.app;
     const last = store.lastBackup;
     const stale = !last || last.signature !== progressSignature(store.data());
     let text = !last
@@ -322,9 +337,7 @@ export class Settings {
     $("backupStatus").textContent = text;
     $("storageStatus").textContent = this.app.safekeeping.statusText();
     $("backupStatus").classList.toggle("warn", warn);
-    const line = $("saveState");
-    line.textContent = this.app.seagal ? files.message().replace(/Saved in this browser/, "Intel secured").replace(/ watched/, " neutralized") : files.message();
-    line.classList.toggle("warn", files.warn || store.dirty);
+    this.app.saveLine(); // the line under every page says the same (js/main.js)
   }
 
   // ------------------------------------------------ sync

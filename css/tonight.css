@@ -212,6 +212,16 @@
   .dala {
     overflow: visible;
   }
+  /* Tonight's film is a horror film: the horse ducks out of sight, ears and eyes over the edge (js/ui/horse.js). */
+  .hast.hides .hast-art {
+    overflow: clip;
+  }
+  .hast-art svg {
+    transition: translate 0.5s var(--ease);
+  }
+  .hast.hides .hast-art svg {
+    translate: 0 48%;
+  }
   .hast.nod svg {
     animation: horse-nod 0.75s var(--ease) both;
   }
@@ -679,6 +689,10 @@
       height var(--resize);
   }
   .case-no {
+    display: none;
+  }
+  /* SEAGAL's stamps on the ticket (css/seagal.css): in any other mode the place kept for them takes no room. */
+  .case-stamps:empty {
     display: none;
   }
   /* The envelope collects a mark for each milestone earned (js/ui/marks.js), each in its own place on
@@ -1498,6 +1512,20 @@
     color: var(--ink-2);
     font-size: var(--fs-2);
   }
+  /* On the night itself: one line to remember the film by. */
+  .wp-oneline {
+    display: grid;
+    gap: 4px;
+    color: var(--ink-2);
+    font-size: var(--fs-2);
+  }
+  .wp-oneline input {
+    width: 100%;
+    border-color: var(--paper-line);
+    background: color-mix(in oklab, var(--paper) 70%, white);
+    color: var(--ink);
+    font: italic 500 1.1rem var(--font-display);
+  }
   .wp-verdict {
     display: flex;
     flex-wrap: wrap;
@@ -1809,9 +1837,46 @@
     color: var(--brass);
     white-space: nowrap;
   }
+  /* What you wrote to remember it by, that night. */
+  .memory .memory-line {
+    display: block;
+    margin-top: 2px;
+    color: var(--text);
+    font: italic 500 1.02rem / 1.35 var(--font-display);
+  }
   .sleepy-note {
     color: var(--muted);
     font-size: var(--fs-2);
+  }
+  /* The rematch (js/views/rematch.js): its way in under the envelope, and its card above it. */
+  .rematch-link {
+    color: var(--muted);
+    font-size: var(--fs-2);
+  }
+  /* (A letter from yourself whose time has come stands over the envelope the same way: js/views/letters.js.) */
+  .rematch,
+  .letter-note {
+    display: grid;
+    gap: var(--s-2);
+    justify-items: center;
+    width: min(640px, 100%);
+    margin: 0 auto var(--s-4);
+    padding: var(--s-4);
+    text-align: center;
+  }
+  :is(.rematch, .letter-note) h2 {
+    color: var(--paper);
+    font: 600 var(--fs-5) / 1.2 var(--font-display);
+    text-wrap: balance;
+  }
+  :is(.rematch, .letter-note) p:not(.kicker) {
+    max-width: 52ch;
+    color: var(--muted);
+    font-size: var(--fs-3);
+    text-wrap: balance;
+  }
+  :is(.rematch, .letter-note) .row {
+    justify-content: center;
   }
   .sleepy-note span {
     font: italic 600 1.12rem var(--font-display);
@@ -2049,5 +2114,50 @@
   }
   .welcome .fine {
     font-size: var(--fs-2);
+  }
+}
+
+/* The way to the station stands on Tonight, so its rules are here from the start. They keep the station's place
+   in the cascade; the rest of the station is in css/station.css, which arrives with the station. */
+@layer station {
+  /* ---------------------------------------------------------------- the way there, from Tonight */
+  /* A quiet link under the draw button: the station draws the same film, a different way. */
+  .to-station {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 0 var(--s-2);
+    border-radius: var(--r-1);
+    color: var(--muted);
+    font-size: var(--fs-2);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--t-1);
+  }
+  .to-station span {
+    color: var(--brass);
+    font: italic 600 var(--fs-3) / 1 var(--font-display);
+  }
+  .to-station .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--brass);
+  }
+  .to-station:hover {
+    color: var(--text);
+  }
+  .to-station:hover .icon {
+    animation: st-chug 0.5s var(--ease) 2;
+  }
+  @keyframes st-chug {
+    50% {
+      transform: translateY(-2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .to-station:hover .icon {
+      animation: none;
+    }
   }
 }

@@ -16,7 +16,10 @@ import { Flaps } from "../station/flaps.js";
 import { StationAudio } from "../station/audio.js";
 import * as T from "../station/timetable.js";
 import { stationFor, sign, KUVERT_C } from "../station/stations.js";
-import { GALA_LIST_ID } from "../fun/gala.js";
+import { BigScreen } from "../station/bigscreen.js";
+import { GALA_LIST_ID } from "../data/lists.js";
+import { KEYS } from "../compat/keys.js";
+import { readPlan } from "../state/showtime.js";
 
 const shuffle = (a) => {
   for (let i = a.length - 1; i > 0; i--) {
@@ -55,6 +58,8 @@ export class Station {
     });
     this.clock = new Flaps($("stClock"), { theme: this.el, terminal: this.st.terminal });
     this.frame = this.frame.bind(this);
+    // The board put up for the room (js/station/bigscreen.js).
+    this.screen = new BigScreen(this);
 
     $("stDraw").addEventListener("click", () => this.draw());
     $("stDep").addEventListener("click", () => this.setBoard("dep"));
@@ -254,13 +259,13 @@ export class Station {
   relayout({ animate = false } = {}) {
     const width = $("stFlapwrap").clientWidth;
     if (!width) return;
-    const L = this.kind === "arr" ? T.chooseArrivals(width) : T.chooseLayout(width);
+    const L = this.kind === "arr" ? T.chooseArrivals(width, this.screen.flap()) : T.chooseLayout(width, this.screen.flap());
     const key = [L.groups.map((g) => g.join(":")).join(","), L.cw, L.rows, window.devicePixelRatio].join("|");
     if (key === this.layoutKey) return;
     this.layoutKey = key;
     this.layout = L;
     this.board.configure({ groups: L.groups, nRows: L.rows, cw: L.cw });
-    this.clock.configure({ groups: [["clock", 5]], nRows: 1, cw: Math.max(13, Math.min(21, L.cw * 0.9)) });
+    this.clock.configure({ groups: [["clock", 5]], nRows: 1, cw: Math.max(13, Math.min(this.screen.on ? 34 : 21, L.cw * 0.9)) });
     if (this.rows.length > L.rows) this.rows = this.rows.slice(0, L.rows);
     else if (this.rows.length < L.rows && !this.busy) this.topUp();
     if (this.fontsReady) {
@@ -273,7 +278,9 @@ export class Station {
     if (!this.fontsReady || !this.visible) return;
     const now = new Date(),
       text = this.st.time(now);
+    this.followPlan();
     this.countdown();
+    this.screen.tick();
     if (text === this.clockText) return;
     this.clockText = text;
     this.clock.setRow(0, [text], 0, { instant: reduceMotion() });
@@ -354,6 +361,27 @@ export class Station {
       ),
       h("div", { class: "st-stamp" }, this.stamp(date)),
     ];
+  }
+  /** When the evening starts, if the ticket on Tonight says (js/state/showtime.js): the time tonight's train leaves. */
+  planned(film) {
+    const { storage, list } = this.app;
+    return film ? readPlan(storage, KEYS.evening(list.id), film.id).starts : null;
+  }
+  /** The trains after tonight's leave after it: the board stays in the order of its times. */
+  retime() {
+    const rest = this.rows.filter((r) => r !== this.drawn),
+      times = T.schedule(rest.length, new Date(Math.max(this.drawn.time.getTime(), Date.now())));
+    rest.forEach((r, i) => (r.time = times[i]));
+  }
+  /** A start time set (or changed) since the ticket was printed: the board and the ticket follow it. */
+  followPlan() {
+    if (!this.drawn || this.busy) return;
+    const starts = this.planned(this.drawn.film);
+    if (!starts || Math.abs(starts - this.drawn.time.getTime()) < 30000) return;
+    this.drawn.time = new Date(starts);
+    this.retime();
+    if (this.kind === "dep") this.paint();
+    if (!$("stTicket").hidden) this.printTicket(this.drawn, { animate: false });
   }
   // How long until the train leaves, on the ticket. The film waits for you, so it never "leaves".
   countdown() {
@@ -463,6 +491,12 @@ export class Station {
       times = T.schedule(this.size);
     this.rows = [film, ...rest].map((f, i) => ({ film: f, time: times[i], hl: i === 0 }));
     const row = (this.drawn = this.rows[0]);
+    // Tonight's train leaves when the evening starts, where the ticket on Tonight says when that is.
+    const starts = this.planned(film);
+    if (starts) {
+      row.time = new Date(starts);
+      this.retime();
+    }
     this.hideTicket();
     this.board.blinkUntil = 0;
     this.setTicker(this.st.updating());
@@ -535,6 +569,7 @@ export class Station {
   hide() {
     if (!this.visible) return;
     this.visible = false;
+    this.screen.leave();
     clearInterval(this.clockTimer);
     this.board.settle();
     this.clock.settle();

@@ -10,6 +10,7 @@ export const UNTRANSLATED = new Set([
   "GitHub",
   "Enter",
   "Esc",
+  "Ctrl",
   "W",
   "C",
   "z",

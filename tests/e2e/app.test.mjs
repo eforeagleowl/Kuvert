@@ -1,7 +1,7 @@
 // The rebuild in a real browser: it starts clean on every page, and the evening works end to end.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { env, newContext, openPage, go, problems, nextProgress } from "./helpers.mjs";
+import { env, newContext, openPage, go, problems, nextProgress, started } from "./helpers.mjs";
 
 test("every page starts without errors or policy violations", async () => {
   const context = await newContext();
@@ -100,7 +100,7 @@ test("a saved ticket stays sealed: nothing names it or its year until the envelo
   };
   await sealed("saved");
   await page.reload();
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   await sealed("after a reload");
   // Opening the envelope reveals that film, not a new one.
   await page.click("#drawBtn");
@@ -135,14 +135,14 @@ test("SEAGAL: in through the brave link, out on the second request", async () =>
   const context = await newContext();
   const page = await openPage(context, "/#settings");
   await page.click("#braveLink");
-  await page.waitForFunction(() => document.documentElement.dataset.mode === "seagal" && window.kuvert?.app);
+  await started(page, { mode: "seagal" });
   assert.equal(await page.evaluate(() => window.kuvert.app.list.id), "seagal");
   assert.equal(await page.title(), "SEAGAL — Classified");
 
   await page.click("#standDownFooter");
   assert.match(await page.textContent("#toastText"), /Request denied/);
   await Promise.all([page.waitForEvent("load"), page.click("#standDownFooter")]);
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode ?? null), null);
   assert.equal(await page.evaluate(() => window.kuvert.app.list.id), "builtin");
   assert.deepEqual(await problems(page), []);
@@ -368,7 +368,7 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
     // cut off at the top, the scroll position and the page height.
     await page.evaluate(() => {
       window.__frames = [];
-      const tick = () => {
+      const tick = (stamp) => {
         const t = document.getElementById("ticket"),
           e = document.getElementById("envelope").getBoundingClientRect(),
           flap = document.querySelector(".env-flap");
@@ -376,7 +376,7 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
           cs = getComputedStyle(t),
           cut = cs.clipPath.startsWith("inset(") ? parseFloat(cs.clipPath.slice(6)) : null;
         window.__frames.push({
-          at: performance.now(),
+          at: stamp, // the frame's own time: the clock the page's glide runs on
           hidden: t.hidden,
           tTop: r.top,
           tH: r.height,
@@ -456,10 +456,12 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
     await settled(false);
     const closing = await take();
     // A snap moves the view a long way in one frame. A glide never goes faster than about 4px a
-    // millisecond, however few frames a busy machine manages to draw.
+    // millisecond, however few frames a busy machine manages to draw. A step is timed against the longer
+    // of the two frames around it: what one frame reads was set in the frame before, so after a dropped
+    // frame a step is a long frame's worth of gliding, read in a short one.
     for (let i = 1; i < closing.length; i++) {
       const dy = Math.abs(closing[i].sy - closing[i - 1].sy),
-        dt = closing[i].at - closing[i - 1].at;
+        dt = Math.max(closing[i].at - closing[i - 1].at, i > 1 ? closing[i - 1].at - closing[i - 2].at : 0);
       assert.ok(dy < 60 || dy / dt < 4, `the view glides, it doesn't snap (${Math.round(dy)}px in ${Math.round(dt)}ms) ` + at);
     }
     assert.ok(Math.abs(closing.at(-1).sy - closing[0].sy) > 100, "the view glided back up to the envelope " + at);

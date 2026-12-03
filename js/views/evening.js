@@ -227,6 +227,7 @@ export class Evening {
       $("resumeLabel").textContent = seagal ? "A mission assigned " + day + " is still open · neutralized, or still a go tonight?" : t("A ticket drawn {day} is still sealed · watched it, or still on for tonight?", { day });
     }
     $("sleepyNote").hidden = seagal || !isLateNight() || stage.open || allWatched(p, catalog);
+    delete document.documentElement.dataset.late; // from here on the line is shown or hidden as above (js/boot.js put it there for the first paint)
     this.remember(seagal || stage.open || stage.busy ? null : onThisDay(p, catalog));
   }
   /**
@@ -237,15 +238,17 @@ export class Evening {
   remember(memory) {
     const line = $("onThisDay");
     line.hidden = !memory;
-    const key = memory ? [memory.film.id, memory.years, memory.rating, memory.more, document.documentElement.lang].join() : "";
+    const key = memory ? [memory.film.id, memory.years, memory.rating, memory.more, memory.line, document.documentElement.lang].join() : "";
     if (!memory || this.remembered === key) return;
     this.remembered = key;
-    const { film, years, rating, more } = memory;
+    const { film, years, rating, more, line: said } = memory;
     line.replaceChildren(
       t(years === 1 ? "A year ago tonight you watched" : "{n} years ago tonight you watched", { n: years }) + " ",
       h("button", { class: "link", type: "button", text: film.t, on: { click: () => this.app.stage.openFilm(film.id) } }),
       ...(rating ? [" ", h("span", { class: "memory-stars", attrs: { "aria-hidden": "true" }, text: starText(rating) }), h("span", { class: "sr-only", text: t(", {n} stars", { n: decimal(rating) }) })] : []),
       more ? t(", and {n} more", { n: more }) : "",
+      // What you wrote to remember it by, that night.
+      ...(said ? [h("q", { class: "memory-line", text: said.length > 110 ? said.slice(0, 108) + "…" : said })] : []),
     );
   }
 

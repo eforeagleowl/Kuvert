@@ -3,42 +3,6 @@
    below, so those stay plain hex rather than color-mix(). Galan's Union Station and SEAGAL's depot
    repaint it at the end (html[data-station]). */
 @layer station {
-  /* ---------------------------------------------------------------- the way there, from Tonight */
-  /* A quiet link under the draw button: the station draws the same film, a different way. */
-  .to-station {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    min-height: 44px;
-    padding: 0 var(--s-2);
-    border-radius: var(--r-1);
-    color: var(--muted);
-    font-size: var(--fs-2);
-    font-weight: 500;
-    text-decoration: none;
-    transition: color var(--t-1);
-  }
-  .to-station span {
-    color: var(--brass);
-    font: italic 600 var(--fs-3) / 1 var(--font-display);
-  }
-  .to-station .icon {
-    width: 16px;
-    height: 16px;
-    color: var(--brass);
-  }
-  .to-station:hover {
-    color: var(--text);
-  }
-  .to-station:hover .icon {
-    animation: st-chug 0.5s var(--ease) 2;
-  }
-  @keyframes st-chug {
-    50% {
-      transform: translateY(-2px);
-    }
-  }
-
   /* ---------------------------------------------------------------- the page */
   .page-station {
     --flap-face: #14243a;
@@ -978,5 +942,111 @@
     background: #0b0f0c;
     box-shadow: inset 0 0 0 2px #0b0f0c, inset 0 0 0 3px #8fe05a;
     color: #8fe05a;
+  }
+}
+
+/* ---------------------------------------------------------------- the big screen
+   The station put up for the room (js/station/bigscreen.js). The page fills the screen, over the app's own
+   bars, and keeps what a room reads from the sofa: the sign, tonight's departure, the board with its clock
+   and the ticker. The draw button and the way out stand in a corner, and step aside when nothing moves. */
+@layer station {
+  .st-tonight {
+    display: grid;
+    gap: clamp(4px, 1vh, 12px);
+  }
+  .st-tonight[hidden] {
+    display: none;
+  }
+  .st-tonight p {
+    margin: 0;
+  }
+  .st-tonight-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    color: var(--st-muted);
+    font: 500 clamp(14px, 1.5vw, 24px) / 1.1 var(--font-ui);
+  }
+  .st-tonight-kicker b {
+    color: var(--st-brass);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .st-tonight-title {
+    color: #f3ebd9;
+    font: 600 clamp(30px, 5.4vw, 92px) / 1.04 var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .st-tonight-when {
+    color: var(--st-brass);
+    font: 500 clamp(18px, 2.5vw, 42px) / 1.2 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .st-screen-leave {
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-1);
+    background: color-mix(in oklab, var(--deep) 80%, transparent);
+    color: var(--text);
+    font: 500 var(--fs-3) / 1 var(--font-ui);
+  }
+  .st-screen-leave[hidden] {
+    display: none;
+  }
+  :root[data-screen] {
+    overflow: hidden;
+  }
+  :root[data-screen] .page-station {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    align-content: center;
+    gap: clamp(10px, 2.6vh, 30px);
+    padding: clamp(12px, 3vh, 44px) clamp(14px, 3.6vw, 72px);
+    overflow: auto;
+    background:
+      radial-gradient(1200px 620px at 50% -160px, color-mix(in oklab, var(--glow) 90%, var(--brass)) 0%, transparent 70%),
+      linear-gradient(180deg, var(--night), var(--deep));
+    background-color: var(--deep);
+  }
+  :root[data-screen] :is(.st-leave, .st-tagline, .st-switch, .st-dispense, .st-count, .st-toggles, .page-station > .keys) {
+    display: none;
+  }
+  :root[data-screen] .st-board {
+    --pad: clamp(12px, 1.6vw, 32px);
+  }
+  :root[data-screen] .st-ticker {
+    height: clamp(36px, 4.6vh, 56px);
+  }
+  :root[data-screen] .st-ticker-run span {
+    font-size: clamp(15px, 2.1vh, 24px);
+    line-height: clamp(36px, 4.6vh, 56px);
+  }
+  /* The draw button and the way out, in the corner over the sign's row (clear of the board and the ticker). */
+  :root[data-screen] .st-controls {
+    position: fixed;
+    top: clamp(12px, 3vh, 44px);
+    right: clamp(14px, 3.6vw, 72px);
+    z-index: 2;
+    justify-content: flex-end;
+    transition: opacity var(--t-3);
+  }
+  /* Nothing has moved for a while: they step aside, and so does the pointer. (Not from under the keyboard.) */
+  :root[data-screen][data-screen-quiet] .st-controls:not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-screen][data-screen-quiet] .page-station {
+    cursor: none;
+  }
+  /* A short window (a phone on its side): the board and tonight's film, the sign gives way. */
+  @media (max-height: 520px) {
+    :root[data-screen] .st-head {
+      display: none;
+    }
   }
 }

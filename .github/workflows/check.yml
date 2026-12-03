@@ -1,8 +1,6 @@
 # Runs Kuvert's checks: the service worker stamp, the unit tests (the save formats against fixtures
 # recorded from Kuvert Classic) and the browser tests (Classic's saves and codes, offline, and the moves
 # from older layouts, which need the full history).
-# Twice: for the Kuvert at the root, and for the next one, which is built and previewed in next/ and has
-# the same checks of its own there.
 name: Check
 
 on:
@@ -14,17 +12,9 @@ permissions:
 
 jobs:
   check:
-    name: check (${{ matrix.app == '.' && 'Kuvert' || 'next' }})
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [".", "next"]
     # Pinned: Playwright's browser installer doesn't support Ubuntu 26.04 yet, which "ubuntu-latest" is moving to.
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -34,9 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-        working-directory: .
       - run: npx playwright install --with-deps chromium firefox webkit
-        working-directory: .
       - name: Service worker stamp is current
         run: node tools/stamp.mjs --check
       - name: Every list against the film table

@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import { serve } from "../../tools/serve.mjs";
 import { pointAt } from "../../tools/club-service.mjs";
 import { serveClub } from "../../server/server.mjs";
+import { started } from "./helpers.mjs";
 
 let site, plain, service, browser, dir;
 before(async () => {
@@ -44,7 +45,7 @@ async function open(t, path, from = site) {
   page.on("pageerror", (error) => page.problems.push(error.message));
   page.problems = [];
   await page.goto(from.url + path);
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   return page;
 }
 

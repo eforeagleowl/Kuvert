@@ -2,7 +2,7 @@
 // back to English.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newContext, openPage, problems } from "./helpers.mjs";
+import { newContext, openPage, problems, started } from "./helpers.mjs";
 import { SV } from "../../js/i18n/sv.js";
 
 // English strings that read differently in Swedish: none of them should be left on screen.
@@ -65,7 +65,7 @@ test("in Swedish: every page, the ticket and both boards, and back to English fr
   assert.deepEqual(await page.$$eval("#stHead th", (th) => th.map((x) => x.textContent)), ["Datum", "Film", "År", "Betyg"]);
   assert.deepEqual(await leftovers(page), [], "the arrivals board");
 
-  for (const name of ["journeys", "library", "stats", "settings"]) {
+  for (const name of ["journeys", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"]) {
     await page.evaluate((n) => window.kuvert.app.router.show(n), name);
     await page.waitForFunction((n) => document.documentElement.dataset.page === n, name);
     assert.deepEqual(await leftovers(page), [], name);
@@ -74,7 +74,7 @@ test("in Swedish: every page, the ticket and both boards, and back to English fr
   // Settings → Language → English: the page reloads in English and stays that way.
   assert.equal(await page.getAttribute('#languageChoice [data-lang="sv"]', "aria-pressed"), "true");
   await Promise.all([page.waitForEvent("load"), page.click('#languageChoice [data-lang="en"]')]);
-  await page.waitForFunction(() => window.kuvert?.app);
+  await started(page);
   assert.equal(await page.getAttribute("html", "lang"), "en");
   assert.equal(await page.evaluate(() => localStorage.getItem("kuvert:lang")), "en");
   assert.equal((await page.textContent('.tabs a[data-route="tonight"]')).trim(), "Tonight");

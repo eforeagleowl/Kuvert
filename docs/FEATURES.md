@@ -24,7 +24,7 @@ to, every line of which 2.0 still does. How it is built is in [ARCHITECTURE.md](
 - Write to the you who has watched more films. Pick when it opens: the next round numbers of films, the
   halfway mark, the last film, or a year from today.
 - Sealed: the page doesn't show it, and it can't be opened early. It can be torn up unread.
-- When its time has come it waits on Tonight, over the closed envelope. Opened, it is read on paper, and
+- When its time has come it waits on Tonight, the first of the notes under the closed envelope. Opened, it is read on paper, and
   stays on the diary's page to read again.
 - Sealed, not secret, and the page says so: letters are kept with the diary, in backups and in sync.
 
@@ -125,18 +125,26 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
 
 ## Tonight
 
-- Masthead with the list name and the dala horse; subtitle from the list.
+- Masthead with the list name and the dala horse; subtitle from the list. With a ticket out it bows out:
+  the name is the app bar's, as on every other page, the horse sits beside it there (what it says hangs
+  under it), and the ticket starts near the top of the screen. Sealed again, it is all back where it was.
+- The year dial has two jobs. While the envelope is sealed it counts the films left in the draw ("Kvar
+  218"), a little dimmer than it shows a year, and never gives a saved ticket's year away. At the draw it
+  rolls to the film's year, and with the ticket out it sits in a window at the end of the envelope's strip.
 - Envelope with wax seal (three crowns), flap, pocket, "KUVERT FILMKVÄLL" edition mark and "BIO" postmark.
   It collects a mark for each of these milestones once earned: the first ticket (the wavy lines of a
   cancellation), 25 films (a registered-mail label), 50 (an airmail label), 100 (an express stamp) and
   ten winners (a gold seal). The marks step aside while a ticket is out.
-- The poster lights the room: while a ticket is out, two colours taken from its poster glow from the
-  corners of the screen and along the ticket's sides (a black-and-white poster gives silver). The light
-  is held to a brightness that leaves the page's words as readable as before. No poster, no light.
+- The film sets the room: while a ticket is out, two colours taken from its poster wash the room, one
+  from the upper left and one from the lower right, and glow along the ticket's sides; the app bar takes
+  them up along its length (a black-and-white poster gives silver). The light is held to a brightness, and
+  kept from behind the bar's small words, so the page reads as well as before. No poster, no light.
 - Draw: "Öppna kuvertet". Series count as one ticket and play in order (the first unwatched part is drawn).
   Set-aside films are out of the draw. Draw again never repeats the film on the ticket when another is eligible.
   "This is the only eligible ticket" when nothing else qualifies. Finale when every film is watched.
-- Opening animation: seal breaks, flap lifts, ticket slides out. The horse nods at every draw.
+- Opening animation: the seal breaks, the dial rolls, the flap lifts, and the envelope rises to a strip at
+  the top of the page while the ticket comes out of it; the horse trots up to the bar and the dial glides
+  to its window. The horse nods at every draw.
 - Every ticket is engraved for its film: a band of woven lines under its head and a rosette in the paper,
   drawn from the film's id, so no two films share one. The paper is the film's decade's stock (cream
   thirties, salmon forties, mint fifties, sky sixties, mustard seventies, pink eighties, aqua nineties,
@@ -164,8 +172,15 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
 - Finish estimate ("Start now · finishes around 10:27 PM", "past your finish time"); intermission line for
   3+ hour films ("Paus … Time for a fika").
 - Series note: "The Lord of the Rings counts as one ticket and plays in order. Part 2 of 3."
-- Albums (`kind: "album"`) skip TMDB and read "Album · 2004 · Listen start to finish".
-- Actions: Mark as watched, Draw again, Set aside (one at a time), Share (image), Letterboxd, Close.
+- The film's facts stand under their names, as a ticket prints them: År, Längd, Regi, Pris, and with
+  TMDB connected Genre and Ålder. The names are Swedish print; a screen reader hears "Year", "Length",
+  "Director", "Award". Albums (`kind: "album"`) skip TMDB and read "Album: Listen start to finish".
+- The ticket's buttons stand in the order of the evening, in three named groups. *Ikväll* (tonight): Where
+  to watch, Letterboxd, the start time, Add to calendar, Share, and Lights down. *Efteråt* (afterwards):
+  Mark as watched. *Inte den här* (not this one): Draw again, Set aside (one at a time), Seen it before,
+  as quiet links. Each moment has one main button, in a column of its own: the dark one is the one the
+  moment calls for, Lights down before the film and Mark as watched once it has begun (or where there is
+  no Lights down: an album, the depot); the other stands in outline.
 - "I own this on disc" shelf toggle.
 - Watched stub after marking: SEDD stamp lands, "Hur var den?" star slider (half stars, drag, keys 1–5,
   arrows, Home/End, Delete), rating word in Swedish ("Mästerverk!"), gold seal for five stars,
@@ -173,20 +188,33 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   See ranking, "Deserved Best Picture?" verdict with "Should have won" picker, note preview,
   Add/Edit note, Share, Done / "Next: <part 2>" / "See your final ticket".
 - Milestone ink stamp on the ticket when one is earned, and a gallop across the screen.
-- Resume: "Your saved ticket · Continue with …", Put it back. A ticket drawn on an earlier evening asks
-  "Drawn yesterday · still on for tonight?" with Keep it for tonight / Put it back.
+- Resume: the envelope's button says "Your saved ticket is inside", with Put it back in the draw under it.
+  A ticket drawn on an earlier evening asks, in a note under the envelope, "watched it, or still on for
+  tonight?" with Watched it / Keep it for tonight / Put it back.
+- Under the envelope's button, two doors of a kind: Stationen (the departure board) and Returmatch (a
+  winner and a film it beat). Both are on the page from the first paint, so neither moves when the app
+  arrives; where there is only the station's (the depot, a list with no winners and nominees, a rematch
+  under way, which has a note instead) the first paint has only that one too.
+- Notes: what Kuvert has to say comes one at a time, as a slip of paper under the envelope, in the order
+  it matters, what is only for now before what will still be there tomorrow: a letter whose time has
+  come, a ticket from an earlier evening, this evening a year ago, a rematch under way, a copy to keep,
+  the Home Screen, a film set aside, bedtime. A tab on the slip says how many more are waiting ("+2 more")
+  and brings the next; a rematch just drawn comes out at once.
 - Evenings end at 04:00: a film finished after midnight belongs to the evening it started.
 - Set-aside reminder with a button to open that film.
 - Draw preferences (Adjust): time (any, 2 hours or less, over 2 hours, finish by a clock time that rolls to
   tomorrow and never silently rolls forward once passed), mood (8 moods), "What I can watch tonight"
   (selected streaming services in the country, discs on the shelf always count). Active choices show as
   removable chips; "Any mood · Any length · All services" when none.
-- Eligible count ("12 eligible tickets · tonight's filters apply"), missing-details helper with
+- How many films are left: on an ordinary evening the envelope's button says it on its second line ("Open
+  the envelope · 218 left") and the dial shows it; the line of its own is for screen readers. With
+  tonight's filters or a group night it is on the page ("12 films fit tonight's filters").
+  Missing-details helper with
   "Check missing movie details" (3 workers, stops after 3 failures), messages for expired or missing
   finish times, no services, films without mood tags.
 - Deadlines and availability re-checked every 30 s and on returning to the app.
-- On this day: when the evening is one you watched a film on in an earlier year, a line under the
-  envelope's button says so ("A year ago tonight you watched *Casablanca* ★★★★½"). The nearest year
+- On this day: when the evening is one you watched a film on in an earlier year, a note under the
+  envelope says so ("A year ago tonight you watched *Casablanca* ★★★★½"). The nearest year
   wins, then the film you rated highest; others from that evening are counted ("and 1 more"). The name
   opens that film's ticket. Only dated watches count, the evening lasts until 04:00 as everywhere, and
   SEAGAL keeps no such memories.
@@ -197,10 +225,21 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   total running time when every film has a runtime, confetti (tickets, crowns, dots), "See your watchthrough".
 - First visit: the envelope and its button come first. Beneath them, until the first draw: a few words on
   what Kuvert is, with I've seen some already, Bring my own list, and Connect sync or load a backup.
-- On Tonight the masthead carries the name, so the app bar there shows the tally only.
-- After a draw the ticket comes up under the app bar as far as it takes to show its buttons. On a phone
-  the poster takes a good third of the ticket; the order is title, one line of facts (year, shelf,
-  running time, director), the premise, then the award line.
+- On Tonight the masthead carries the name while the envelope is sealed, so the app bar there shows the
+  tally only; with a ticket out the name and the horse are the bar's (above).
+- After a draw the page moves up as far as it takes to show the ticket's main button beside its title. On
+  a phone they don't fit one screen, and the page stays put: the title has the ticket's whole width, the
+  poster stands under it (a good third of the ticket) with the facts in a column beside it, then the
+  premise and the award line; and while the main button is out of sight it is docked above the tab bar,
+  with the film's name and when it ends. Scrolled to the ticket's own button, the dock steps aside.
+  Whatever takes the keyboard's focus is scrolled clear of the tab bar and the dock, on every page.
+- A wide screen (1200px and up) has a desk: the poster hangs beside the ticket at full size, in a frame,
+  and the strip and the ticket stand to the right of the middle to make room, so the film, its facts and
+  every button share one screen. From 1460px the two rails stand beside the sealed envelope, level with
+  the dial, and step aside while a ticket is out.
+- SEDD lands over the poster's corner where the poster is in the ticket; where it is not (a phone, the
+  desk, a film with no poster) it has a row of its own at the head of the ticket's words, never on the
+  title.
 
 ## Library ("The collection")
 

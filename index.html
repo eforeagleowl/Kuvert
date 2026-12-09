@@ -99,6 +99,8 @@
 <link rel="modulepreload" href="js/views/rails.js">
 <link rel="modulepreload" href="js/views/group.js">
 <link rel="modulepreload" href="js/state/group.js">
+<link rel="modulepreload" href="js/views/slips.js">
+<link rel="modulepreload" href="js/views/dock.js">
 <link rel="modulepreload" href="js/state/shared.js">
 <link rel="modulepreload" href="js/state/letters.js">
 <link rel="modulepreload" href="js/lazy.js">
@@ -217,29 +219,6 @@
         <button class="btn btn-quiet btn-sm" id="unreadableFresh" type="button">Start fresh</button>
       </div>
     </aside>
-    <!-- A ticket drawn on an earlier evening: asked about first thing (the same evening, the draw button says so). -->
-    <div class="resume card stale" id="resumePick" hidden>
-      <p class="kicker" id="resumeLabel"></p>
-      <div class="row" id="staleActions">
-        <button class="btn btn-primary btn-sm" id="watchedIt" type="button" data-sg="Neutralized">Watched it</button>
-        <button class="btn btn-sm" id="keepTicket" type="button" data-sg="Still a go">Keep it for tonight</button>
-        <button class="btn btn-sm" id="putBack" type="button" data-sg="Return the file">Put it back</button>
-      </div>
-    </div>
-    <!-- A rematch under way (js/views/rematch.js): a winner and a film it beat, both to watch, then the vote. -->
-    <section class="rematch card" id="rematch" aria-labelledby="rematchTitle" hidden>
-      <p class="kicker" lang="sv">Returmatch</p>
-      <h2 id="rematchTitle"></h2>
-      <p id="rematchText"></p>
-      <div class="row" id="rematchActions"></div>
-    </section>
-    <!-- A letter from yourself whose time has come (js/state/letters.js; js/views/letters.js opens it). -->
-    <section class="letter-note card" id="letterReady" aria-labelledby="letterReadyTitle" hidden>
-      <p class="kicker" lang="sv">Brev</p>
-      <h2 id="letterReadyTitle">A letter from yourself</h2>
-      <p id="letterReadyText"></p>
-      <div class="row"><button class="btn btn-primary btn-sm" id="letterReadyOpen" type="button">Open it</button></div>
-    </section>
     <div class="stage" id="stage" data-state="closed">
       <div class="nixie" id="nixie">
         <span class="nixie-label" lang="sv" aria-hidden="true" data-sg="Year">Årtal</span>
@@ -272,7 +251,6 @@
           </header>
           <div class="t-band" id="ticketBand" aria-hidden="true"></div>
           <button class="t-close" id="ticketClose" type="button" aria-label="Close envelope" title="Close envelope"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-          <span class="stamp-sedd" aria-hidden="true" lang="sv">Sedd</span>
 
           <section class="finale" id="finale" aria-labelledby="finaleTitle" hidden>
             <svg class="crowns finale-crowns" viewBox="0 0 24 20" aria-hidden="true"><use href="#crowns"/></svg>
@@ -301,10 +279,14 @@
             </div>
             <span class="milestone-ink" id="milestoneInk" hidden><b lang="sv" data-sg="Commendation">Milstolpe</b><span id="milestoneInkName"></span></span>
             <div class="t-main">
+              <!-- SEDD, inked on when the film is marked watched: over the poster where the poster is in the
+                   ticket, and at the head of the ticket's words where it is not (css/tonight.css). -->
+              <span class="stamp-sedd" aria-hidden="true" lang="sv">Sedd</span>
               <p class="t-eyebrow" id="pickEyebrow"></p>
               <h2 class="t-title" id="pickTitle">—</h2>
-              <!-- One line of facts: the year and its shelf, then the running time and the director. -->
-              <p class="t-meta"><span id="pickMeta"></span><span class="t-facts" id="pickFacts" hidden></span></p>
+              <!-- The film's facts, each under its name: the year, its length, who directed it, how it did
+                   (js/views/stage.js, paintFields). -->
+              <dl class="t-fields" id="pickFields"></dl>
               <div class="case-stamps" id="caseStamps"></div>
               <div class="t-skel" aria-hidden="true"><i></i><i></i><i></i></div>
               <!-- What the film is about, in one line (js/i18n/premises.js), and then how it did. -->
@@ -358,24 +340,39 @@
             </div>
           </section>
 
+          <!-- The ticket's buttons, in the order of the evening. Each moment has one main button, in a column of
+               its own; the one the moment calls for is the dark one (js/views/stage.js, paintMain). -->
           <div class="t-actions" id="ticketActions">
             <p class="sr-only" id="pickActionsHelp">Draw again keeps this film in the draw. Set aside holds it out until you watch it; only one film can be set aside at a time.</p>
-            <button class="btn btn-ink" id="markBtn" type="button">Mark as watched</button>
-            <button class="btn btn-paper" id="againBtn" type="button" aria-describedby="pickActionsHelp"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg>Draw again</button>
-            <button class="btn btn-paper" id="skipBtn" type="button" aria-describedby="pickActionsHelp">Set aside</button>
-            <button class="btn btn-paper" id="shareBtn" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
-            <p class="t-links">
-              <button class="link" id="seenBefore" type="button" data-sg="Already neutralized">Seen it before</button>
-              <a class="t-link" id="watchLink" target="_blank" rel="noopener" hidden><span data-sg="Locate the target">Where to watch</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
-              <a class="t-link" id="lbxBtn" target="_blank" rel="noopener" hidden>Letterboxd<svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
-            </p>
-            <!-- The evening in three acts (js/views/acts.js): a start time, a calendar entry, and lights down.
-                 Under the ticket's buttons, so the ticket's first screen is the film and what to do with it. -->
-            <div class="t-show" id="showtime" hidden>
-              <label class="show-at"><span>Starts at</span><input type="time" id="showAt"></label>
-              <button class="link" id="showClear" type="button" hidden>Clear</button>
-              <button class="link" id="showCal" type="button">Add to calendar</button>
-              <button class="btn btn-paper btn-sm" id="lightsDown" type="button">Lights down</button>
+            <!-- Tonight: where it plays, when it starts, a word to a friend, and lights down (js/views/acts.js). -->
+            <div class="t-act t-act-now" role="group" aria-labelledby="actNow">
+              <p class="t-act-name" id="actNow"><span lang="sv" data-sg="Mission">Ikväll</span><small class="en">Tonight</small></p>
+              <div class="t-act-row">
+                <a class="t-link" id="watchLink" target="_blank" rel="noopener" hidden><span data-sg="Locate the target">Where to watch</span><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+                <a class="t-link" id="lbxBtn" target="_blank" rel="noopener" hidden>Letterboxd<svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+                <span class="t-show" id="showtime" hidden>
+                  <label class="show-at"><span>Starts at</span><input type="time" id="showAt"></label>
+                  <button class="link" id="showClear" type="button" hidden>Clear</button>
+                  <button class="link" id="showCal" type="button">Add to calendar</button>
+                </span>
+                <button class="link t-plain" id="shareBtn" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+              </div>
+              <div class="t-act-main"><button class="btn btn-ink" id="lightsDown" type="button" hidden>Lights down</button></div>
+            </div>
+            <!-- Afterwards: the film is watched, and the ticket turns into its stub. -->
+            <div class="t-act t-act-after" role="group" aria-labelledby="actAfter">
+              <p class="t-act-name" id="actAfter"><span lang="sv" data-sg="After action">Efteråt</span><small class="en">Afterwards</small></p>
+              <p class="t-act-row t-act-hint" data-sg="Then the threat assessment, for the file.">Then your stars, and a line to remember it by.</p>
+              <div class="t-act-main"><button class="btn btn-ink" id="markBtn" type="button">Mark as watched</button></div>
+            </div>
+            <!-- Not this one: the three ways out, as quiet as they are rare. -->
+            <div class="t-act t-act-not" role="group" aria-labelledby="actNot">
+              <p class="t-act-name" id="actNot"><span lang="sv" data-sg="Abort">Inte den här</span><small class="en">Not this one</small></p>
+              <div class="t-act-row">
+                <button class="link t-plain" id="againBtn" type="button" aria-describedby="pickActionsHelp"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg>Draw again</button>
+                <button class="link t-plain" id="skipBtn" type="button" aria-describedby="pickActionsHelp">Set aside</button>
+                <button class="link" id="seenBefore" type="button" data-sg="Already neutralized">Seen it before</button>
+              </div>
             </div>
           </div>
 
@@ -439,15 +436,75 @@
     </div>
     <div class="draw-bar">
       <button class="btn-draw" id="drawBtn" type="button" aria-controls="ticket" aria-expanded="false"><span id="drawMain" lang="sv">Öppna kuvertet</span><small id="drawSub"></small></button>
-      <p class="eligible" id="eligibleCount" role="status"></p>
+      <!-- How many films are in the draw. On an ordinary evening the button says it (its second line) and the year
+           dial shows it, and this line is for screen readers; it is on the page when there is more to say: tonight's
+           filters, a group night (js/views/evening.js). -->
+      <p class="eligible sr-only" id="eligibleCount" role="status"></p>
       <button class="link put-back" id="putBackTonight" type="button" data-sg="Return the file to the folder" hidden>Put it back in the draw</button>
+      <!-- Two doors, side by side: the station draws the same film a different way, and the rematch draws a winner
+           with a film it beat (js/views/rematch.js). Both are here from the first paint, so neither moves when
+           the app arrives; where the app will have only the station's (the depot, a list with no winners and
+           nominees, a rematch under way), js/boot.js has said so and the first paint has only that one too. -->
+      <div class="sidedoors">
+        <a class="sidedoor to-station" id="toStation" href="#station" data-route="station"><svg class="icon" aria-hidden="true"><use href="#i-train"/></svg><span class="sidedoor-words"><b lang="sv">Stationen</b><small>The departure board</small></span></a>
+        <button class="sidedoor rematch-link" id="rematchLink" type="button"><svg class="crowns" viewBox="0 0 24 20" aria-hidden="true"><use href="#crowns"/></svg><span class="sidedoor-words"><b lang="sv">Returmatch</b><small>A winner and a film it beat</small></span></button>
+      </div>
+    </div>
+    <!-- What Kuvert has to say this evening: one note at a time, each a slip of paper under the envelope, the next
+         a tap away (js/views/slips.js picks the one that is out). In the order they matter, what is only for now
+         before what will still be there tomorrow: a letter whose time has come, a ticket drawn on an earlier
+         evening, this evening a year ago, a rematch under way, a copy to keep, the Home Screen, a film set aside,
+         bedtime. -->
+    <div class="slips" id="slips">
+      <!-- A letter from yourself whose time has come (js/state/letters.js; js/views/letters.js opens it). -->
+      <section class="slip letter-note" id="letterReady" aria-labelledby="letterReadyTitle" hidden>
+        <p class="kicker" lang="sv">Brev</p>
+        <h2 id="letterReadyTitle">A letter from yourself</h2>
+        <p id="letterReadyText"></p>
+        <div class="row"><button class="btn btn-ink btn-sm" id="letterReadyOpen" type="button">Open it</button></div>
+      </section>
+      <!-- A ticket drawn on an earlier evening (the same evening, the draw button says so). -->
+      <div class="slip resume stale" id="resumePick" hidden>
+        <p class="kicker" lang="sv" data-sg="Open mission">Sparad biljett</p>
+        <p id="resumeLabel"></p>
+        <div class="row" id="staleActions">
+          <button class="btn btn-ink btn-sm" id="watchedIt" type="button" data-sg="Neutralized">Watched it</button>
+          <button class="btn btn-paper btn-sm" id="keepTicket" type="button" data-sg="Still a go">Keep it for tonight</button>
+          <button class="btn btn-paper btn-sm" id="putBack" type="button" data-sg="Return the file">Put it back</button>
+        </div>
+      </div>
       <!-- On this day: the film you watched when this evening last came round (js/state/memory.js). -->
-      <p class="memory" id="onThisDay" hidden></p>
-      <p class="sleepy-note" id="sleepyNote" hidden><span lang="sv">Dags att sova?</span> Time for bed? One more is fine too.</p>
-      <a class="to-station" id="toStation" href="#station" data-route="station"><svg class="icon" aria-hidden="true"><use href="#i-train"/></svg><span lang="sv">Gå till stationen</span> Go to the station</a>
-      <!-- The rematch: a winner drawn with a film it beat (js/views/rematch.js). Shown once the app knows the list
-           has winners, and so the last thing here: nothing above it moves when it arrives. -->
-      <button class="link rematch-link" id="rematchLink" type="button" hidden>Draw a rematch: a winner and a film it beat</button>
+      <p class="slip memory" id="onThisDay" hidden></p>
+      <!-- A rematch under way (js/views/rematch.js): a winner and a film it beat, both to watch, then the vote. -->
+      <section class="slip rematch" id="rematch" aria-labelledby="rematchTitle" hidden>
+        <p class="kicker" lang="sv">Returmatch</p>
+        <h2 id="rematchTitle"></h2>
+        <p id="rematchText"></p>
+        <div class="row" id="rematchActions"></div>
+      </section>
+      <aside class="slip" id="keepCopy" aria-labelledby="keepCopyTitle" hidden>
+        <div class="notice-head"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><h2 id="keepCopyTitle" data-sg="Secure the intel">Keep a copy of your progress</h2></div>
+        <p id="keepCopyText"></p>
+        <div class="row">
+          <button class="btn btn-ink btn-sm" id="keepCopySave" type="button">Save a copy</button>
+          <button class="btn btn-paper btn-sm" id="keepCopyLater" type="button">Not now</button>
+        </div>
+      </aside>
+      <aside class="slip" id="installHint" aria-labelledby="installTitle" hidden>
+        <div class="notice-head"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><h2 id="installTitle" data-sg="Install the field kit">Put Kuvert on your Home Screen</h2></div>
+        <p id="installText"></p>
+        <div class="row">
+          <button class="btn btn-ink btn-sm" id="installNow" type="button" hidden>Install</button>
+          <button class="btn btn-paper btn-sm" id="installLater" type="button">Got it</button>
+        </div>
+      </aside>
+      <aside class="slip skip-reminder" id="skipReminder" hidden>
+        <p id="skipReminderText"></p>
+        <button class="link" id="openSkipped" type="button"></button>
+      </aside>
+      <p class="slip sleepy-note" id="sleepyNote" hidden><span lang="sv">Dags att sova?</span> Time for bed? One more is fine too.</p>
+      <!-- More than one to say: the next slip is under this one. -->
+      <button class="slips-next" id="slipsNext" type="button" hidden></button>
     </div>
     <!-- A first visit: the envelope and its button come first; this sits beneath them until the first draw. -->
     <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
@@ -459,27 +516,13 @@
       </p>
       <p class="fine">The collection is ready. Used Kuvert on another device? <button class="link" id="welcomeSync" type="button">Connect sync or load a backup</button></p>
     </section>
-    <aside class="notice card" id="keepCopy" aria-labelledby="keepCopyTitle" hidden>
-      <div class="notice-head"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><h2 id="keepCopyTitle" data-sg="Secure the intel">Keep a copy of your progress</h2></div>
-      <p id="keepCopyText"></p>
-      <div class="row">
-        <button class="btn btn-primary btn-sm" id="keepCopySave" type="button">Save a copy</button>
-        <button class="btn btn-quiet btn-sm" id="keepCopyLater" type="button">Not now</button>
-      </div>
-    </aside>
-    <aside class="notice card" id="installHint" aria-labelledby="installTitle" hidden>
-      <div class="notice-head"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><h2 id="installTitle" data-sg="Install the field kit">Put Kuvert on your Home Screen</h2></div>
-      <p id="installText"></p>
-      <div class="row">
-        <button class="btn btn-primary btn-sm" id="installNow" type="button" hidden>Install</button>
-        <button class="btn btn-quiet btn-sm" id="installLater" type="button">Got it</button>
-      </div>
-    </aside>
-    <aside class="skip-reminder card" id="skipReminder" hidden>
-      <p id="skipReminderText"></p>
-      <button class="link" id="openSkipped" type="button"></button>
-    </aside>
     <p class="keys" aria-hidden="true"><span><kbd>Enter</kbd> <span data-sg="deploy">draw</span></span><span><kbd>W</kbd> watched</span><span><kbd>/</kbd> search</span></p>
+    <!-- On a phone the ticket's buttons are a scroll away from its title. While the main one is out of sight it
+         stands here, above the tab bar, with the film's name (js/views/dock.js). -->
+    <div class="ticket-dock" id="ticketDock" role="group" aria-labelledby="dockTitle" hidden>
+      <p class="ticket-dock-what"><b id="dockTitle"></b><span id="dockLine"></span></p>
+      <button class="btn btn-ink" id="dockGo" type="button"></button>
+    </div>
   </section>
 
   <!-- ============================================================ STATION

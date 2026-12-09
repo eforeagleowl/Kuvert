@@ -161,7 +161,9 @@ test("three stations: Kuvert C, Galan's Union Station and SEAGAL's depot", () =>
   for (const st of [UNION_STATION, DARK_TERRITORY]) {
     for (const key of Object.keys(KUVERT_C)) assert.ok(key in st, `${st.id}: ${key}`);
     for (const key of Object.keys(KUVERT_C.ticket)) assert.ok(key in st.ticket, `${st.id} ticket: ${key}`);
-    for (const key of ["name", "place", "tagline", "leave", "toStation", "clock", "tray"]) assert.ok(st[key], `${st.id}: ${key}`);
+    for (const key of ["name", "place", "tagline", "leave", "door", "clock", "tray"]) assert.ok(st[key], `${st.id}: ${key}`);
+    // The door on Tonight: the station's name, and under it what is behind the door.
+    assert.ok(st.door.name && st.door.what(), `${st.id}: its door`);
     for (const kind of ["dep", "arr"]) assert.deepEqual(Object.keys(st.boards[kind].labels), Object.keys(KUVERT_C.boards[kind].labels));
   }
   // A sign is the station's own words, then the visitor's where they differ, or a note.

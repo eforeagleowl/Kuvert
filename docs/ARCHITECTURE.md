@@ -80,6 +80,32 @@ sw.js             offline: precaches every file under a version stamped from the
   and Galan, on a phone and a desktop (`tests/e2e/a11y.test.mjs`). What is drawn rather than written
   (the line map) has everything it does available beside it as ordinary buttons and lists.
 
+### Tonight, sealed and open
+
+Tonight has two states, and one attribute says which: `data-ticket` on the root element, set by the stage
+(`js/views/stage.js`, `setOpen`) while a ticket is out. The styles do the rest. Sealed, the masthead
+carries the name, the horse and the year dial, and the dial counts the films left
+(`js/views/nixie.js`). With a ticket out the masthead is taken out of the flow and fades, the bar shows
+the name, the horse is moved into the bar (`js/ui/horse.js`, `seat`: the same element, so what it wears
+and says goes with it), and the dial sits in a window of the envelope's strip. The opening is one
+change of layout with the old places animated to the new (the envelope, the ticket and the dial in the
+stage; the horse by itself), so nothing is ever laid out halfway.
+
+- **One main button.** The ticket's buttons are three groups in the order of the evening. Which of the
+  two main ones is the dark one is decided in one place (`stage.paintMain`), from whether Lights down is
+  there and whether the acts say the film has begun (`js/views/acts.js`). The evening's controls are in
+  the page from the start; their taps are handed to the acts, which arrive a moment later (`later()`).
+- **The dock** (`js/views/dock.js`): on a phone, the main button of the moment above the tab bar while
+  the ticket's own is out of sight. It is a second way to press the same button, nothing more. The stage
+  tells it the moment a ticket starts to move or turns into its stub (`busy`, `setMode`), so it is never
+  left standing over a ticket that is leaving. The page's scroll padding grows by its height while it is
+  out (`css/pages.css`), so a focused control is never behind it.
+- **Notes** (`js/views/slips.js`): everything Kuvert has to say under the envelope is a slip in one
+  container, in the order it matters. Each note's owner still only hides or shows it; the slips module
+  runs last in a render and lets one be out at a time.
+- **The desk** (`css/wide.css`): from 1200px the poster hangs beside the ticket and the stage steps aside
+  for it (one custom property, `--aside`); from 1460px the rails stand beside the sealed envelope.
+
 ### Only the page you're on
 
 `js/main.js` starts Tonight and nothing else. Every other part is a stand-in (`later()` in `js/lazy.js`)

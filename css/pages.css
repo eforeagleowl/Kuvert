@@ -39,14 +39,49 @@
     color: var(--paper);
   }
   /* Tonight has the name in its own masthead, horse and all: the bar doesn't say it twice. */
-  :root[data-page="tonight"] .brand {
+  :root[data-page="tonight"]:not([data-ticket]) .brand {
     display: none;
   }
-  :root[data-page="tonight"] .appbar .tally {
+  :root[data-page="tonight"]:not([data-ticket]) .appbar .tally {
     margin-inline: auto;
   }
+  /* With a ticket out the masthead bows out (css/tonight.css): the name is here, as on every other page,
+     and the masthead's own horse sits beside it (js/ui/horse.js brings it over) in place of the bar's. */
+  :root[data-page="tonight"][data-ticket] .brand-horse {
+    display: none;
+  }
+  .appbar .hast {
+    flex: none;
+    width: 36px;
+    margin-right: -6px;
+  }
+  :root:not([data-page="tonight"]) .appbar .hast {
+    display: none;
+  }
+  /* The film sets the room (css/tonight.css): the bar takes up the poster's two colours along its length,
+     over its own. */
+  .appbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--light-a) 26%, transparent), transparent 55%, color-mix(in oklab, var(--light-b) 16%, transparent));
+    opacity: 0;
+    transition: opacity 1.4s var(--ease);
+    pointer-events: none;
+  }
+  :root[data-page="tonight"][data-ticket][data-lit] .appbar::before {
+    opacity: 1;
+  }
+  /* The tally's small words stand a little brighter on the lit bar: a pale poster's light, with the
+     ticket's paper passing under the bar, would otherwise leave them short of readable. */
+  :root[data-page="tonight"][data-ticket][data-lit] .appbar .tally {
+    color: color-mix(in oklab, var(--muted) 68%, var(--paper));
+  }
+  /* (Beside the tabs, on a wider screen, it starts where the name does on every other page. The selector
+     matches the one above, so that this one wins.) */
   @media (min-width: 761px) {
-    :root[data-page="tonight"] .appbar .tally {
+    :root[data-page="tonight"]:not([data-ticket]) .appbar .tally {
       margin-inline: 0;
     }
   }
@@ -164,7 +199,7 @@
       line-height: inherit;
       white-space: nowrap;
     }
-    :root[data-page="tonight"] .appbar .tally {
+    :root[data-page="tonight"]:not([data-ticket]) .appbar .tally {
       text-align: center;
     }
     .tabbar {
@@ -200,6 +235,14 @@
     }
     main {
       padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    /* What takes the keyboard's focus is scrolled clear of the tab bar, and of the ticket's docked button
+       while that is out (css/tonight.css): a control in use is never left behind them. */
+    html {
+      scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+    html:has(.ticket-dock:not([hidden])) {
+      scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
     }
   }
   /* The narrowest phones (and Display Zoom): just the count beside the name. Screen readers still hear it all. */

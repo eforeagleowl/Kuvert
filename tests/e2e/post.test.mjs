@@ -158,7 +158,8 @@ test("an envelope that comes by post is taken in as an envelope of its own, and 
   await page.waitForFunction(() => window.kuvert.app.stage.open && !window.kuvert.app.stage.busy);
   const first = await page.evaluate(() => window.kuvert.app.store.p.current);
   assert.ok(FIVE.some((f) => f.id === first));
-  assert.match(await page.textContent("#pickFacts"), /\d+ min · dir\. /);
+  const known = await page.$$eval("#pickFields .t-field", (fields) => Object.fromEntries(fields.map((field) => [field.dataset.field, field.querySelector("dd").textContent])));
+  assert.ok(/^\d+ min$/.test(known.length) && known.director, "its length and who directed it: " + JSON.stringify(known));
   await page.click("#markBtn");
   await page.waitForSelector("#watchedPanel:not([hidden])");
   await page.click("#wpDone");

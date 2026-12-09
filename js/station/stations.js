@@ -71,7 +71,7 @@ export const UNION_STATION = {
   place: "Los Angeles",
   tagline: () => t("Every nominee leaves from here, one track for each ceremony. Draw one and take the ticket."),
   leave: { en: "Back to the envelope", sv: "Tillbaka till kuvertet" },
-  toStation: { en: "Go to Union Station", sv: "Gå till stationen" },
+  door: { name: "Union Station", what: () => t("The departure board") },
   clock: "Time",
   tray: () => t("Your ticket prints here."),
   boards: {
@@ -154,7 +154,7 @@ export const DARK_TERRITORY = {
   place: "Restricted rail depot",
   tagline: () => "Every target leaves from here. No signals, no radio contact. Deploy, and take your orders.",
   leave: { en: "Back to the case file" },
-  toStation: { en: "Go to the depot" },
+  door: { name: "The depot", what: () => "Dark Territory" },
   clock: "Zulu",
   tray: () => "Your orders print here.",
   horse: { title: "Target lock", label: "Tap the reticle" },

@@ -1,5 +1,6 @@
 @layer tonight {
   .page-tonight {
+    position: relative; /* the masthead keeps its place at the top while a ticket is out (below) */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -15,6 +16,18 @@
     column-gap: clamp(8px, 2vw, 18px);
     padding-top: clamp(8px, 4vw, 36px);
     text-align: center;
+    transition: opacity 0.3s var(--ease);
+  }
+  /* With a ticket out the masthead bows out (js/views/stage.js sets data-ticket): the name is the bar's, as
+     on every other page (css/pages.css), the horse has gone there with it (js/ui/horse.js), and the year
+     dial sits in a window of the envelope's strip (below). So the ticket starts near the top of the
+     screen. The masthead is still at the top of the page, unseen and out of the flow: the page's heading
+     is there to be read out, and it fades back in where it stood when the envelope is sealed again. */
+  :root[data-ticket] .marquee {
+    position: absolute;
+    inset: 0 0 auto;
+    opacity: 0;
+    pointer-events: none;
   }
   .marquee-title {
     /* A name with a word longer than KUVERT (--name-word, set in js/main.js) shrinks until that word fits
@@ -342,6 +355,13 @@
     border-top-color: var(--paper);
     transform: translateX(-50%);
   }
+  /* From its seat in the bar, what it says hangs under it (js/ui/horse.js). */
+  .horse-say.under::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: var(--paper);
+  }
   .horse-say.say {
     animation: say-in 0.35s var(--spring) both;
   }
@@ -434,11 +454,12 @@
     width: 100%;
     perspective: 1600px;
   }
-  /* The poster lights the room (js/ui/light.js sets --light-a and --light-b on the page): while a
-     ticket is out on Tonight, two of its colours glow from the corners of the screen, one from the upper
-     left and one from the lower right, and along the ticket's sides (not under it, where the page has
-     words to read). The light stays put as the page scrolls; the bars, the envelope and the ticket's
-     paper keep their own colours. */
+  /* The film sets the room (js/ui/light.js sets --light-a and --light-b on the page): while a ticket is
+     out on Tonight, two of its poster's colours wash the room, one from the upper left and one from the
+     lower right, meeting faintly across the middle, and they glow along the ticket's sides. The light
+     stays put as the page scrolls. The bar takes it up along its length (css/pages.css); the envelope and
+     the ticket's paper keep their own colours, and so do the words on the page, which stand on paper or
+     in the middle of the room, where the light is faintest. */
   :root {
     transition:
       --light-a 1.4s var(--ease),
@@ -450,8 +471,13 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(84vmin 62vmin at 8% 18%, color-mix(in oklab, var(--light-a) 50%, transparent), transparent 66%),
-      radial-gradient(84vmin 62vmin at 92% 86%, color-mix(in oklab, var(--light-b) 44%, transparent), transparent 66%);
+      radial-gradient(130vmax 95vmax at 0% 0%, color-mix(in oklab, var(--light-a) 58%, transparent), transparent 64%),
+      radial-gradient(130vmax 95vmax at 100% 100%, color-mix(in oklab, var(--light-b) 52%, transparent), transparent 64%),
+      linear-gradient(150deg, color-mix(in oklab, var(--light-a) 18%, transparent), transparent 40%, transparent 60%, color-mix(in oklab, var(--light-b) 16%, transparent));
+    /* It comes in under the bar: behind the bar itself there is only the bar's own share of it, so the small
+       words there stay as readable as on any page. */
+    -webkit-mask-image: linear-gradient(180deg, transparent 20px, #000 150px);
+    mask-image: linear-gradient(180deg, transparent 20px, #000 150px);
     opacity: 0;
     transition: opacity 1.4s var(--ease);
   }
@@ -461,8 +487,8 @@
   .stage[data-state="open"] .paper {
     box-shadow:
       var(--shadow-3),
-      -16px -22px 56px -18px color-mix(in oklab, var(--light-a) 58%, transparent),
-      16px -22px 56px -18px color-mix(in oklab, var(--light-b) 50%, transparent);
+      -30px -30px 90px -24px color-mix(in oklab, var(--light-a) 68%, transparent),
+      30px 30px 90px -24px color-mix(in oklab, var(--light-b) 60%, transparent);
   }
   .nixie {
     display: flex;
@@ -480,7 +506,25 @@
       0 0 0 5px color-mix(in oklab, var(--brass) 25%, #000),
       var(--shadow-2),
       inset 0 2px 8px rgb(0 0 0 / 0.8);
-    transition: box-shadow 0.6s var(--ease);
+    transform-origin: 100% 0; /* where it is made smaller from, and glides from (js/views/stage.js) */
+    transition:
+      box-shadow 0.6s var(--ease),
+      translate 0.45s var(--ease);
+  }
+  /* With a ticket out the dial sits in a window at the end of the envelope's strip, at a little over half
+     its size: the year stays with the ticket, and the ticket starts a dial's height higher. */
+  .stage[data-state="open"] .nixie {
+    position: absolute;
+    z-index: 3;
+    top: 9px;
+    right: calc((100% - min(760px, 100%)) / 2 + 12px);
+    margin: 0;
+    transform: scale(0.56);
+  }
+  /* With the envelope sealed it counts the films left in the draw (js/views/nixie.js), a little dimmer
+     than it shows a year. */
+  .nixie.counting .tube.on {
+    filter: saturate(0.8) brightness(0.84);
   }
   .nixie.lit {
     box-shadow:
@@ -589,7 +633,9 @@
     width: var(--w);
     height: calc(var(--w) / 1.62);
     color: var(--ink);
-    transition: transform var(--t-2) var(--ease);
+    transition:
+      transform var(--t-2) var(--ease),
+      translate 0.45s var(--ease);
   }
   .env-back,
   .env-front,
@@ -922,7 +968,7 @@
   }
   .stage[data-state="open"] .envelope {
     --w: min(760px, 100%); /* never wider than the page column, or it hangs off one side */
-    height: 112px;
+    height: 68px; /* a strip: its name at one end, the year dial's window at the other */
   }
   /* The ticket's top edge stays tucked inside, as if it's still being pulled out. */
   .stage[data-state="open"] .ticket {
@@ -934,19 +980,17 @@
   .stage[data-state="open"] .envelope-hit {
     display: none;
   }
+  /* The name ends before the dial's window. */
   .stage[data-state="open"] .edition {
-    right: calc(7% + 58px + 10px);
+    right: 160px;
+    bottom: 8px;
   }
   .stage[data-state="open"] .edition strong {
     font-size: min(24px, max(15px, 100cqi / (var(--name-len, 6) * 0.86)));
   }
+  /* (The postmark is where the window is.) */
   .stage[data-state="open"] .postmark {
-    width: 58px;
-    font-size: 10px;
-  }
-  .stage[data-state="open"] .postmark svg {
-    width: 18px;
-    height: 15px;
+    display: none;
   }
 
   /* ---------------------------------------------------------------- the ticket */
@@ -956,6 +1000,7 @@
     width: min(720px, 100%);
     container: ticket / inline-size;
     outline: none;
+    transition: translate 0.45s var(--ease);
   }
   /* Ticket stock by decade (js/views/stage.js sets data-stock): each decade has its own light paper, and
      a strong colour for the engraved band and the foot of the ticket. The thirties are the plain cream
@@ -1182,14 +1227,35 @@
     letter-spacing: -0.005em;
     overflow-wrap: anywhere;
   }
-  .t-meta {
-    color: var(--ink-2);
-    font-size: var(--fs-3);
-    line-height: 1.45;
+  /* The film's facts, each under its name, as a ticket prints them (js/views/stage.js, paintFields). */
+  .t-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 26px;
+    margin: 2px 0 4px;
   }
-  /* The running time and the director carry on the same line, in the same voice. */
-  .t-facts::before {
-    content: "\a0·\20";
+  .t-field {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .t-field dt {
+    color: var(--ink-3);
+    font: 600 10px / 1.2 var(--font-mono);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .t-field dd {
+    margin: 0;
+    color: var(--ink);
+    font: 500 var(--fs-3) / 1.25 var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+  /* A long film: "planera en fika". */
+  .t-field dd small {
+    display: block;
+    color: var(--ink-2);
+    font: italic 500 var(--fs-2) / 1.3 var(--font-display);
   }
   .t-oscar {
     color: var(--ink-2);
@@ -1335,39 +1401,81 @@
       order: 3;
       flex-basis: 100%;
     }
-    /* Narrow: the poster takes a good third of the ticket with the title beside it, and the rest runs
-       the full width beneath. */
+    /* Narrow: the title has the ticket's whole width. Under it stands the poster, a good third of the
+       ticket, with the film's facts in a column beside it and when it ends at their foot; the rest runs
+       the full width beneath. (The ticket's words are laid out in the body's own grid.) */
     .t-body {
-      display: flow-root;
-    }
-    .t-poster {
-      float: left;
-      width: clamp(104px, 36cqi, 150px);
-      margin: 0 14px 12px 0;
+      grid-template-columns: clamp(112px, 40cqi, 156px) minmax(0, 1fr);
+      gap: 8px 16px;
     }
     .t-main {
-      display: block;
-      align-content: normal; /* with any other value a block keeps clear of the float instead of wrapping under it */
+      display: contents;
     }
-    .t-main > * + * {
-      margin-top: 8px;
+    .t-main > * {
+      grid-column: 1 / -1;
     }
-    .t-main > :is(.t-premise, .t-oscar, .t-line, .t-moods, .t-shelf, .t-status, .btn, .t-choices) {
-      clear: left;
+    .t-main > .t-eyebrow {
+      grid-row: 1;
+    }
+    .t-main > .t-title {
+      grid-row: 2;
+      margin-bottom: 4px;
+      font-size: clamp(2rem, 11cqi, 2.6rem);
+      line-height: 1.02;
+    }
+    .t-poster {
+      grid-column: 1;
+      grid-row: 3 / span 2;
+    }
+    .t-main > .t-fields {
+      grid-column: 2;
+      grid-row: 3;
+      display: grid;
+      align-self: start;
+      gap: 9px;
+      margin: 0;
+    }
+    .t-main > #finishEstimate {
+      grid-column: 2;
+      grid-row: 4;
+      align-self: end;
+      padding-top: 8px;
+      border-top: 1px dashed var(--paper-line);
     }
     .t-main > .t-premise {
-      margin-top: 10px;
+      margin-top: 6px;
+    }
+    /* No poster: the facts run across the ticket. */
+    .ticket.no-details .t-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ticket.no-details .t-main > :is(.t-fields, #finishEstimate) {
+      grid-column: 1;
+    }
+    .ticket.no-details .t-main > .t-fields {
+      display: flex;
+    }
+    .ticket.no-details .t-main > #finishEstimate {
+      padding-top: 0;
+      border-top: 0;
     }
   }
   .ticket.no-details .t-poster {
     display: none;
   }
-  .ticket.no-details .t-body {
-    grid-template-columns: minmax(0, 1fr) auto;
+  @container ticket (width >= 520px) {
+    .ticket.no-details .t-body {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
 
-  /* SEDD: inked on when you mark a film watched. */
+  /* SEDD: inked on when you mark a film watched. Where the poster stands in the ticket, at its left, the
+     stamp lands over the poster's corner. Where it does not (a phone, where the title comes first; a wide
+     screen, where the poster hangs beside the ticket: css/wide.css; a film with no poster) the stamp has
+     a row of its own at the head of the ticket's words, in place of the line that says the same in small
+     print, so it never lands on the title. */
   .stamp-sedd {
+    display: none;
     position: absolute;
     top: 64px;
     left: clamp(14px, 4cqi, 30px);
@@ -1386,19 +1494,47 @@
     mask: var(--paper-texture) center / 300px;
     pointer-events: none;
   }
-  /* No poster to stamp: ink it across the ticket head instead of the title. */
-  .ticket.no-details .stamp-sedd {
-    top: 26px;
-    left: 38%;
+  .ticket.watched .stamp-sedd {
+    display: block;
+    opacity: 0.86;
+  }
+  /* A row of its own (see above). The small print it stands in for is still read out. */
+  .ticket.watched.no-details .stamp-sedd {
+    position: static;
+    justify-self: start;
+    margin: 2px 0 6px 2px;
+    transform: rotate(-6deg);
+    transform-origin: 0 100%;
+  }
+  .ticket.watched.no-details .t-eyebrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   @container ticket (width < 520px) {
-    .ticket.no-details .stamp-sedd {
-      left: auto;
-      right: 14px;
+    .ticket.watched .stamp-sedd {
+      position: static;
+      grid-row: 1;
+      justify-self: start;
+      margin: 2px 0 6px 2px;
+      transform: rotate(-6deg);
+      transform-origin: 0 100%;
     }
-  }
-  .ticket.watched .stamp-sedd {
-    opacity: 0.86;
+    .ticket.watched .t-main > .t-eyebrow {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    /* The milestone's ink lands beside it, clear of the stamp. */
+    .milestone-ink {
+      right: 10px;
+    }
   }
   .ticket.stamped .stamp-sedd {
     animation: ink-stamp 0.42s cubic-bezier(0.3, 1.5, 0.6, 1) both;
@@ -1417,6 +1553,31 @@
     100% {
       opacity: 0.86;
       transform: rotate(-11deg) scale(1);
+    }
+  }
+  /* The same, where the stamp has a row of its own and leans a little less. */
+  @keyframes ink-stamp-row {
+    0% {
+      opacity: 0;
+      transform: rotate(-1deg) scale(2.2);
+      filter: blur(3px);
+    }
+    60% {
+      opacity: 0.95;
+      transform: rotate(-7deg) scale(0.94);
+      filter: blur(0);
+    }
+    100% {
+      opacity: 0.86;
+      transform: rotate(-6deg) scale(1);
+    }
+  }
+  .ticket.stamped.no-details .stamp-sedd {
+    animation-name: ink-stamp-row;
+  }
+  @container ticket (width < 520px) {
+    .ticket.stamped .stamp-sedd {
+      animation-name: ink-stamp-row;
     }
   }
   .milestone-ink {
@@ -1578,40 +1739,134 @@
     color: var(--ink-2);
     font: italic 500 1.2rem / 1.35 var(--font-display);
   }
+  /* The ticket's buttons, in the order of the evening: tonight, afterwards, not this one. Each moment is a
+     row: its name, what goes with it, and in a column of its own at the right its main button. The one
+     the moment calls for is the dark one, the other stands in outline (js/views/stage.js, paintMain). */
   .t-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
     margin-top: 18px;
-    padding-top: 16px;
+    padding-top: 14px;
     border-top: 1.5px dashed var(--paper-line);
-  }
-  .t-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
-    font-size: var(--fs-2);
   }
   .ticket.watched .t-actions {
     display: none;
   }
-  /* Under the buttons: Seen it before, Where to watch, Letterboxd. */
-  .t-links {
+  .t-act {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding: 12px 0;
+  }
+  .t-act + .t-act {
+    border-top: 1px solid var(--paper-line);
+  }
+  .t-act:first-of-type {
+    padding-top: 0;
+  }
+  .t-act:last-of-type {
+    padding-bottom: 0;
+  }
+  .t-act-name {
+    display: grid;
+    gap: 2px;
+    padding-right: 22px;
+  }
+  .t-act-name span {
+    color: var(--stamp);
+    font: 600 11px / 1.2 var(--font-ui);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .t-act-name small {
+    color: var(--ink-2);
+    font-size: 12px;
+  }
+  .t-act-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 18px;
-    width: 100%;
-    margin-top: 2px;
+    gap: 4px 18px;
+    min-width: 0;
+    color: var(--ink-2);
     font-size: var(--fs-2);
   }
-  .t-links .t-link {
-    margin-left: 0;
-  }
-  .t-links :is(.link, .t-link) {
+  .t-act-row :is(.link, .t-link) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: 32px;
+  }
+  .t-act-row .icon {
+    width: 16px;
+    height: 16px;
+  }
+  /* Quiet buttons in the ticket's own ink: Share, Draw again, Set aside. */
+  .paper .t-plain {
+    color: var(--ink);
+  }
+  .t-act-row .link:disabled {
+    color: var(--ink-3);
+    text-decoration: none;
+  }
+  .t-act-main {
+    display: grid;
+    padding-left: 18px;
+  }
+  .t-act-main .btn {
+    min-width: 168px;
+    min-height: 44px;
+    padding-inline: 20px;
+  }
+  /* The one that is not the moment's: in outline, as much a button as the dark one. */
+  .t-act-main .btn-paper {
+    --b-line: color-mix(in oklab, var(--ink) 55%, transparent);
+    border-width: 1.5px;
+  }
+  /* The evening's start time is part of tonight's row: its field and its links stand beside the rest. */
+  .t-show {
+    display: contents;
+  }
+  .show-at {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .t-show input[type="time"] {
+    min-height: 34px;
+    padding: 0 8px;
+    border-color: var(--paper-line);
+    background: color-mix(in oklab, var(--paper) 70%, white);
+    color: var(--ink);
+    font: var(--fs-3) var(--font-mono);
+  }
+  @container ticket (width < 520px) {
+    /* Narrow: each moment's name on a line, what goes with it under that, and its button across the ticket. */
+    .t-actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .t-act {
+      gap: 8px;
+      padding: 14px 0;
+    }
+    .t-act-name {
+      grid-auto-flow: column;
+      justify-content: start;
+      align-items: baseline;
+      gap: 10px;
+      padding-right: 0;
+    }
+    .t-act-main {
+      padding-left: 0;
+    }
+    .t-act-main .btn {
+      width: 100%;
+      min-height: 48px;
+    }
+    .t-act-main:not(:has(.btn:not([hidden]))) {
+      display: none;
+    }
   }
   .t-details {
     margin-top: 12px;
@@ -1754,6 +2009,7 @@
     display: grid;
     justify-items: center;
     gap: var(--s-2);
+    width: min(560px, 100%); /* room for the two doors side by side, whatever the button's own width */
     margin-top: var(--s-3);
   }
   .btn-draw {
@@ -1815,72 +2071,215 @@
     font: 600 var(--fs-1) / 1 var(--font-ui);
     letter-spacing: 0.04em;
   }
+  /* (On the page when tonight's filters or a group night have something to say about the count; on an
+     ordinary evening the button says it, and this is for screen readers: js/views/evening.js.) */
   .eligible {
-    min-height: 1.4em; /* its line is kept before the app has counted */
     color: var(--faint);
     font: 500 var(--fs-1) / 1.4 var(--font-mono);
     letter-spacing: 0.04em;
     text-align: center;
   }
-  /* On this day (js/state/memory.js): the film you watched when this evening last came round. */
-  .memory {
+  /* Two doors under the envelope's button, side by side and of a kind: the station, and the rematch
+     (js/views/rematch.js). Each has its name in Swedish and under it what is behind the door. */
+  .sidedoors {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    width: min(540px, 100%);
+    margin-top: var(--s-2);
+  }
+  /* (Each is as tall alone as beside the other, whose second line may wrap on a phone. Both are on the page
+     from the first paint, so the station's door never shifts sideways when the app arrives; where the app
+     will have only the station's, js/boot.js has said so, and the first paint has only that one too.) */
+  html[data-one-door] .rematch-link {
+    display: none;
+  }
+  .sidedoor {
+    flex: 0 1 265px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 68px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--surface) 70%, transparent);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    transition:
+      border-color var(--t-1),
+      background var(--t-1);
+  }
+  .sidedoor:hover {
+    border-color: color-mix(in oklab, var(--brass) 60%, var(--line));
+    background: color-mix(in oklab, var(--surface-2) 80%, transparent);
+    color: var(--text);
+  }
+  .sidedoor :is(.icon, .crowns) {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--brass);
+  }
+  .sidedoor-words {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .sidedoor-words b {
+    color: var(--brass);
+    font: italic 500 1.05rem / 1.1 var(--font-display);
+  }
+  .sidedoor-words small {
+    display: -webkit-box;
+    overflow: hidden;
     color: var(--muted);
+    font-size: 12px;
+    line-height: 1.25;
+    text-wrap: balance;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  /* The narrowest phones: the words have the door to themselves. */
+  @media (max-width: 359px) {
+    .sidedoor {
+      padding-inline: 10px;
+    }
+    .sidedoor :is(.icon, .crowns) {
+      display: none;
+    }
+  }
+  @media (min-width: 600px) {
+    .sidedoor {
+      min-height: 54px;
+    }
+    .sidedoor-words small {
+      display: block;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* ---------------------------------------------------------------- the notes
+     What Kuvert has to say this evening: one note at a time, each a slip of paper left under the
+     envelope (js/views/slips.js picks the one that is out). A tab on the slip says how many more are
+     waiting, and brings the next. */
+  .slips {
+    position: relative;
+    width: min(460px, 100%);
+  }
+  /* Nothing to say: no room taken. (Late at night, before the app has started, the line about bedtime is
+     already out: css/base.css.) */
+  html:not([data-late]) .slips:not(:has(> .slip:not([hidden]))) {
+    display: none;
+  }
+  .slip {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 14px 18px 16px;
+    border-top: 4px solid var(--stamp);
+    border-radius: 3px;
+    background-color: var(--paper);
+    background-image: var(--paper-texture);
+    background-size: 384px;
+    background-blend-mode: multiply;
+    color: var(--ink);
     font-size: var(--fs-2);
-    text-align: center;
+    line-height: 1.45;
+    text-align: left;
+    box-shadow: 0 16px 30px -16px rgb(0 0 0 / 0.75);
+    transform: rotate(-0.6deg);
+    animation: slip-out 0.4s var(--ease) both;
+  }
+  @keyframes slip-out {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) rotate(-2deg);
+    }
+  }
+  /* Only one is out: the first that has something to say, or the one the tab has brought (.out; the rest
+     are .behind: js/views/slips.js). */
+  .slip:not([hidden]) ~ .slip:not(.out),
+  .slip.behind {
+    display: none;
+  }
+  .slip h2 {
+    color: var(--ink);
+    font: 600 1.25rem / 1.15 var(--font-display);
     text-wrap: balance;
   }
+  .slip p {
+    color: var(--ink);
+  }
+  .slip .kicker {
+    color: var(--stamp);
+  }
+  .slip .row {
+    margin-top: 4px;
+  }
+  .slip .link {
+    color: color-mix(in oklab, var(--blue) 80%, var(--ink));
+  }
+  .slip .notice-head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    color: var(--stamp);
+  }
+  .slip .notice-head h2 {
+    font: 600 1.15rem / 1.2 var(--font-display);
+  }
+  /* On this day (js/state/memory.js): the film you watched when this evening last came round. */
   .memory .link {
-    color: var(--paper);
-    font: italic 600 1.08rem var(--font-display);
+    font: italic 600 1.12rem var(--font-display);
   }
   .memory .memory-stars {
-    color: var(--brass);
+    color: var(--stamp);
     white-space: nowrap;
   }
   /* What you wrote to remember it by, that night. */
   .memory .memory-line {
     display: block;
-    margin-top: 2px;
-    color: var(--text);
-    font: italic 500 1.02rem / 1.35 var(--font-display);
-  }
-  .sleepy-note {
-    color: var(--muted);
-    font-size: var(--fs-2);
-  }
-  /* The rematch (js/views/rematch.js): its way in under the envelope, and its card above it. */
-  .rematch-link {
-    color: var(--muted);
-    font-size: var(--fs-2);
-  }
-  /* (A letter from yourself whose time has come stands over the envelope the same way: js/views/letters.js.) */
-  .rematch,
-  .letter-note {
-    display: grid;
-    gap: var(--s-2);
-    justify-items: center;
-    width: min(640px, 100%);
-    margin: 0 auto var(--s-4);
-    padding: var(--s-4);
-    text-align: center;
-  }
-  :is(.rematch, .letter-note) h2 {
-    color: var(--paper);
-    font: 600 var(--fs-5) / 1.2 var(--font-display);
-    text-wrap: balance;
-  }
-  :is(.rematch, .letter-note) p:not(.kicker) {
-    max-width: 52ch;
-    color: var(--muted);
-    font-size: var(--fs-3);
-    text-wrap: balance;
-  }
-  :is(.rematch, .letter-note) .row {
-    justify-content: center;
+    margin-top: 4px;
+    font: italic 500 1.08rem / 1.35 var(--font-display);
   }
   .sleepy-note span {
-    font: italic 600 1.12rem var(--font-display);
+    font: italic 600 1.15rem var(--font-display);
+  }
+  /* The tab: how many more are waiting under this one. */
+  .slips-next {
+    position: absolute;
+    top: -10px;
+    right: 14px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--stamp);
     color: var(--paper);
+    font: 600 11px / 1 var(--font-ui);
+    letter-spacing: 0.04em;
+    transform: rotate(1.2deg);
+  }
+  .slips-next::before {
+    content: "+";
+  }
+  /* A finger needs more than the tab's own height. */
+  .slips-next::after {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
+  .slips-next:hover {
+    background: color-mix(in oklab, var(--stamp) 86%, white);
   }
   .prefs {
     display: grid;
@@ -2027,14 +2426,7 @@
   .metadata-tools .btn {
     justify-self: start;
   }
-  .resume,
-  .skip-reminder {
-    display: grid;
-    gap: var(--s-2);
-    width: min(560px, 100%);
-    padding: var(--s-4) var(--s-5);
-  }
-  /* Keeping progress safe: the reminder to keep a copy, and the unreadable-save notice. */
+  /* Keeping progress safe: the unreadable-save notice (the reminder to keep a copy is one of the notes). */
   .notice {
     display: grid;
     gap: var(--s-2);
@@ -2067,14 +2459,6 @@
   .notice p {
     color: var(--muted);
     font-size: var(--fs-2);
-  }
-  .resume.stale {
-    border-color: color-mix(in oklab, var(--brass) 45%, var(--line));
-  }
-  .resume-film {
-    color: var(--paper);
-    font: 600 var(--fs-5) / 1.2 var(--font-display);
-    text-align: left;
   }
   .keys {
     display: flex;
@@ -2115,38 +2499,81 @@
   .welcome .fine {
     font-size: var(--fs-2);
   }
+
+  /* ---------------------------------------------------------------- the dock
+     On a phone the ticket's buttons are a scroll away from its title. While the main one is out of sight
+     it stands here, above the tab bar, with the film's name and when it ends (js/views/dock.js). */
+  .ticket-dock {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    .ticket-dock:not([hidden]) {
+      position: fixed;
+      z-index: 5;
+      left: max(10px, env(safe-area-inset-left, 0px));
+      right: max(10px, env(safe-area-inset-right, 0px));
+      bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 10px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 8px 8px 14px;
+      border-top: 3px solid var(--brass);
+      border-radius: 12px;
+      background-color: var(--paper);
+      background-image: var(--paper-texture);
+      background-size: 384px;
+      background-blend-mode: multiply;
+      color: var(--ink);
+      box-shadow:
+        0 18px 40px -12px rgb(0 0 0 / 0.7),
+        0 0 0 1px rgb(0 0 0 / 0.25);
+      animation: dock-up 0.3s var(--ease) both;
+    }
+    @keyframes dock-up {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+    }
+    /* A message at the foot of the screen has the place for as long as it is up. */
+    :root:has(#toast:not([hidden])) .ticket-dock {
+      visibility: hidden;
+    }
+    .ticket-dock-what {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+      margin-right: auto;
+    }
+    .ticket-dock-what b {
+      overflow: hidden;
+      font: 600 1.05rem / 1.15 var(--font-display);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ticket-dock-what span {
+      overflow: hidden;
+      color: var(--ink-2);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ticket-dock-what span:empty {
+      display: none;
+    }
+    .ticket-dock .btn {
+      flex: none;
+      min-height: 44px;
+      padding-inline: 20px;
+    }
+  }
 }
 
 /* The way to the station stands on Tonight, so its rules are here from the start. They keep the station's place
    in the cascade; the rest of the station is in css/station.css, which arrives with the station. */
 @layer station {
   /* ---------------------------------------------------------------- the way there, from Tonight */
-  /* A quiet link under the draw button: the station draws the same film, a different way. */
-  .to-station {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    min-height: 44px;
-    padding: 0 var(--s-2);
-    border-radius: var(--r-1);
-    color: var(--muted);
-    font-size: var(--fs-2);
-    font-weight: 500;
-    text-decoration: none;
-    transition: color var(--t-1);
-  }
-  .to-station span {
-    color: var(--brass);
-    font: italic 600 var(--fs-3) / 1 var(--font-display);
-  }
-  .to-station .icon {
-    width: 16px;
-    height: 16px;
-    color: var(--brass);
-  }
-  .to-station:hover {
-    color: var(--text);
-  }
+  /* One of the two doors under the draw button (above): the station draws the same film, a different way. */
   .to-station:hover .icon {
     animation: st-chug 0.5s var(--ease) 2;
   }

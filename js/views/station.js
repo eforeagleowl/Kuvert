@@ -126,10 +126,10 @@ export class Station {
       const [main, sub] = say(st.boards[kind].name);
       $(id).replaceChildren(h("b", { lang: st.local, text: main }), " ", h("span", { text: sub }));
     }
-    for (const [id, words] of [["leaveStation", st.leave], ["toStation", st.toStation]]) {
-      const [main, sub] = say(words);
-      $(id).replaceChildren(icon($(id)), h("span", { lang: st.local, text: main }), sub ? " " + sub : "");
-    }
+    const [leave, back] = say(st.leave);
+    $("leaveStation").replaceChildren(icon($("leaveStation")), h("span", { lang: st.local, text: leave }), back ? " " + back : "");
+    // The door on Tonight: the station's name, and under it what is behind the door.
+    $("toStation").replaceChildren(icon($("toStation")), h("span", { class: "sidedoor-words" }, h("b", { lang: st.local, text: st.door.name }), h("small", { text: st.door.what() })));
     const clock = this.el.querySelector(".st-clockwrap span");
     clock.textContent = st.clock;
     clock.lang = st.local;

@@ -7,8 +7,8 @@ Best Picture winner and selected nominees, plus a few honorable mentions: 275 fi
 to your home screen, and it works offline after your first visit.
 
 <p align="center">
-  <img src="docs/pictures/envelope.jpg" width="24%" alt="Tonight: the sealed envelope under the year dial, with the dala horse beside the name">
-  <img src="docs/pictures/ticket.jpg" width="24%" alt="The ticket for Casablanca, out of the envelope: engraved, on the forties' paper, with what the film is about">
+  <img src="docs/pictures/envelope.jpg" width="24%" alt="Tonight: the sealed envelope under the year dial, which counts the films left, with the dala horse beside the name">
+  <img src="docs/pictures/ticket.jpg" width="24%" alt="The ticket for Casablanca, out of the envelope: its title across it, the poster with the film's facts beside it, and Lights down docked above the tab bar">
   <img src="docs/pictures/album.jpg" width="24%" alt="The Library's album of watched films: every film a perforated stamp, postmarked on the day it was watched">
   <img src="docs/pictures/stats.jpg" width="24%" alt="Stats: 44 films in 25 weeks, a kurbits garland, and a board with one light for every film">
 </p>

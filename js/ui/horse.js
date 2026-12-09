@@ -55,6 +55,7 @@ export class Horse {
     this.announce = announce;
     this.seagal = seagal;
     this.el = $("hast");
+    this.home = this.el.parentNode; // the masthead, where it stands while the envelope is sealed
     this.say = $("horseSay");
     this.stage = null;
     this.taps = [];
@@ -81,6 +82,28 @@ export class Horse {
       this.sleepy();
       this.dress();
     }, 60000);
+  }
+  /**
+   * With a ticket out the masthead bows out and the horse takes its seat in the bar, beside the name
+   * (css/tonight.css); sealed again, it is back in the masthead. It is the same horse: what it wears, says
+   * and does goes with it. `animate`: it trots from the one place to the other.
+   */
+  seat(inBar, { animate = false } = {}) {
+    const bar = document.querySelector(".appbar-in"),
+      there = this.el.parentNode === bar;
+    if (!bar || inBar === there) return;
+    const from = this.el.getBoundingClientRect();
+    if (inBar) bar.prepend(this.el);
+    else this.home.insertBefore(this.el, this.home.querySelector(".marquee-sub"));
+    const to = this.el.getBoundingClientRect();
+    const trot =
+      animate && !reduceMotion() && from.width && to.width
+        ? this.el.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 560, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" })
+        : null;
+    // What it is saying goes with it: where it is now, and again where it lands.
+    const follow = () => !this.say.hidden && this.place();
+    follow();
+    trot?.finished.then(follow, () => {});
   }
   // Called on every render: paint the horse to match progress.
   render() {
@@ -186,9 +209,12 @@ export class Horse {
       centre = horse.left + horse.width / 2,
       lean = parseFloat(getComputedStyle(this.el).getPropertyValue("--say-x")) / 100 || -0.5,
       left = Math.max(6, Math.min(centre + width * lean, innerWidth - width - 6));
+    // No room over its head (it sits in the bar): what it says hangs under it.
+    const under = horse.top - height - 6 < 4 && this.el.parentNode !== this.home;
+    this.say.classList.toggle("under", under);
     this.say.classList.toggle("unseen", !horse.width || horse.bottom < 0 || horse.top > innerHeight);
     this.say.style.setProperty("--say-left", Math.round(left) + "px");
-    this.say.style.setProperty("--say-top", Math.round(Math.max(4, horse.top - height - 6)) + "px");
+    this.say.style.setProperty("--say-top", Math.round(under ? horse.bottom + 8 : Math.max(4, horse.top - height - 6)) + "px");
     this.say.style.setProperty("--say-tail", Math.round(Math.max(14, Math.min(centre - left, width - 14))) + "px");
   }
   nod() {

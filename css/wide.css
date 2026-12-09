@@ -13,21 +13,81 @@
       gap: var(--s-3);
       width: 176px;
     }
-    /* Out by the edges of the window, clear of the page in the middle. */
+    /* The desk (below): the rails stand beside the sealed envelope, a little way off, level with the year
+       dial; with a ticket out the desk is the film's, and they wait until the envelope is sealed again. */
+    html[data-page="tonight"]:not([data-mode="seagal"]) .rail {
+      top: clamp(130px, 28vh, 300px);
+      transition:
+        opacity 0.4s var(--ease),
+        visibility 0.4s;
+    }
     .rail-left {
-      left: 32px;
+      left: calc(50% - 520px);
     }
     .rail-right {
-      right: 32px;
+      right: calc(50% - 520px);
+    }
+    html[data-ticket] .rail {
+      opacity: 0;
+      visibility: hidden;
     }
   }
-  /* Where the kurbits flowers line the edges, the rails sit just inside them. */
-  @media (min-width: 1680px) {
-    .rail-left {
-      left: 76px;
+
+  /* ---------------------------------------------------------------- the desk
+     A wide screen has room beside the ticket. With a ticket out its poster hangs there at full size, in a
+     frame, and the envelope's strip, the year dial in it and the ticket stand to the right of the middle
+     to make room: the film, its facts and its buttons share one screen. (The stage's own rules are in
+     css/tonight.css; js/views/stage.js lays the poster down as the ticket lands.) */
+  @media (min-width: 1200px) {
+    /* (The page clips at its own column so that a phone never slides sideways: css/base.css. The desk is
+       wider than the column, and a screen this wide has the room.) */
+    html[data-page="tonight"] main {
+      overflow-x: visible;
     }
-    .rail-right {
-      right: 76px;
+    /* A ticket with a poster to hang; one without stays in the middle. */
+    .stage[data-state="open"]:has(> .ticket:not(.no-details, .finale-ticket)) {
+      --poster-w: min(340px, 26vw);
+      --poster-gap: 30px;
+      --aside: calc((var(--poster-w) + var(--poster-gap)) / 2);
+    }
+    .stage[data-state="open"] :is(.envelope, .ticket, .nixie) {
+      translate: var(--aside, 0px) 0;
+    }
+    .ticket:not(.no-details) .t-body {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .ticket:not(.no-details) .t-poster {
+      position: absolute;
+      top: -56px;
+      right: calc(100% + var(--poster-gap));
+      width: var(--poster-w);
+      border: 0;
+      border-radius: 4px;
+      box-shadow:
+        0 0 0 10px #0b1119,
+        0 0 0 11px color-mix(in oklab, var(--brass) 45%, #000),
+        0 30px 60px -20px rgb(0 0 0 / 0.8),
+        0 0 80px -10px color-mix(in oklab, var(--light-a) 55%, transparent);
+    }
+    /* SEDD has a row of its own at the head of the ticket's words (css/tonight.css): the poster it is
+       stamped over elsewhere hangs beside the ticket here. */
+    .ticket.watched .stamp-sedd {
+      position: static;
+      justify-self: start;
+      margin: 2px 0 6px 2px;
+      transform: rotate(-6deg);
+      transform-origin: 0 100%;
+    }
+    .ticket.stamped .stamp-sedd {
+      animation-name: ink-stamp-row;
+    }
+    .ticket.watched .t-eyebrow {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
   }
   .rail-head {

@@ -34,9 +34,10 @@ test("on this day: Tonight remembers the film you watched when the evening last 
   // Last year's evening, its best film first, and the other one counted. Screen readers get the stars in words.
   assert.equal(await line(page), "A year ago tonight you watched Casablanca ★★★★½ , 4.5 stars , and 1 more");
   assert.equal(await page.locator("#onThisDay .memory-stars").getAttribute("aria-hidden"), "true");
-  // It sits under the envelope's button, and the name opens that film's ticket.
-  const order = await page.evaluate(() => ["drawBtn", "eligibleCount", "onThisDay", "toStation"].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top)));
+  // It is the note under the envelope's button and its two doors, and the name opens that film's ticket.
+  const order = await page.evaluate(() => ["drawBtn", "toStation", "onThisDay"].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top)));
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "in reading order: " + order);
+  assert.ok(order[2] > order[1], "under the doors: " + order);
   await page.click("#onThisDay button");
   await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
   assert.equal(await page.evaluate(() => window.kuvert.app.stage.shown.id), "1942-casablanca");

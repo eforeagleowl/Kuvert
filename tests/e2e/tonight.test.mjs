@@ -40,12 +40,24 @@ test("on a phone, a returning visitor sees the envelope and its button, and the 
   const box = (sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), sel);
   const tabs = await box(".tabbar");
   assert.ok((await box("#drawBtn")).bottom <= tabs.top, "the draw button clears the tab bar");
-  assert.equal(await page.textContent("#drawBtn"), "Öppna kuvertetOpen the envelope", "English under the Swedish");
+  // English under the Swedish, and with it how many films are left: the line that used to say so under the
+  // button is there for screen readers, and the year dial counts them too until it has a year to show.
+  assert.match(await page.textContent("#drawBtn"), /^Öppna kuvertetOpen the envelope · \d+ left$/);
   assert.match(await page.textContent("#eligibleCount"), /^\d+ films left in the envelope$/);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("eligibleCount")).position), "absolute", "said once on the screen");
+  const left = await page.evaluate(() => window.kuvert.app.store.units().length);
+  assert.deepEqual(await page.evaluate(() => [document.querySelector(".nixie-label").textContent, document.getElementById("nixieTubes").getAttribute("aria-label"), [...document.querySelectorAll("#nixieTubes .digit.on")].map((d) => d.textContent).join("")]), ["Kvar", left + " films left in the envelope", String(left)]);
+  // Under the button, two doors of a kind: the station and the rematch.
+  const doors = await page.$$eval(".sidedoors > :not([hidden])", (els) => els.map((el) => ({ id: el.id, words: el.textContent.trim(), top: Math.round(el.getBoundingClientRect().top), height: Math.round(el.getBoundingClientRect().height) })));
+  assert.deepEqual(doors.map((d) => [d.id, d.words]), [["toStation", "StationenThe departure board"], ["rematchLink", "ReturmatchA winner and a film it beat"]]);
+  assert.ok(doors[0].top === doors[1].top && doors[0].height === doors[1].height && doors[0].top > (await box("#drawBtn")).bottom, "side by side, under the button");
   await page.click("#drawBtn");
   await opened(page);
   const title = await box("#pickTitle");
   assert.ok(title.top >= (await box(".appbar")).bottom && title.bottom <= tabs.top, "the film's title is on screen");
+  // The dial has rolled to the film's year, under its own label again.
+  const year = await page.evaluate(() => window.kuvert.app.stage.shown.y);
+  assert.deepEqual(await page.evaluate(() => [document.querySelector(".nixie-label").textContent, document.getElementById("nixieTubes").getAttribute("aria-label")]), ["Årtal", "Year " + year]);
   assert.deepEqual(await problems(page), []);
   await context.close();
 });
@@ -60,8 +72,8 @@ test("on a laptop, a returning visitor sees the envelope and its button without 
     const box = (sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), sel);
     const env = await box("#envelope");
     assert.ok(env.top >= (await box(".appbar")).bottom && env.width >= 320, "the envelope, whole, under the app bar (" + size + ")");
-    assert.ok((await box("#drawBtn")).bottom <= viewport.height, "the draw button (" + size + ")");
-    assert.ok((await box("#eligibleCount")).bottom <= viewport.height, "and the count under it (" + size + ")");
+    assert.ok((await box("#drawBtn")).bottom <= viewport.height, "the draw button, which says how many films are left (" + size + ")");
+    assert.match(await page.textContent("#drawSub"), /^Open the envelope · \d+ left$/);
     assert.equal(await page.evaluate(() => scrollY), 0);
     await page.click("#drawBtn");
     await opened(page);
@@ -82,7 +94,7 @@ test("the ticket says what the film is about; the night's own stub leaves it out
   assert.match(await page.textContent("#pickPremise"), /^In wartime Casablanca, a cynical nightclub owner/);
   // It reads under the film's line of facts and above the buttons, and never spills out of the paper.
   const box = (sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), sel);
-  const [premise, facts, actions, paper] = [await box("#pickPremise"), await box("#ticketBody .t-meta"), await box("#ticketActions"), await box("#ticket .paper")];
+  const [premise, facts, actions, paper] = [await box("#pickPremise"), await box("#pickFields"), await box("#ticketActions"), await box("#ticket .paper")];
   assert.ok(premise.top >= facts.bottom && premise.bottom <= actions.top, "between the facts and the buttons");
   assert.ok(premise.left >= paper.left && premise.right <= paper.right, "inside the ticket");
   // Another film: its own line, with no moment of the first one's.
@@ -213,9 +225,12 @@ test("the next day: Watched it dates the film the night it was drawn, and opens 
   });
   await page.reload();
   await started(page);
-  // The saved ticket is the first thing on Tonight, still sealed.
-  const order = await page.evaluate(() => [...document.querySelectorAll("#page-tonight > :not([hidden])")].map((e) => e.id || e.className.split(" ")[0]));
-  assert.ok(order.indexOf("resumePick") < order.indexOf("stage"), "above the envelope: " + order.join(", "));
+  // The saved ticket is still sealed, and the question about it is the note under the envelope: the first
+  // of the notes, whatever else is waiting.
+  await page.waitForSelector("#resumePick:not([hidden])");
+  const tops = await page.evaluate(() => ["envelope", "drawBtn", "resumePick"].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top)));
+  assert.ok(tops[0] < tops[1] && tops[1] < tops[2], "under the envelope and its button: " + tops);
+  assert.equal(await page.evaluate(() => document.querySelector("#slips > .slip:not([hidden])").id), "resumePick");
   assert.match(await page.textContent("#resumeLabel"), /watched it, or still on for tonight\?/);
   await page.click("#watchedIt");
   await opened(page);
@@ -327,7 +342,7 @@ test("Restore from a file takes a whole-library backup as well as a progress fil
   await context.close();
 });
 
-test("on a phone the ticket comes up under the bar: the poster large, its buttons on screen, the streak in words", async () => {
+test("on a phone the ticket comes up under the bar: its title across it, the poster and the facts beneath, the main button docked, the streak in words", async () => {
   const context = await phone();
   const page = await openPage(context, "/");
   // A Wednesday evening, whenever the test runs. By the clock on the wall this failed for four hours a week:
@@ -344,29 +359,164 @@ test("on a phone the ticket comes up under the bar: the poster large, its button
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
   await opened(page);
   const box = (sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), sel);
-  // After a draw the page moves up to show the ticket's buttons, as far as the title allows; here it is
-  // asked to, the same way. In Safari's short window the poster and the title stay and the buttons follow.
+  // After a draw the page moves up to show the ticket's buttons where they fit beside its title; here it is
+  // asked to, the same way. On a phone they don't, and it doesn't need to: with a ticket out the masthead
+  // has bowed out, the ticket starts right under the bar, and its main button waits in the dock.
   await page.evaluate(() => window.kuvert.app.stage.showTicket());
   await settled(page);
+  assert.equal(await page.evaluate(() => scrollY), 0, "the page has stayed where it was");
   const bar = await box(".appbar"),
     tabs = await box(".tabbar"),
-    mark = await box("#markBtn"),
-    title = await box("#pickTitle");
-  assert.ok(title.top >= bar.bottom && title.bottom <= tabs.top, "the title is on screen");
-  assert.ok(mark.height > 0 && mark.top < tabs.top, "Mark as watched has come into view: " + JSON.stringify([bar.bottom, title.top, mark.top, mark.bottom, tabs.top]));
-  const poster = await box("#posterWell"),
+    title = await box("#pickTitle"),
+    poster = await box("#posterWell"),
     paper = await box("#ticket .paper");
-  assert.ok(poster.width / paper.width >= 0.3, "the poster takes about a third of the ticket: " + poster.width + " of " + paper.width);
-  // One line of facts, then what the film is about, then how it did.
-  assert.equal(await page.textContent("#pickMeta"), "1976 · Best Picture winner");
-  assert.equal(await page.textContent("#pickFacts"), "119 min · dir. John G. Avildsen");
+  assert.ok((await box("#ticket")).top - bar.bottom < 120, "the ticket starts just under the bar and the envelope's strip");
+  assert.ok(title.top >= bar.bottom && title.bottom <= tabs.top, "the title is on screen");
+  assert.ok(title.width >= paper.width * 0.85, "across the ticket: " + title.width + " of " + paper.width);
+  assert.ok(poster.top >= title.bottom - 1 && poster.bottom <= tabs.top, "the poster stands under it, whole");
+  assert.ok(poster.width / paper.width >= 0.3, "the poster takes a good third of the ticket: " + poster.width + " of " + paper.width);
+  // The film's facts, each under its name, in a column beside the poster.
+  assert.deepEqual(await page.$$eval("#pickFields .t-field", (els) => els.map((el) => [el.dataset.field, el.querySelector("dt").textContent, el.querySelector("dd").textContent])), [
+    ["year", "ÅrYear", "1976"],
+    ["length", "LängdLength", "119 min"],
+    ["director", "RegiDirector", "John G. Avildsen"],
+    ["award", "PrisAward", "Best Picture winner"],
+  ]);
+  // (The names are the ticket's own Swedish print; a screen reader hears them in the page's language.)
+  assert.deepEqual(await page.$$eval('#pickFields [data-field="length"] dt span', (els) => els.map((el) => [el.lang, el.getAttribute("aria-hidden"), el.className])), [["sv", "true", ""], ["", null, "sr-only"]]);
+  const fields = await box("#pickFields");
+  assert.ok(fields.left >= poster.right && fields.top >= poster.top - 1 && fields.top < poster.bottom, "beside the poster");
+  // Then what the film is about, and how it did.
   await page.waitForSelector("#pickPremise:not([hidden])");
-  const order = await page.$$eval("#ticketBody .t-main > *", (els) => els.filter((e) => e.getClientRects().length).map((e) => e.id || e.className));
-  assert.deepEqual(order.slice(0, 5), ["pickEyebrow", "pickTitle", "t-meta", "pickPremise", "oscarLine"]);
+  const order = await page.$$eval("#ticketBody .t-main > *", (els) =>
+    els
+      .filter((e) => e.getClientRects().length)
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+      .map((e) => e.id || e.className),
+  );
+  assert.deepEqual(order.slice(0, 6), ["pickEyebrow", "pickTitle", "pickFields", "finishEstimate", "pickPremise", "oscarLine"]);
   const premise = await box("#pickPremise");
   assert.ok(premise.top >= poster.bottom && premise.left <= poster.left + 1, "the premise runs the full width under the poster");
   assert.match(await page.textContent("#punches"), /^2 weeks in a row$/);
   assert.equal(await page.getAttribute("#punches", "aria-label"), "2 weeks in a row with a film");
+
+  // The ticket's buttons are a scroll away. The main one of the moment stands in the dock, above the tab
+  // bar, with the film's name and when it ends.
+  await page.waitForSelector("#ticketDock:not([hidden])");
+  const dock = await box("#ticketDock");
+  assert.ok(dock.bottom <= tabs.top && dock.top > title.bottom, "above the tab bar, clear of the title: " + JSON.stringify([title.bottom, dock.top, dock.bottom, tabs.top]));
+  assert.deepEqual(await page.evaluate(() => ["dockTitle", "dockLine", "dockGo"].map((id) => document.getElementById(id).textContent.replace(/\s/g, " ").trim())), ["Rocky", "finishes around 9:59 PM", "Lights down"]);
+  // Scrolled down to the button itself, the dock steps aside; back at the top, it is there again.
+  await page.evaluate(() => document.getElementById("lightsDown").scrollIntoView({ block: "center" }));
+  await page.waitForSelector("#ticketDock", { state: "hidden" });
+  const lights = await box("#lightsDown");
+  assert.ok(lights.width >= paper.width * 0.8 && lights.height >= 44, "on the ticket it is a button across it: " + lights.width + "×" + lights.height);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForSelector("#ticketDock:not([hidden])");
+  // A tap on the dock is a tap on the ticket's own button: lights down.
+  await page.click("#dockGo");
+  await page.waitForSelector("#lightsDialog[open]");
+  await page.click("#lightsLeave");
+  await page.waitForSelector("#lightsDialog", { state: "hidden" });
+  // The film is on: the moment's button is now the one that marks it watched.
+  await page.waitForFunction(() => document.getElementById("dockGo").textContent.trim() === "Mark as watched");
+  assert.deepEqual(await page.evaluate(() => ["lightsDown", "markBtn"].map((id) => [document.getElementById(id).textContent.trim(), document.getElementById(id).className])), [["Back to the dark", "btn btn-paper"], ["Mark as watched", "btn btn-ink"]]);
+  await page.click("#dockGo");
+  await page.waitForSelector("#watchedPanel:not([hidden])");
+  assert.equal(await page.isHidden("#ticketDock"), true, "the stub has its own buttons");
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});
+
+test("the docked button steps aside the moment the ticket starts back into the envelope", async () => {
+  // With motion, on a short phone: the ticket takes a while to go back in, and the dock is not left
+  // standing over it for as long.
+  const context = await env.browser.newContext({ serviceWorkers: "block", reducedMotion: "no-preference", viewport: { width: 390, height: 640 }, isMobile: true, hasTouch: true });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await context.addInitScript(() => {
+    window.__problems = [];
+    localStorage.setItem("kuvert:welcomed", "1");
+  });
+  const page = await openPage(context, "/");
+  await page.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
+  await opened(page);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForSelector("#ticketDock:not([hidden])");
+  // Every frame from here on: is the dock out, and is the ticket on its way, or gone?
+  await page.evaluate(() => {
+    window.__dock = [];
+    const tick = () => {
+      const { stage } = window.kuvert.app;
+      window.__dock.push({ dock: !document.getElementById("ticketDock").hidden, busy: stage.busy, open: stage.open });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.click("#ticketClose");
+  await page.waitForFunction(() => !window.kuvert.app.stage.busy && !window.kuvert.app.stage.open);
+  const frames = await page.evaluate(() => window.__dock.splice(0));
+  assert.ok(frames.some((f) => f.busy), "the ticket took its time going back in");
+  assert.deepEqual(frames.filter((f) => f.dock && (f.busy || !f.open)), [], "the dock is never out over a ticket that is leaving or gone");
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});
+
+test("the ticket's buttons stand in the order of the evening, one main button for each moment", async () => {
+  const context = await newContext({ viewport: { width: 1100, height: 900 } });
+  const page = await openPage(context, "/");
+  await page.clock.setFixedTime(new Date("2026-11-18T20:00:00"));
+  await page.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
+  await opened(page);
+  await page.waitForSelector("#lightsDown:not([hidden])");
+  // Three groups, each named, each with what belongs to it.
+  const groups = await page.$$eval("#ticketActions .t-act", (acts) =>
+    acts.map((act) => ({
+      role: act.getAttribute("role"),
+      name: document.getElementById(act.getAttribute("aria-labelledby")).textContent,
+      has: [...act.querySelectorAll("a, button, input")].filter((el) => el.getClientRects().length).map((el) => el.id),
+      main: [...act.querySelectorAll(".t-act-main .btn")].filter((el) => el.getClientRects().length).map((el) => el.id),
+    })),
+  );
+  assert.deepEqual(groups, [
+    { role: "group", name: "IkvällTonight", has: ["watchLink", "showAt", "showCal", "shareBtn", "lightsDown"], main: ["lightsDown"] },
+    { role: "group", name: "EfteråtAfterwards", has: ["markBtn"], main: ["markBtn"] },
+    { role: "group", name: "Inte den härNot this one", has: ["againBtn", "skipBtn", "seenBefore"], main: [] },
+  ]);
+  // Before the film the dark button is Lights down; Mark as watched stands under it in outline, in the same
+  // column, as wide.
+  const box = (sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), sel);
+  const kinds = () => page.evaluate(() => ["lightsDown", "markBtn"].map((id) => document.getElementById(id).className));
+  assert.deepEqual(await kinds(), ["btn btn-ink", "btn btn-paper"]);
+  const [lights, mark, again] = [await box("#lightsDown"), await box("#markBtn"), await box("#againBtn")];
+  assert.ok(Math.abs(lights.right - mark.right) <= 1 && Math.abs(lights.width - mark.width) <= 1 && mark.top > lights.bottom, "one column of main buttons: " + JSON.stringify([lights, mark]));
+  assert.ok(again.top > mark.bottom && again.height < lights.height, "the ways out are quiet, and last");
+  // On this screen the whole of it is on the first screen with the title: nothing to scroll for.
+  assert.ok((await box("#pickTitle")).top > 0 && again.bottom <= 900, "title and buttons on one screen");
+  // The film begins: Mark as watched is the moment's button.
+  await page.click("#lightsDown");
+  await page.waitForSelector("#lightsDialog[open]");
+  await page.click("#lightsLeave");
+  await page.waitForFunction(() => document.getElementById("markBtn").className === "btn btn-ink");
+  assert.deepEqual(await kinds(), ["btn btn-paper", "btn btn-ink"]);
+  assert.equal((await page.textContent("#lightsDown")).trim(), "Back to the dark");
+  // An album has no lights to put down: its one main button is Mark as watched, dark from the start.
+  await page.evaluate(async () => {
+    const { buildListDefinition, readCustomLists, writeCustomLists } = await import("./js/data/lists.js");
+    const def = buildListDefinition({ id: "records", name: "Records", films: [{ title: "Blue", year: 1971, kind: "album" }, { title: "Pink Moon", year: 1972, kind: "album" }] });
+    const lists = readCustomLists(localStorage);
+    lists[def.id] = def;
+    writeCustomLists(localStorage, lists);
+    localStorage.setItem("kuvert:activeList", "records");
+  });
+  await page.reload();
+  await started(page, { list: "records" });
+  await page.click("#drawBtn");
+  await opened(page);
+  assert.equal(await page.isHidden("#lightsDown"), true);
+  assert.equal(await page.isHidden("#showtime"), true);
+  assert.equal(await page.getAttribute("#markBtn", "class"), "btn btn-ink");
+  assert.deepEqual(await page.$$eval("#pickFields .t-field", (els) => els.map((el) => [el.dataset.field, el.querySelector("dd").textContent])).then((f) => f.map(([name]) => name)), ["year", "album"]);
+  assert.equal(await page.textContent('#pickFields [data-field="album"] dd'), "Listen start to finish");
   assert.deepEqual(await problems(page), []);
   await context.close();
 });
@@ -377,8 +527,45 @@ test("Tonight says the name once: the masthead has it, the bar keeps to the tall
   assert.equal(await page.isVisible(".appbar .brand"), false);
   assert.equal(await page.isVisible("#tonightTitle"), true);
   assert.equal(await page.isVisible("#tally"), true);
+  assert.equal(await page.evaluate(() => document.getElementById("hast").parentElement.className), "marquee", "the horse stands in the masthead");
+  const tallyAt = await page.evaluate(() => document.getElementById("tally").getBoundingClientRect().left);
+  // With a ticket out the masthead bows out: the name is the bar's, the horse sits beside it, and the
+  // ticket starts where the masthead was. The page's heading is still there to be read out.
+  const sealedAt = await page.evaluate(() => document.getElementById("envelope").getBoundingClientRect().top);
+  await page.evaluate(() => window.kuvert.app.stage.openFilm("1942-casablanca"));
+  await opened(page);
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.constructor.name !== "CSSTransition" || a.playState !== "running"));
+  assert.equal(await page.isVisible(".appbar .brand"), true);
+  assert.equal(await page.isVisible(".appbar .brand-horse"), false, "one horse: the masthead's own");
+  assert.deepEqual(await page.evaluate(() => [document.getElementById("hast").parentElement.className, document.documentElement.hasAttribute("data-ticket")]), ["appbar-in", true]);
+  const out = await page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+    return { bar: box(".appbar").bottom, horse: box("#hast"), name: box(".appbar .brand-name"), envelope: box("#envelope"), dial: box("#nixie"), title: getComputedStyle(document.querySelector(".marquee")).opacity, heading: document.getElementById("tonightTitle").textContent };
+  });
+  assert.ok(out.horse.bottom <= out.bar && out.horse.right <= out.name.left + 1, "the horse sits in the bar, before the name");
+  assert.equal(out.title, "0", "the masthead is out of sight");
+  assert.equal(out.heading, "Kuvert", "and its heading still on the page");
+  assert.ok(out.envelope.top < sealedAt - 60 && out.envelope.height < 80, "the envelope is a strip near the top: " + out.envelope.top + " (it was at " + sealedAt + ")");
+  assert.ok(out.dial.top >= out.envelope.top && out.dial.bottom <= out.envelope.bottom && out.dial.right <= out.envelope.right, "the year dial sits in the strip");
+  assert.equal(await page.evaluate(() => window.kuvert.app.stage.nixie.value), 1942);
+  // What the horse says from there hangs under it, on the screen.
+  await page.evaluate(() => window.kuvert.app.horse.speak("Hej!"));
+  const said = await page.evaluate(() => ({ box: document.getElementById("horseSay").getBoundingClientRect().toJSON(), under: document.getElementById("horseSay").classList.contains("under") }));
+  assert.ok(said.under && said.box.top >= out.horse.bottom && said.box.left >= 0, "under the horse: " + JSON.stringify(said));
+  // Sealed again, everything is back where it was.
+  await page.click("#ticketClose");
+  await page.waitForFunction(() => !window.kuvert.app.stage.busy && !window.kuvert.app.stage.open);
+  assert.equal(await page.isVisible(".appbar .brand"), false);
+  assert.equal(await page.isVisible("#tonightTitle"), true);
+  assert.deepEqual(await page.evaluate(() => [document.getElementById("hast").parentElement.className, document.documentElement.hasAttribute("data-ticket"), Math.round(document.getElementById("envelope").getBoundingClientRect().top)]), ["marquee", false, Math.round(sealedAt)]);
+  assert.ok(Math.abs((await page.evaluate(() => document.getElementById("tally").getBoundingClientRect().left)) - tallyAt) <= 1, "the tally too");
   await page.evaluate(() => window.kuvert.app.router.show("library"));
   assert.equal(await page.isVisible(".appbar .brand"), true);
+  assert.equal(await page.isVisible(".appbar .brand-horse"), true);
+  // On Tonight, with no name beside it, the tally starts where the name does here: at the head of the bar,
+  // not adrift between there and the tabs.
+  const nameAt = await page.evaluate(() => document.querySelector(".appbar .brand").getBoundingClientRect().left);
+  assert.ok(Math.abs(tallyAt - nameAt) <= 1, "the tally stands at the head of the bar: " + tallyAt + " (the name starts at " + nameAt + ")");
   assert.deepEqual(await problems(page), []);
   await context.close();
 });

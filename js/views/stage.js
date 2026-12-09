@@ -12,9 +12,10 @@ import { Nixie } from "./nixie.js";
 import { imageUrl, fmtMoney } from "../tmdb/client.js";
 import { starText, ratingWord, allWatched, finaleData, plural, envelopeMarks } from "../state/stats.js";
 import { fmtDay, dayLong, dateFull, defaultWatchDate } from "../state/dates.js";
-import { t, decimal } from "../i18n/index.js";
+import { t, decimal, swedish } from "../i18n/index.js";
 import { titleParts } from "../i18n/titles.js";
 import { metadataFor } from "../state/facts.js";
+import { hasActiveFilters } from "../state/draw.js";
 import { premises } from "../i18n/premises.js";
 
 const VERDICTS = [
@@ -36,6 +37,8 @@ export class Stage {
     this.skipping = false;
     this.infoReq = 0;
     this.infoController = null;
+    this.fields = {}; // the film's facts on the ticket, each under its name (paintFields)
+    this.countFolded = false; // the count of films left is the button's second line (render)
     this.stageEl = $("stage");
     this.ticket = $("ticket");
     this.nixie = new Nixie($("nixie"), $("nixieTubes"), { onTick: (last) => app.play(last ? "settle" : "tick") });
@@ -160,8 +163,27 @@ export class Stage {
       requestAnimationFrame(step);
     });
   }
-  setOpen(open) {
+  /**
+   * Busy while the envelope opens, closes or changes tickets. The ticket's docked button (js/views/dock.js)
+   * is told the moment that starts and the moment it is over: it steps aside as the ticket begins to move,
+   * not when it has gone.
+   */
+  get busy() {
+    return this.moving;
+  }
+  set busy(on) {
+    this.moving = on;
+    this.app.dock?.render();
+  }
+  /**
+   * Opens or seals the stage. With a ticket out the masthead bows out (css/tonight.css): the name is the
+   * bar's, as on every other page, the horse goes with it, and the year dial sits in a window of the
+   * envelope's strip, so the ticket starts near the top of the screen. `animate`: the horse trots over.
+   */
+  setOpen(open, { animate = false } = {}) {
     this.stageEl.dataset.state = $("roomLight").dataset.state = open ? "open" : "closed";
+    document.documentElement.toggleAttribute("data-ticket", open);
+    this.app.horse.seat(open, { animate });
     this.ticket.hidden = !open;
     $("drawBtn").setAttribute("aria-expanded", String(open));
     // Now, not on the next frame: the envelope's animations measure the finished layout right after
@@ -179,11 +201,36 @@ export class Stage {
       margin = parseFloat(getComputedStyle(env).marginBottom) || 0;
     return env.animate(
       [
-        { width: before.width + "px", height: before.height + "px", marginBottom: margin + after.height - before.height + "px", transform: `translateY(${before.top - after.top}px)` },
+        { width: before.width + "px", height: before.height + "px", marginBottom: margin + after.height - before.height + "px", transform: `translate(${this.aside(before, after)}px, ${before.top - after.top}px)` },
         { width: after.width + "px", height: after.height + "px", marginBottom: margin + "px", transform: "none" },
       ],
       { duration, easing },
     );
+  }
+  /** How far to the side a box's middle was from where it is now: on a wide screen the open envelope and its
+   *  ticket stand to the right of the middle, with the poster beside them (css/wide.css). */
+  aside(before, after) {
+    return before.left + before.width / 2 - (after.left + after.width / 2);
+  }
+  /**
+   * `el` was at `from`: it glides from there to where it is now, at the size it had to the size it has
+   * (the year dial, between its place over the envelope and its window in the strip). Its transform is
+   * taken from its top right corner (css/tonight.css).
+   */
+  glide(el, from, timing) {
+    const to = el.getBoundingClientRect();
+    if (!from?.width || !to.width || reduceMotion()) return null;
+    const rest = getComputedStyle(el).transform;
+    return el.animate([{ transform: `translate(${from.right - to.right}px, ${from.top - to.top}px) scale(${from.width / el.offsetWidth})` }, { transform: rest }], timing);
+  }
+  /** The poster beside the ticket (a wide screen: css/wide.css) is not in the envelope: it is laid on the desk
+   *  as the ticket lands, and picked up as the ticket goes back in. */
+  layPoster({ duration }, out = true) {
+    const well = $("posterWell");
+    if (well.getBoundingClientRect().right > this.ticket.getBoundingClientRect().left + 1) return null; // in the ticket, as on any smaller screen
+    return out
+      ? well.animate([{ opacity: 0, transform: "translateX(22px) rotate(1.5deg)" }, { opacity: 0, transform: "translateX(22px) rotate(1.5deg)", offset: duration / (duration + 360) }, { opacity: 1, transform: "none" }], { duration: duration + 360, easing: "ease-out" })
+      : well.animate([{ opacity: 1 }, { opacity: 0 }], { duration: Math.min(180, duration), fill: "forwards" });
   }
   // Where everything under the stage is, so it can glide when the stage changes size (see glideBelow).
   below() {
@@ -210,7 +257,8 @@ export class Stage {
   slideOut(from, { duration, easing, scale = 1 }) {
     const t = this.ticket.getBoundingClientRect(),
       to = $("envelope").getBoundingClientRect(),
-      start = from.bottom - t.height * scale; // all of it still inside
+      start = from.bottom - t.height * scale, // all of it still inside
+      side = this.aside(from, to); // under the envelope all the way, when the envelope moves to the side
     const frames = [];
     // The edge and the ticket move in step but the cut isn't linear in them, so it's set every twelfth.
     for (let i = 0; i <= 12; i++) {
@@ -218,8 +266,9 @@ export class Stage {
         edge = from.bottom + (to.bottom - from.bottom) * p,
         s = scale + (1 - scale) * p,
         top = start + (t.top - start) * p;
-      frames.push({ offset: p, transformOrigin: "50% 0", transform: `translateY(${top - t.top}px) scale(${s})`, clipPath: `inset(${Math.max(0, (edge - top) / s)}px -80px -100px)` });
+      frames.push({ offset: p, transformOrigin: "50% 0", transform: `translate(${side * (1 - p)}px, ${top - t.top}px) scale(${s})`, clipPath: `inset(${Math.max(0, (edge - top) / s)}px -80px -100px)` });
     }
+    this.layPoster({ duration });
     return this.ticket.animate(frames, { duration, easing });
   }
   // The ticket slides back up under the envelope's lower edge until none of it shows, and stays there.
@@ -227,6 +276,8 @@ export class Stage {
     const t = this.ticket.getBoundingClientRect(),
       edge = $("envelope").getBoundingClientRect().bottom,
       dy = edge - t.height - t.top;
+    this.picked?.cancel();
+    this.picked = this.layPoster({ duration }, false);
     return this.ticket.animate(
       [
         { transform: "none", clipPath: `inset(${Math.max(0, edge - t.top)}px -80px -100px)` },
@@ -277,8 +328,9 @@ export class Stage {
   async rise() {
     const env = $("envelope"),
       before = env.getBoundingClientRect(),
+      dial = $("nixie").getBoundingClientRect(),
       below = this.below();
-    this.setOpen(true);
+    this.setOpen(true, { animate: true });
     // Measured in the same frame as the change, so the finished layout is never painted first.
     const t = this.ticket.getBoundingClientRect();
     // A longer ticket has further to come, so it takes a little longer.
@@ -286,6 +338,7 @@ export class Stage {
       timing = { duration: this.skipping ? 1 : Math.round(Math.min(1250, 700 + travel * 0.45)), easing: "cubic-bezier(0.5, 0, 0.15, 1)" };
     const ticket = this.slideOut(before, { ...timing, scale: Math.min(1, (before.width * 0.92) / t.width) });
     const envelope = this.resizeEnvelope(before, timing);
+    this.glide($("nixie"), dial, timing);
     this.glideBelow(below, timing);
     await Promise.allSettled([ticket.finished, envelope.finished]);
   }
@@ -309,6 +362,7 @@ export class Stage {
       const env = $("envelope").getBoundingClientRect();
       // Painted and started in one go: the new ticket is never seen before it slides out.
       tuck.cancel();
+      this.picked?.cancel();
       const timing = { duration: this.skipping ? 1 : 620, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" };
       const out = this.slideOut(env, timing);
       this.glideBelow(below, timing);
@@ -397,12 +451,15 @@ export class Stage {
     $("finale").hidden = true;
     if (animate) {
       const before = $("envelope").getBoundingClientRect(),
+        dial = $("nixie").getBoundingClientRect(),
         below = this.below(),
         timing = { duration: 520, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" };
-      this.setOpen(false);
+      this.setOpen(false, { animate: true });
       tucked.cancel();
+      this.picked?.cancel();
       // The flap folds down as the envelope fills out (a transition in css/tonight.css), then the seal.
       this.resizeEnvelope(before, timing);
+      this.glide($("nixie"), dial, timing);
       this.glideBelow(below, timing);
       $("seal").animate([{ transform: "translate(-50%, 0) scale(1.5)", opacity: 0 }, { transform: "translate(-50%, 0) scale(0.92)", opacity: 1, offset: 0.7 }, { transform: "translate(-50%, 0)" }], {
         duration: 360,
@@ -412,7 +469,7 @@ export class Stage {
       });
     } else this.setOpen(false);
     this.showInfo(null);
-    // Sealed again: the dial goes dark rather than giving away the year.
+    // Sealed again: the dial counts what is left (render) rather than giving away the year.
     this.nixie.show(null);
     this.app.renderSoon();
     if (focus) $("drawBtn").focus({ preventScroll: true });
@@ -421,12 +478,14 @@ export class Stage {
 
   // ---------------------------------------------------------------- tonight's ticket
   paintHead(f) {
-    const { catalog } = this.app;
+    const { catalog } = this.app,
+      again = this.shown === f; // the same film's ticket (it has turned into its stub): what is known of it stays
     this.shown = f;
     $("ticketNumber").textContent = catalog.ticketNumber(f) + " / " + catalog.films.length;
     $("stubNo").textContent = "Nr " + catalog.ticketNumber(f);
     $("pickTitle").replaceChildren(...titleParts(f));
-    $("pickMeta").textContent = f.y + (catalog.shelfOf(f) ? " · " + t(catalog.shelfOf(f).label) : "");
+    this.fields = { ...(again ? this.fields : null), year: String(f.y), award: catalog.shelfOf(f) ? t(catalog.shelfOf(f).label) : "" };
+    this.paintFields();
     this.engrave(f);
     $("watchLink").href = whereToWatch(f, this.store.settings.country);
     const line = catalog.oscarLine(f);
@@ -434,6 +493,33 @@ export class Stage {
     this.ticket.classList.toggle("win", catalog.isWinner(f));
     this.paintShelf();
     this.app.seagalTicket?.(f);
+  }
+  /**
+   * The film's facts on the ticket, each under its name: the year and how it did (paintHead), then its
+   * length, who directed it and what kind of film it is as they come in (showInfo). `more` adds to what is
+   * known; an empty value takes a fact away. The names are Swedish, as the ticket's own print is; a screen
+   * reader hears them in the page's language.
+   */
+  paintFields(more = {}) {
+    Object.assign(this.fields, more);
+    const { year, length, director, award, genre, cert, album, fika } = this.fields,
+      seagal = this.app.seagal;
+    const rows = [
+      ["year", "År", "Year", year],
+      ["length", "Längd", seagal ? "Runtime" : "Length", length],
+      ["director", "Regi", "Director", director],
+      ["award", "Pris", seagal ? "Status" : "Award", award],
+      ["genre", "Genre", "Genre", genre],
+      ["cert", "Ålder", "Rated", cert],
+      ["album", "Album", "Album", album],
+    ].filter((row) => row[3]);
+    const said = rows.map((row) => row[0] + "=" + row[3]).join("|") + (fika ? "|" + fika : "");
+    if (said === this.fieldsSaid) return;
+    this.fieldsSaid = said;
+    const name = (sv, en) => (seagal ? h("dt", { text: en }) : swedish ? h("dt", { text: sv }) : h("dt", { title: en }, h("span", { lang: "sv", attrs: { "aria-hidden": "true" }, text: sv }), h("span", { class: "sr-only", text: en })));
+    $("pickFields").replaceChildren(
+      ...rows.map(([field, sv, en, value]) => h("div", { class: "t-field", dataset: { field } }, name(sv, en), h("dd", {}, value, field === "length" && fika ? h("small", { lang: seagal ? null : "sv", text: fika }) : null))),
+    );
   }
   eyebrowFor(f) {
     const { catalog } = this.app;
@@ -479,7 +565,7 @@ export class Stage {
    * ticket's head goes first, then the buttons wait a scroll away.
    */
   showTicket() {
-    const key = [$("againBtn"), $("markBtn")].find((el) => el.getClientRects().length);
+    const key = this.mainButton();
     if (!key) return this.bringIntoView($("pickTitle"), this.ticket);
     const bar = document.querySelector(".appbar"),
       tabs = document.querySelector(".tabbar"),
@@ -488,11 +574,31 @@ export class Stage {
     const need = key.getBoundingClientRect().bottom - (bottom - 10),
       heads = [$("pickEyebrow"), $("pickTitle"), $("posterWell")].filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().top),
       room = Math.min(...heads, this.ticket.getBoundingClientRect().top + 400) - (top + 10);
+    // Where the button can't come up beside the title (a phone), the page stays where it is: the button
+    // waits in the dock, above the tab bar (js/views/dock.js).
+    if (need > room && this.app.dock.fits) return;
     const by = Math.min(need, room);
     if (by <= 0) return;
     const y = Math.max(0, scrollY + by);
     if (reduceMotion()) window.scrollTo({ top: y, behavior: "instant" });
     else return this.glideTo(y);
+  }
+  /** The ticket's main button as the evening stands (paintMain), or failing that whichever of its buttons is there. */
+  mainButton() {
+    const there = (el) => el.getClientRects().length > 0;
+    return [$("lightsDown"), $("markBtn")].find((el) => there(el) && el.classList.contains("btn-ink")) || [$("markBtn"), $("againBtn")].find(there) || null;
+  }
+  /**
+   * One main button for the moment, the dark one: lights down before the film; once the film has begun, or
+   * where there is no lights down (an album, the depot), the film marked as watched. The other stands in
+   * outline. The acts say when the film has begun (js/views/acts.js).
+   */
+  paintMain() {
+    const lights = $("lightsDown"),
+      before = !lights.hidden && lights.dataset.act !== "on";
+    lights.className = "btn " + (before ? "btn-ink" : "btn-paper");
+    $("markBtn").className = "btn " + (before ? "btn-paper" : "btn-ink");
+    this.app.dock?.render();
   }
   /** Scrolls so `el` shows between the app bar and the tab bar; if it has to move, `anchor` goes to the top. */
   bringIntoView(el, anchor = el) {
@@ -701,6 +807,8 @@ export class Stage {
     this.ticket.classList.toggle("watched", watched);
     $("watchedPanel").hidden = !watched;
     if (watched) ["finishEstimate", "intermission", "pickProv", "pickNote"].forEach((id) => ($(id).hidden = true));
+    // A stub has its own buttons: the ticket's docked one steps aside with the change, not a frame later.
+    this.app.dock?.render();
   }
   // Shows a watched film's stub: stamp, stars, date, rank and verdict.
   async showWatched(film, { fresh = false } = {}) {
@@ -945,7 +1053,8 @@ export class Stage {
     this.infoController?.abort();
     this.infoController = new AbortController();
     const signal = this.infoController.signal;
-    for (const id of ["poster", "backdropBtn", "pickTag", "pickFacts", "pickCredits", "pickMoney", "pickProv", "lbxBtn", "changeMatch", "retryInfo", "matchChoices", "tmdbHint"]) $(id).hidden = true;
+    for (const id of ["poster", "backdropBtn", "pickTag", "pickCredits", "pickMoney", "pickProv", "lbxBtn", "changeMatch", "retryInfo", "matchChoices", "tmdbHint"]) $(id).hidden = true;
+    this.paintFields({ length: "", director: "", genre: "", cert: "", album: "", fika: "" });
     this.light();
     $("matchChoices").replaceChildren();
     $("infoStatus").textContent = "";
@@ -961,7 +1070,7 @@ export class Stage {
       // An album on the list: nothing to look up on TMDB.
       this.ticket.classList.add("no-details");
       $("moreDetails").hidden = true;
-      setText("pickFacts", t("Album · {year} · Listen start to finish", { year: f.y }));
+      this.paintFields({ album: t("Listen start to finish") });
       return;
     }
     const basic = this.app.journeys && metadataFor(f.id);
@@ -970,9 +1079,7 @@ export class Stage {
     well.append(h("span", {class:"film-card-title",text:f.t,attrs:{"aria-hidden":"true"}}),h("span",{class:"film-card-year",text:String(f.y),attrs:{"aria-hidden":"true"}}));
     this.fitCard();
     const runtime = this.store.p.runtimes[f.id];
-    if (runtime || basic?.director) {
-      setText("pickFacts", [runtime ? runtime + " min" : null, basic?.director ? t("dir. {names}", { names: basic.director }) : null].filter(Boolean).join(" · "));
-    }
+    this.paintFields({ length: runtime ? runtime + " min" : "", director: basic?.director || "" });
     if (!details.connected) {
       // The list's own poster still shows; the rest needs a TMDB key, which Film details mentions quietly.
       const poster = this.store.posterPath(f.id);
@@ -1001,15 +1108,16 @@ export class Stage {
       const country = this.store.settings.country;
       const releases = d.release_dates?.results?.find((r) => r.iso_3166_1 === country)?.release_dates || [];
       const cert = releases.find((r) => r.certification)?.certification;
-      setText(
-        "pickFacts",
-        [cert, d.runtime ? d.runtime + " min" : null, ...(d.genres || []).slice(0, 3).map((g) => t(g.name)), d.runtime >= 160 ? this.sg("planera en fika", "extraction will require a sandwich") : null]
-          .filter(Boolean)
-          .join(" · "),
-      );
-      setText("pickTag", d.tagline);
       const dir = (d.credits?.crew || []).filter((c) => c.job === "Director").map((c) => c.name).join(", "),
         cast = (d.credits?.cast || []).slice(0, 4).map((c) => c.name).join(", ");
+      this.paintFields({
+        length: d.runtime ? d.runtime + " min" : this.fields.length,
+        director: dir || this.fields.director,
+        genre: (d.genres || []).slice(0, 3).map((g) => t(g.name)).join(" · "),
+        cert: cert || "",
+        fika: d.runtime >= 160 ? this.sg("planera en fika", "extraction will require a sandwich") : "",
+      });
+      setText("pickTag", d.tagline);
       setText("pickCredits", [dir ? t("dir. {names}", { names: dir }) : null, cast ? t("with {names}", { names: cast }) : null].filter(Boolean).join(" · "));
       setText("pickMoney", [d.budget ? t("Budget {money}", { money: fmtMoney(d.budget) }) : null, d.revenue ? t("Box office {money}", { money: fmtMoney(d.revenue) }) : null].filter(Boolean).join(" · "));
       const p = d["watch/providers"]?.results?.[country] || {};
@@ -1140,7 +1248,10 @@ export class Stage {
     draw.disabled = !saved && p.seen.size < catalog.films.length && (!units.length || (!!cur && !other));
     $("drawMain").textContent = all ? this.sg("Se slutbiljetten", "Final debrief") : saved && seagal ? "Resume mission" : this.sg("Öppna kuvertet", "Deploy");
     $("drawMain").lang = seagal ? "en" : "sv";
-    $("drawSub").textContent = seagal ? "" : t(all ? "Your final ticket" : saved ? "Your saved ticket is inside" : "Open the envelope");
+    // On an ordinary evening the button's second line says how many films are left. Tonight's filters, a
+    // group night and the depot have more to say about it, in a line of their own (js/views/evening.js).
+    this.countFolded = !seagal && !all && !saved && !this.app.group?.on && !hasActiveFilters(store.settings);
+    $("drawSub").textContent = seagal ? "" : all ? t("Your final ticket") : saved ? t("Your saved ticket is inside") : this.countFolded ? t("Open the envelope · {n} left", { n: units.length }) : t("Open the envelope");
     $("drawSub").hidden = !$("drawSub").textContent;
     $("envelopeOpen").disabled = draw.disabled;
     $("envelopeOpen").setAttribute(
@@ -1159,6 +1270,10 @@ export class Stage {
     const onTicket = !!cur && this.shown?.id === cur.id && this.mode === "tonight" && !this.finale && !p.seen.has(cur.id);
     $("seenBefore").hidden = !onTicket || cur.kind === "album";
     $("watchLink").hidden = !onTicket || cur.kind === "album";
+    // The evening's own controls (a start time, lights down) are on the ticket from the moment it is out;
+    // what they do arrives with the acts (js/views/acts.js), which also say when the film has begun.
+    $("showtime").hidden = $("lightsDown").hidden = !onTicket || !open || cur.kind === "album" || seagal;
+    this.paintMain();
     // Moods on the ticket.
     const f = this.shown,
       tags = f ? store.moodsFor(f.id) : [];
@@ -1178,8 +1293,13 @@ export class Stage {
     this.paintShelf();
     if (this.mode === "watched") this.renderWatched();
     this.updateFinale();
-    // With the envelope closed the dial stays dark: a saved ticket's year would give it away.
-    if (!open && !this.busy) this.nixie.show(null);
+    // With the envelope closed the dial never shows a year (a saved ticket's would give it away): it counts
+    // the films left in the draw, and goes dark when there is nothing left to count.
+    if (!open && !this.busy)
+      this.nixie.count(all ? null : units.length, {
+        label: seagal ? "Live" : "Kvar",
+        says: seagal ? units.length + " live targets" : t(hasActiveFilters(store.settings) ? "{films} fit tonight’s filters" : "{films} left in the envelope", { films: plural(units.length, "film") }),
+      });
   }
 }
 

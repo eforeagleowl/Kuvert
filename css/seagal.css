@@ -157,9 +157,10 @@
     --b-fg: var(--text);
     --b-line: color-mix(in oklab, var(--text) 45%, transparent);
   }
-  /* Links on the dark case file (the ticket's quiet links, Change date) in its light phosphor (the ticket's
-     --ink), and its stamp in full ink: the stamping animation holds 0.86 otherwise. */
-  html[data-mode="seagal"] .paper :is(.link, .t-link, .t-link span) {
+  /* Links on the dark case file (the ticket's quiet links, Change date) and on the notes under it, in its
+     light phosphor (the ticket's --ink), and its stamp in full ink: the stamping animation holds 0.86
+     otherwise. */
+  html[data-mode="seagal"] :is(.paper, .slip) :is(.link, .t-link, .t-link span) {
     color: var(--ink);
   }
   html[data-mode="seagal"] .ticket.watched .stamp-sedd {
@@ -200,6 +201,28 @@
   }
   html[data-mode="seagal"] :is(.punches, .t-intermission, .sleepy-note, #soundGroup, .welcome, .horse-zzz, .horse-say, .t-stub, .postmark, .gold-seal) {
     display: none !important;
+  }
+  /* The ticket's three moments are named once, in the depot's own words (index.html, data-sg). */
+  html[data-mode="seagal"] .t-act-name small {
+    display: none;
+  }
+  html[data-mode="seagal"] :is(.slip, .ticket-dock) {
+    border: 1px solid color-mix(in oklab, var(--text) 50%, transparent);
+    border-top: 3px solid var(--brass);
+    background: var(--paper);
+    transform: none;
+  }
+  /* The tab on a note, saying how many more are waiting: the depot's red with the page's dark ink on it
+     (the pale phosphor on red is too faint to read at this size). */
+  html[data-mode="seagal"] .slips-next {
+    border-radius: 0;
+    background: var(--brass);
+    color: var(--ink);
+    text-shadow: none;
+    transform: none;
+  }
+  html[data-mode="seagal"] .slips-next:hover {
+    background: var(--brass-hi);
   }
 
   /* The year dial glows green, like night vision. */
@@ -274,9 +297,21 @@
     font-size: 10px;
     text-shadow: none;    transition: top var(--resize);
   }
-  /* Opened, the file is a narrow band: the case number moves up clear of the name. */
-  html[data-mode="seagal"] .stage[data-state="open"] .case-no {
-    top: 8px;
+  /* Opened, the file is a narrow strip with the year dial's window at its end: its name alone, on one
+     line, and the case number and the flag put away with the rest of the folder. */
+  html[data-mode="seagal"] .stage[data-state="open"] :is(.case-no, .case-flag) {
+    display: none;
+  }
+  html[data-mode="seagal"] .stage[data-state="open"] .env-front {
+    inset: 22px 0 0;
+  }
+  html[data-mode="seagal"] .stage[data-state="open"] .edition {
+    bottom: 12px;
+    font-size: 0;
+  }
+  html[data-mode="seagal"] .stage[data-state="open"] .edition strong {
+    margin: 0;
+    font-size: 15px;
   }
   .case-flag {
     position: absolute;
@@ -299,8 +334,9 @@
     background: #d52b1e;
   }
 
-  /* The ticket becomes a terminal readout. */
-  html[data-mode="seagal"] .ticket {
+  /* The ticket becomes a terminal readout, and so do the notes under the case file and the button docked
+     over the tab bar. */
+  html[data-mode="seagal"] :is(.ticket, .slip, .ticket-dock) {
     --paper: #0c1211;
     --paper-2: #121a18;
     --paper-line: #3d4c38;

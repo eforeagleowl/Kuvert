@@ -28,6 +28,8 @@ import { FilmContext } from "./views/context.js";
 import { InstallHint } from "./ui/install.js";
 import { Rails } from "./views/rails.js";
 import { GroupNight } from "./views/group.js";
+import { Slips } from "./views/slips.js";
+import { Dock } from "./views/dock.js";
 import { carryWatched } from "./state/shared.js";
 import { due as dueLetters } from "./state/letters.js";
 import { todayISO, isoDay, dateFull } from "./state/dates.js";
@@ -193,9 +195,17 @@ part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(a
 // Letters to yourself: written on the diary's page, and opened from Tonight when their time has come.
 part("letters", async () => new (await import("./views/letters.js")).Letters(app), ["render", "open"], ["css-diary"]);
 // The evening in three acts, on an open ticket: a start time, lights down, an intermission (js/views/acts.js).
-part("acts", async () => (await app.facts, new (await import("./views/acts.js")).Acts(app)), ["render"], ["css-acts"]);
+part("acts", async () => (await app.facts, new (await import("./views/acts.js")).Acts(app)), ["render", "setStart", "calendar", "down"], ["css-acts"]);
 // The rematch: a winner drawn with a film it beat, on Tonight (js/views/rematch.js).
 part("rematch", async () => new (await import("./views/rematch.js")).Rematch(app), ["render", "draw"]);
+/** A rematch is under way on this list (js/state/rematch.js): it has a slip among Tonight's notes, and no door. */
+function rematchUnderWay() {
+  try {
+    return !!storage?.getItem(KEYS.rematch(list.id));
+  } catch {
+    return false;
+  }
+}
 // Kuvert on paper: tickets to cut out, a horse to fold, the year as a book. It prints films with their facts.
 part("paperPage", async () => (await app.facts, new (await import("./views/paper.js")).PaperPage(app)), ["render"], ["css-stats", "css-diary", "css-paper"]);
 // Three more pages of Stats (they wear its styles and the diary's way back): Your Academy, the line map of
@@ -374,6 +384,13 @@ app.evening = new Evening(app);
 app.context = new FilmContext(app);
 app.rails = new Rails(app);
 app.group = new GroupNight(app);
+app.slips = new Slips(app);
+app.dock = new Dock(app);
+// The evening's controls stand on the ticket from the moment it is out; what they do arrives with the acts.
+$("showAt").addEventListener("change", (e) => app.acts.setStart(e.target.value));
+$("showClear").addEventListener("click", () => app.acts.setStart(""));
+$("showCal").addEventListener("click", () => app.acts.calendar());
+$("lightsDown").addEventListener("click", () => app.acts.down());
 // Buttons that stand on one page and belong to another's code: the passport (kept with the Envelopes
 // page) opens from Stats, and "Back up every list" from Settings.
 $("openPassport").addEventListener("click", () => app.journeys.ready().then((journeys) => journeys.passport.show()));
@@ -434,10 +451,13 @@ function render() {
   // The three acts go on an open ticket: fetched the first time there is one.
   if (app.acts.loaded) app.acts.render();
   else if (app.stage.open && store.currentFilm) app.acts.ready().then(app.renderSoon, () => {});
-  // A rematch under way has its card over the envelope; the way to draw one stands under it.
+  // A rematch under way has its slip among the notes under the envelope; the door to draw one stands there too.
+  // (One under way has no door: its code is on the way, js/main.js below, and brings its slip.)
   if (app.rematch.loaded) app.rematch.render();
-  else $("rematchLink").hidden = seagal || !catalog.hasShelves || app.stage.open || app.stage.busy;
-  // A letter from yourself whose time has come waits over the closed envelope (js/state/letters.js).
+  else $("rematchLink").hidden = seagal || !catalog.hasShelves || app.stage.open || app.stage.busy || rematchUnderWay();
+  // The first paint had the doors as js/boot.js expected them; from here on they are as the app says.
+  delete document.documentElement.dataset.oneDoor;
+  // A letter from yourself whose time has come waits by the closed envelope (js/state/letters.js).
   const post = seagal ? [] : dueLetters(diary.letters(), { seen: n, total, today: todayISO() });
   $("letterReady").hidden = !post.length || app.stage.open || app.stage.busy;
   if (post.length) {
@@ -450,6 +470,9 @@ function render() {
   app.horse.render();
   app.rails.render();
   app.group.render();
+  // One note at a time, once every note has said whether it has something to say.
+  app.slips.render();
+  app.dock.render();
   // A page is only ever the one on screen once its code is here (the router sees to that).
   if (page === "station") app.station.render();
   if (page === "journeys") {
@@ -627,10 +650,8 @@ carrying = false;
 try {
   if (sessionStorage.getItem(KEYS.pendingRestore)) app.dialogs.resumePendingRestore();
 } catch {}
-// A rematch under way: its card is on Tonight from the start.
-try {
-  if (storage?.getItem(KEYS.rematch(list.id))) app.rematch.ready().then(app.renderSoon, () => {});
-} catch {}
+// A rematch under way: its slip is on Tonight from the start.
+if (rematchUnderWay()) app.rematch.ready().then(app.renderSoon, () => {});
 if (arrivalHash.startsWith("#invite=")) app.journeys.receive(arrivalHash.slice(8));
 if (arrivalHash.startsWith("#post=")) app.post.receive(arrivalHash.slice(6));
 if (arrivalHash.startsWith("#watched=")) scanned(decodeURIComponent(arrivalHash.slice(9)));

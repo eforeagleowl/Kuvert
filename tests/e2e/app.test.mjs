@@ -406,6 +406,22 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
       );
     const W = viewport.width,
       at = `(${W}px wide)`;
+    // On a wide screen the open envelope stands to the right of the middle, with the poster beside it
+    // (css/wide.css): there it glides to the side and back. On any other it stays in the middle.
+    const desk = W >= 1200;
+    const steady = (frames, what) => {
+      for (let i = 0; i < frames.length; i++) {
+        const f = frames[i],
+          middle = f.eLeft + f.eW / 2;
+        if (!desk) assert.ok(Math.abs(middle - W / 2) <= 1.5, `${what} ${at}`);
+        else if (i) {
+          const before = frames[i - 1],
+            dx = Math.abs(middle - (before.eLeft + before.eW / 2)),
+            dt = Math.max(f.at - before.at, i > 1 ? before.at - frames[i - 2].at : 0);
+          assert.ok(dx < 24 || dx / dt < 2, `${what}: it glides to the side, it doesn't jump (${Math.round(dx)}px in ${Math.round(dt)}ms) ${at}`);
+        }
+      }
+    };
     const neverOver = (frames, what) => {
       const moving = frames.filter((f) => !f.hidden && f.shows !== null);
       assert.ok(moving.length > 5, what + ": the ticket's move was recorded " + at);
@@ -420,8 +436,13 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
     const out = opening.filter((f) => !f.hidden);
     const finalH = out.at(-1).tH;
     assert.ok(out[0].tH < finalH * 0.95, "the ticket starts small, inside the envelope " + at);
-    for (let i = 1; i < out.length; i++) assert.ok(out[i].tTop >= out[i - 1].tTop - 1, "the ticket only ever comes down, out of the envelope " + at);
-    for (const f of opening) assert.ok(Math.abs(f.eLeft - (W - f.eW) / 2) <= 1.5, "the envelope stays centered " + at);
+    // The masthead bows out as the envelope opens, so the envelope rises to its strip while the ticket comes
+    // out of it: the ticket's lower edge only ever comes down, and its top never shows over the envelope's
+    // edge (neverOver, below).
+    for (let i = 1; i < out.length; i++) assert.ok(out[i].tTop + out[i].tH >= out[i - 1].tTop + out[i - 1].tH - 1, "the ticket's lower edge only ever comes down, out of the envelope " + at);
+    assert.ok(out.at(-1).eTop < opening[0].eTop - 40, "the envelope has risen to the top of the page, where the masthead was " + at);
+    steady(opening, "the envelope stays centered");
+    if (desk) assert.ok(out.at(-1).eLeft + out.at(-1).eW / 2 > W / 2 + 100, "and has made room for the poster beside the ticket " + at);
     for (const f of opening) if (f.flapOpacity > 0.05) assert.ok(f.flapTop >= f.eTop - 2, "the flap never folds up over the dial " + at);
     neverOver(opening, "opening");
     // Finished: the ticket's top edge stays tucked under the envelope, which is in front of it.
@@ -468,8 +489,9 @@ test("the envelope moves smoothly: the ticket comes out from under it, never ove
     neverOver(closing, "closing");
     const growing = closing.filter((f) => f.hidden);
     assert.ok(growing.length > 5, "the envelope's return was recorded " + at);
+    steady(growing, "the envelope stays centered while it grows");
+    assert.ok(Math.abs(growing.at(-1).eLeft - (W - growing.at(-1).eW) / 2) <= 1.5, "sealed, the envelope is in the middle again " + at);
     for (const f of growing) {
-      assert.ok(Math.abs(f.eLeft - (W - f.eW) / 2) <= 1.5, "the envelope stays centered while it grows " + at);
       assert.equal(f.sy, growing.at(-1).sy, "the view holds still while the envelope grows " + at);
       assert.ok(f.sy + viewport.height <= f.docH + 1, "the page never gets too short for where you are, so the view never jumps " + at);
       if (f.flapOpacity > 0.05) assert.ok(f.flapTop >= f.eTop - 2, "the flap comes down without rising over the dial " + at);

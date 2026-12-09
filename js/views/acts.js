@@ -1,6 +1,7 @@
 // The evening in three acts, on the ticket and around it (js/state/showtime.js does the arithmetic).
 //
 //   Before   a start time on the open ticket, when it will end, and a calendar entry to send yourself
+//            (those stand on the ticket from the moment it is out; js/main.js hands their taps on to here)
 //   During   lights down: a dark, quiet screen that stays awake, says how long is left, and keeps a real
 //            intermission (a countdown, and the film's end moves later by what the break took)
 //   After    lights up: the stub, its stars, and one line to remember the film by (js/views/stage.js)
@@ -26,10 +27,6 @@ export class Acts {
     this.lock = null; // the screen kept awake while the lights are down
     this.timer = 0;
     this.rang = null; // the intermission whose end has been rung
-    $("showAt").addEventListener("change", (e) => this.setStart(e.target.value));
-    $("showClear").addEventListener("click", () => this.setStart(""));
-    $("showCal").addEventListener("click", () => this.calendar());
-    $("lightsDown").addEventListener("click", () => this.down());
     $("lightsUp").addEventListener("click", () => this.up());
     $("lightsLeave").addEventListener("click", () => $("lightsDialog").close());
     $("lightsResume").addEventListener("click", () => this.change(resume(this.plan())));
@@ -78,8 +75,8 @@ export class Acts {
   render() {
     const film = this.film(),
       box = $("showtime");
-    box.hidden = !film || this.app.seagal;
-    if (box.hidden) return;
+    box.hidden = $("lightsDown").hidden = !film || this.app.seagal;
+    if (box.hidden) return this.app.stage.paintMain();
     const plan = this.plan(film),
       line = timeline(plan, this.minutes(film));
     // The field is left alone while a time is being typed into it, for the film it was typed for.
@@ -87,6 +84,9 @@ export class Acts {
     this.fieldFor = film.id;
     $("showClear").hidden = !plan.starts;
     $("lightsDown").textContent = t(line.act === "before" ? "Lights down" : "Back to the dark");
+    // Once the film has begun, the ticket's main button is the one that marks it watched (js/views/stage.js).
+    $("lightsDown").dataset.act = line.act === "before" ? "before" : "on";
+    this.app.stage.paintMain();
     // The ticket's own line says when it ends: from the start time once there is one.
     if (line.act === "before" && plan.starts && line.end) {
       const tomorrow = new Date(line.end).toDateString() !== new Date().toDateString();

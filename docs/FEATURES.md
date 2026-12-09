@@ -231,6 +231,7 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   poster stands under it (a good third of the ticket) with the facts in a column beside it, then the
   premise and the award line; and while the main button is out of sight it is docked above the tab bar,
   with the film's name and when it ends. Scrolled to the ticket's own button, the dock steps aside.
+  Whatever takes the keyboard's focus is scrolled clear of the tab bar and the dock, on every page.
 - A wide screen (1200px and up) has a desk: the poster hangs beside the ticket at full size, in a frame,
   and the strip and the ticket stand to the right of the middle to make room, so the film, its facts and
   every button share one screen. From 1460px the two rails stand beside the sealed envelope, level with

@@ -27,9 +27,11 @@ async function audit(page, include = null) {
   );
 }
 
-async function open(lang, mode, width) {
-  const context = await env.browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce", bypassCSP: true, isMobile: width < 500, hasTouch: width < 500 });
+/** `now`: the evening it is (the day it is otherwise). `agent`: the browser it says it is. */
+async function open(lang, mode, width, { now = null, agent = null } = {}) {
+  const context = await env.browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce", bypassCSP: true, isMobile: width < 500, hasTouch: width < 500, ...(agent ? { userAgent: agent } : {}) });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  if (now) await context.clock.setFixedTime(new Date(now));
   await context.addInitScript(([lang, mode]) => {
     localStorage.setItem("kuvert:welcomed", "1");
     localStorage.setItem("kuvert:lang", lang);
@@ -194,6 +196,117 @@ for (const [lang, mode, width] of [
     assert.deepEqual(found, []);
   });
 }
+
+// The notes under the envelope come one at a time (js/views/slips.js), so the walk above only ever meets the
+// first of them. Here each has its turn, with the tab that says how many more are waiting: a letter whose time
+// has come, a ticket from an earlier evening, this evening a year ago, a rematch, a copy to keep, a film set
+// aside, the Home Screen (an iPhone that has not installed Kuvert) and, late at night, bedtime. The depot has
+// the ones it keeps, in its own colours.
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+for (const [lang, mode, width, now, notes] of [
+  ["en", "", 390, "2026-11-23T19:30:00", ["letterReady", "resumePick", "onThisDay", "rematch", "keepCopy", "skipReminder", "installHint"]],
+  ["sv", "", 1280, "2026-11-24T01:30:00", ["letterReady", "resumePick", "onThisDay", "rematch", "keepCopy", "skipReminder", "sleepyNote"]],
+  ["en", "seagal", 390, "2026-11-23T19:30:00", ["resumePick", "keepCopy", "skipReminder", "installHint"]],
+]) {
+  test(`every note under the envelope passes axe, each in its turn: ${lang}${mode ? " " + mode : ""}, ${width}px`, async () => {
+    const { context, page } = await open(lang, mode, width, { now, agent: width < 500 ? IPHONE : null });
+    await page.evaluate(async () => {
+      const { store, diary, catalog } = window.kuvert.app;
+      // This evening a year ago; a film set aside; a ticket drawn on an earlier evening, still in the envelope.
+      store.markSeen(catalog.films[30].id, true, { date: "2025-11-23" });
+      const [aside, saved] = catalog.films.filter((f) => !store.p.seen.has(f.id) && !f.tri);
+      store.pick(aside.id);
+      store.skipCurrent();
+      store.pick(saved.id);
+      store.p.drawnOn = "2026-01-10";
+      store.save("ticket");
+      // And a letter whose time has come.
+      const { newLetter } = await import("./js/state/letters.js");
+      diary.write("letter", [{ f: "$letter:due", k: "letter", v: newLetter("Dear me,\nhere we are.", { at: "films", n: 1 }, { seen: 0 }) }]);
+    });
+    await page.reload();
+    await started(page);
+    // (Waiting its turn: with a letter in front of it, it is not the one on the page.)
+    await page.waitForSelector("#resumePick:not([hidden])", { state: "attached" });
+    if (mode !== "seagal") {
+      await page.click("#rematchLink");
+      await page.waitForSelector("#rematch:not([hidden])", { state: "attached" });
+    }
+    const waiting = () => page.evaluate(() => [...document.querySelectorAll("#slips > .slip:not([hidden])")].map((slip) => slip.id));
+    const found = [],
+      had = [];
+    const turn = async (id) => {
+      await page.evaluate((note) => window.kuvert.app.slips.bring(note), id);
+      // Out and settled: a slip still coming out is one axe can't see.
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || !["CSSTransition", "CSSAnimation"].includes(a.constructor.name) || a.playState !== "running"));
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#slips > .slip")].filter((slip) => slip.getClientRects().length).map((slip) => slip.id)), [id], "one note is out");
+      assert.equal(await page.isVisible("#slipsNext"), true, "and the tab for the rest is on it");
+      found.push(...(await audit(page, "#slips")).map((f) => `${id} · ${f}`));
+      had.push(id);
+    };
+    for (const id of await waiting()) await turn(id);
+    // The copy put off for now: on a phone the Home Screen's note has waited behind it.
+    await page.evaluate(() => window.kuvert.app.slips.bring("keepCopy"));
+    await page.click("#keepCopyLater");
+    await page.waitForSelector("#keepCopy", { state: "hidden" });
+    for (const id of (await waiting()).filter((note) => !had.includes(note))) await turn(id);
+    await context.close();
+    assert.deepEqual(had, notes, "every note had its turn");
+    assert.deepEqual(found, []);
+  });
+}
+
+test("on a phone, what takes the keyboard's focus is never behind the tab bar or the ticket's docked button", async () => {
+  const { context, page } = await open("en", "", 390);
+  /** Tab from `start` (or the top of the page) to the tab bar: every control of the page met on the way, with
+   *  how much of it is behind a bar. */
+  const walk = async (start = null) => {
+    await page.evaluate((id) => {
+      window.scrollTo(0, 0);
+      document.activeElement.blur();
+      if (id) document.getElementById(id).focus({ preventScroll: true });
+    }, start);
+    const met = [];
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press("Tab");
+      // The page has scrolled to it, and the dock has had its say about what is on screen now.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const at = await page.evaluate(() => {
+        const el = document.activeElement,
+          box = el.getBoundingClientRect(),
+          dock = document.getElementById("ticketDock"),
+          ceiling = document.querySelector(".appbar").getBoundingClientRect().bottom,
+          floor = (dock.getClientRects().length ? dock : document.querySelector(".tabbar")).getBoundingClientRect().top;
+        return {
+          who: el.id || el.tagName.toLowerCase() + "." + el.className,
+          bar: el.closest(".tabbar") ? "tabs" : el.closest("#ticketDock") ? "dock" : el.closest(".appbar, .skip-link") ? "top" : "",
+          behind: Math.max(0, Math.round(box.bottom - floor), Math.round(ceiling - box.top)),
+        };
+      });
+      if (at.bar === "tabs") return met;
+      if (!at.bar) met.push(at);
+    }
+    assert.fail("Tab never reached the tab bar: " + JSON.stringify(met.slice(-3)));
+  };
+  const clear = (met) => met.filter((at) => at.behind).map((at) => `${at.who}: ${at.behind}px behind`);
+  // The sealed envelope: its button, the two doors, tonight's preferences, the foot of the page.
+  const sealed = await walk();
+  assert.ok(sealed.some((at) => at.who === "toStation") && sealed.some((at) => at.who === "adjustPreferences"), "the walk met the page: " + sealed.map((at) => at.who));
+  assert.deepEqual(clear(sealed), []);
+  // A ticket out: its main button is a scroll away, so it stands in the dock, over the tab bar.
+  await page.evaluate(() => {
+    const { store, catalog, stage } = window.kuvert.app;
+    window.scrollTo(0, 0);
+    stage.openFilm(catalog.films.find((f) => !store.p.seen.has(f.id) && !f.tri).id);
+  });
+  await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForSelector("#ticketDock:not([hidden])");
+  const ticket = await walk("ticket");
+  for (const id of ["shelfBtn", "watchLink", "showAt", "lightsDown", "markBtn", "againBtn"]) assert.ok(ticket.some((at) => at.who === id), id + " is on the way: " + ticket.map((at) => at.who));
+  assert.deepEqual(clear(ticket), []);
+  await context.close();
+});
 
 test("the watch-days calendar is one stop for Tab, and the arrow keys move between days", async () => {
   const { context, page } = await open("en", "", 1280);

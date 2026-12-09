@@ -234,6 +234,14 @@
     main {
       padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
     }
+    /* What takes the keyboard's focus is scrolled clear of the tab bar, and of the ticket's docked button
+       while that is out (css/tonight.css): a control in use is never left behind them. */
+    html {
+      scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+    html:has(.ticket-dock:not([hidden])) {
+      scroll-padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+    }
   }
   /* The narrowest phones (and Display Zoom): just the count beside the name. Screen readers still hear it all. */
   @media (max-width: 380px) {

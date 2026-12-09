@@ -120,8 +120,18 @@ export const MORE_SV = {
   "left · it ends around {end}": "kvar · den slutar omkring {end}",
   "Lights up when you are ready.": "Tänd ljuset när du är redo.",
   "One line to remember it by": "En rad att minnas den med",
+  // The ticket's buttons in three moments, the two doors under the envelope and the notes beneath them
+  // (index.html, js/views/stage.js, js/views/slips.js).
+  "Then your stars, and a line to remember it by.": "Sedan dina stjärnor, och en rad att minnas den med.",
+  "Open the envelope · {n} left": "{n} kvar",
+  "Listen start to finish": "Lyssna från början till slut",
+  "The departure board": "Avgångstavlan",
+  "1 more": "1 till",
+  "{n} more": "{n} till",
+  "Next note: 1 more is waiting": "Nästa lapp: 1 till väntar",
+  "Next note: {n} more are waiting": "Nästa lapp: {n} till väntar",
   // The rematch (index.html, js/views/rematch.js).
-  "Draw a rematch: a winner and a film it beat": "Dra en returmatch: en vinnare och en film den slog",
+  "A winner and a film it beat": "En vinnare och en film den slog",
   "There is no rematch left to draw here: every winner has been judged, or stands alone.": "Det finns ingen returmatch kvar att dra här: varje vinnare är bedömd, eller står ensam.",
   "The rematch is called off.": "Returmatchen är inställd.",
   "Your verdict: {title} deserved it.": "Din dom: {title} förtjänade den.",

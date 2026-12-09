@@ -1,6 +1,7 @@
 // Tonight's preferences and everything around the envelope: time, mood and streaming filters as chips,
 // the eligible count, missing-details help, finish estimate, intermission, the saved ticket, the set-aside
-// reminder, the sleepy note and the first-visit welcome.
+// reminder, the sleepy note and the first-visit welcome. (What it has to say under the envelope, it says as
+// notes: one slip of paper at a time, js/views/slips.js.)
 import { $, h, icon } from "../ui/dom.js";
 import { MOODS } from "../data/catalogue.js";
 import { KEYS } from "../compat/keys.js";
@@ -53,7 +54,7 @@ export class Evening {
       }
     });
     $("checkDetails").addEventListener("click", () => this.checkDetails());
-    // The card above the envelope goes first, so nothing moves under the envelope once it starts opening.
+    // The note about it goes first, so nothing moves under the envelope once it starts opening.
     const answer = (fn) => () => {
       $("resumePick").hidden = true;
       requestAnimationFrame(fn);
@@ -134,7 +135,9 @@ export class Evening {
     this.app.install?.render({ stageOpen: stage.open || !$("keepCopy").hidden });
     if (remind) $("keepCopyText").textContent = remind + t(this.app.safekeeping.canShareFile && !this.app.files.canPick ? " Send one to Notes, Files or iCloud Drive with one tap." : " A backup file takes one click.");
 
-    // How many films are in the draw.
+    // How many films are in the draw. On an ordinary evening the envelope's button says it, and this line
+    // is for screen readers (js/views/stage.js).
+    $("eligibleCount").classList.toggle("sr-only", !seagal && !this.app.group?.on && !active);
     $("eligibleCount").textContent = this.app.group?.on
       ? plural(eligible, "film") + this.app.sg(" none of you has seen", " no one in the squad has neutralized") + (active ? t(" · tonight’s filters apply") : "")
       : seagal

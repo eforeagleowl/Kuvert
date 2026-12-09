@@ -120,6 +120,12 @@ export async function started(page, { list = null, mode = null, cold = false } =
   if (!cold) await page.evaluate(() => window.kuvert.app.warm({ patient: false }));
 }
 
+/**
+ * The facts on the open ticket, by name: { year: "1976", length: "119 min", director: "John G. Avildsen",
+ * award: "Best Picture winner" } (js/views/stage.js, paintFields).
+ */
+export const facts = (page) => page.$$eval("#pickFields .t-field", (fields) => Object.fromEntries(fields.map((field) => [field.dataset.field, field.querySelector("dd").textContent])));
+
 /** Script errors, console errors and policy violations seen so far. */
 export async function problems(page) {
   const inPage = await page.evaluate(() => window.__problems || []).catch(() => []);

@@ -1,5 +1,6 @@
-// The rematch, on Tonight (js/state/rematch.js has the rules): a card above the envelope with the two
-// films, the next one to watch, and at the end the vote. Fetched when a rematch is drawn or one is under way.
+// The rematch, on Tonight (js/state/rematch.js has the rules): a slip among the notes under the envelope
+// (js/views/slips.js) with the two films, the next one to watch, and at the end the vote. Fetched when a
+// rematch is drawn or one is under way.
 import { $, h } from "../ui/dom.js";
 import { t, ordinal } from "../i18n/index.js";
 import { KEYS } from "../compat/keys.js";
@@ -27,6 +28,8 @@ export class Rematch {
     writeRematch(storage, this.key, { winner: pair.winner.id, rival: pair.rival.id, drawn: defaultWatchDate() });
     this.app.play("knock");
     this.app.render();
+    // Its slip comes out from among the notes under the envelope, whatever else is waiting there.
+    this.app.slips.bring("rematch");
     $("rematch").scrollIntoView?.({ block: "nearest" });
     $("rematch").querySelector("button")?.focus({ preventScroll: true });
   }
@@ -51,7 +54,7 @@ export class Rematch {
       state = seagal ? null : standing(store.p, catalog, this.current);
     // A rematch that can't go on (its winner judged elsewhere, a film gone from the list) is let go quietly.
     if (!state && this.current) writeRematch(this.app.storage, this.key, null);
-    // The way in: under the envelope's button, where the list has winners and no rematch is on.
+    // The way in: one of the two doors under the envelope's button, where the list has winners and no rematch is on.
     $("rematchLink").hidden = seagal || !!state || !catalog.hasShelves || !catalog.films.some((f) => catalog.isWinner(f)) || stage.open || stage.busy;
     card.hidden = !state;
     if (!state) return void (this.shown = null);
@@ -65,15 +68,15 @@ export class Rematch {
       $("rematchText").textContent =
         t("{winner} beat {rival} at {ceremony}.", { winner: winner.t, rival: rival.t, ceremony: this.ceremony(winner.c) }) + " " + t(state.left === 2 ? "Watch them both, then say which should have won." : "One to go, then say which should have won.");
       $("rematchActions").replaceChildren(
-        button(t("Open {title}", { title: state.next.t }), "btn btn-primary btn-sm", () => stage.openFilm(state.next.id)),
-        button(t("Call it off"), "btn btn-quiet btn-sm", () => this.callOff()),
+        button(t("Open {title}", { title: state.next.t }), "btn btn-ink btn-sm", () => stage.openFilm(state.next.id)),
+        button(t("Call it off"), "btn btn-paper btn-sm", () => this.callOff()),
       );
     } else {
       $("rematchText").textContent = t("You have seen them both. {ceremony} gave it to {winner}. Who gets it from you?", { ceremony: this.ceremony(winner.c).replace(/^./, (ch) => ch.toUpperCase()), winner: winner.t });
       $("rematchActions").replaceChildren(
-        button(winner.t, "btn btn-primary btn-sm", () => this.vote(state, true)),
-        button(rival.t, "btn btn-primary btn-sm", () => this.vote(state, false)),
-        button(t("Call it off"), "btn btn-quiet btn-sm", () => this.callOff()),
+        button(winner.t, "btn btn-ink btn-sm", () => this.vote(state, true)),
+        button(rival.t, "btn btn-ink btn-sm", () => this.vote(state, false)),
+        button(t("Call it off"), "btn btn-paper btn-sm", () => this.callOff()),
       );
     }
   }

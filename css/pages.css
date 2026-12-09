@@ -39,11 +39,39 @@
     color: var(--paper);
   }
   /* Tonight has the name in its own masthead, horse and all: the bar doesn't say it twice. */
-  :root[data-page="tonight"] .brand {
+  :root[data-page="tonight"]:not([data-ticket]) .brand {
     display: none;
   }
-  :root[data-page="tonight"] .appbar .tally {
+  :root[data-page="tonight"]:not([data-ticket]) .appbar .tally {
     margin-inline: auto;
+  }
+  /* With a ticket out the masthead bows out (css/tonight.css): the name is here, as on every other page,
+     and the masthead's own horse sits beside it (js/ui/horse.js brings it over) in place of the bar's. */
+  :root[data-page="tonight"][data-ticket] .brand-horse {
+    display: none;
+  }
+  .appbar .hast {
+    flex: none;
+    width: 36px;
+    margin-right: -6px;
+  }
+  :root:not([data-page="tonight"]) .appbar .hast {
+    display: none;
+  }
+  /* The film sets the room (css/tonight.css): the bar takes up the poster's two colours along its length,
+     over its own. */
+  .appbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--light-a) 26%, transparent), transparent 55%, color-mix(in oklab, var(--light-b) 16%, transparent));
+    opacity: 0;
+    transition: opacity 1.4s var(--ease);
+    pointer-events: none;
+  }
+  :root[data-page="tonight"][data-ticket][data-lit] .appbar::before {
+    opacity: 1;
   }
   @media (min-width: 761px) {
     :root[data-page="tonight"] .appbar .tally {
@@ -164,7 +192,7 @@
       line-height: inherit;
       white-space: nowrap;
     }
-    :root[data-page="tonight"] .appbar .tally {
+    :root[data-page="tonight"]:not([data-ticket]) .appbar .tally {
       text-align: center;
     }
     .tabbar {

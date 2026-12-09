@@ -38,7 +38,7 @@ async function held({ width, height, returning, path = "/", init = {}, wait = nu
     },
   };
 }
-const SCREEN = { title: "#tonightTitle", horse: "#hast", dial: ".nixie", envelope: ".envelope", filters: ".pref-bar", button: "#drawBtn", count: "#eligibleCount", station: "#toStation" };
+const SCREEN = { title: "#tonightTitle", horse: "#hast", dial: ".nixie", envelope: ".envelope", filters: ".pref-bar", button: "#drawBtn", doors: ".sidedoors", station: "#toStation" };
 const places = (page) =>
   page.evaluate((SCREEN) => Object.fromEntries(Object.entries(SCREEN).map(([name, selector]) => [name, (({ top, height }) => Math.round(top) + "+" + Math.round(height))(document.querySelector(selector).getBoundingClientRect())])), SCREEN);
 
@@ -245,7 +245,7 @@ test("what Tonight asks of the parts that arrive later is carried out when they 
   // A film on the ticket: sharing it opens the Envelopes page's dialog, styled.
   await page.click("#drawBtn");
   await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
-  assert.match(await page.textContent("#pickFacts"), /\d+ min/, "the ticket waited for the film's facts");
+  assert.match(await page.textContent('#pickFields [data-field="length"] dd'), /^\d+ min/, "the ticket waited for the film's facts");
   await page.click("#shareBtn");
   await page.waitForSelector("#journeyDialog[open]");
   assert.equal(await page.getAttribute("#css-journeys", "media"), "all");
@@ -274,8 +274,8 @@ test("SEAGAL's skin and Swedish are part of the first paint, though neither is f
   const seagal = await held({ width: 390, height: 844, returning: true, init: { "kuvert:mode": "seagal" }, wait: () => !!document.body && getComputedStyle(document.body).fontFamily.includes("Michroma") });
   assert.deepEqual(await seagal.page.evaluate(() => [document.documentElement.dataset.mode, document.getElementById("css-seagal").media]), ["seagal", "all"]);
   await seagal.start({ cold: true });
-  // Its station hangs its own sign on the way there.
-  assert.match(await seagal.page.textContent("#toStation"), /Go to the depot/);
+  // Its station hangs its own sign on the door there.
+  assert.match(await seagal.page.textContent("#toStation"), /^The depot\s*Dark Territory$/);
   assert.deepEqual(await problems(seagal.page), []);
   await seagal.context.close();
 

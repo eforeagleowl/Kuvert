@@ -1,37 +1,7 @@
-/* The evening in three acts (js/views/acts.js): a start time on the ticket, and the lights-down screen.
+/* The evening in three acts (js/views/acts.js): the lights-down screen. (What stands on the ticket before
+   the film, a start time and the button that puts the lights down, is the ticket's own: css/tonight.css.)
    Linked from the start without being applied; turned on when a ticket first opens (js/lazy.js). */
 @layer tonight {
-  /* ---------------------------------------------------------------- before: on the ticket */
-  /* A strip of its own under the ticket's buttons and links. */
-  .t-show {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-    width: 100%;
-    margin-top: 4px;
-    padding-top: 10px;
-    border-top: 1px solid var(--paper-line);
-    color: var(--ink-2);
-    font-size: var(--fs-2);
-  }
-  .show-at {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .t-show input[type="time"] {
-    min-height: 34px;
-    padding: 0 8px;
-    border-color: var(--paper-line);
-    background: color-mix(in oklab, var(--paper) 70%, white);
-    color: var(--ink);
-    font: var(--fs-3) var(--font-mono);
-  }
-  .t-show .btn {
-    margin-left: auto;
-  }
-
   /* ---------------------------------------------------------------- during: lights down
      The whole screen, nearly black, with little on it and nothing bright: it is there to be glanced at in
      a dark room. */

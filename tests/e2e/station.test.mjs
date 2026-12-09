@@ -207,7 +207,7 @@ test("SEAGAL's station is Dark Territory, a rail depot: Zulu time, targets and o
   await context.addInitScript(() => localStorage.setItem("kuvert:mode", "seagal"));
   const page = await openPage(context, "/");
   assert.equal(await page.isVisible("#toStation"), true);
-  assert.equal(await page.textContent("#toStation"), "Go to the depot");
+  assert.deepEqual(await page.$$eval("#toStation .sidedoor-words > *", (words) => words.map((word) => word.textContent)), ["The depot", "Dark Territory"]);
   await page.click("#toStation");
   await ready(page);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.station), "depot");

@@ -274,7 +274,7 @@ test("Kuvert is set in Playfair Display, Familjen Grotesk and Courier Prime, fro
     await document.fonts.ready;
     const first = (sel) => getComputedStyle(document.querySelector(sel)).fontFamily.split(",")[0].replaceAll('"', "").trim();
     return {
-      faces: [first("#pickTitle"), first(".marquee-title"), first("body"), first("#drawSub"), first(".t-head"), first("#pickFacts")],
+      faces: [first("#pickTitle"), first(".marquee-title"), first("body"), first("#drawSub"), first(".t-head"), first("#pickFields dd")],
       loaded: ['600 20px "Playfair Display"', 'italic 500 20px "Playfair Display"', '16px "Familjen Grotesk"', '600 16px "Familjen Grotesk"', '12px "Courier Prime"'].filter((f) => !document.fonts.check(f, "Åäö 1917")),
       files: performance.getEntriesByType("resource").filter((r) => r.name.endsWith(".woff2")).map((r) => new URL(r.name).pathname.split("/").pop()),
       fontOrigins: [...new Set(performance.getEntriesByType("resource").filter((r) => r.name.endsWith(".woff2")).map((r) => new URL(r.name).origin))],

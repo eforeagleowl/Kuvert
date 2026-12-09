@@ -39,8 +39,14 @@ async function held({ width, height, returning, path = "/", init = {}, wait = nu
   };
 }
 const SCREEN = { title: "#tonightTitle", horse: "#hast", dial: ".nixie", envelope: ".envelope", filters: ".pref-bar", button: "#drawBtn", doors: ".sidedoors", station: "#toStation" };
+// Where each stands and how tall it is; for the door to the station also where it starts from the side: it is
+// one of two doors in a row, and the other arrives with the app.
 const places = (page) =>
-  page.evaluate((SCREEN) => Object.fromEntries(Object.entries(SCREEN).map(([name, selector]) => [name, (({ top, height }) => Math.round(top) + "+" + Math.round(height))(document.querySelector(selector).getBoundingClientRect())])), SCREEN);
+  page.evaluate(
+    (SCREEN) =>
+      Object.fromEntries(Object.entries(SCREEN).map(([name, selector]) => [name, (({ top, height, left }) => Math.round(top) + "+" + Math.round(height) + (name === "station" ? " from " + Math.round(left) : ""))(document.querySelector(selector).getBoundingClientRect())])),
+    SCREEN,
+  );
 
 test("the first screen is where it will stay before the app has started, on a first visit and on a return", async () => {
   for (const [width, height] of [[390, 844], [320, 568], [1280, 900]])
@@ -54,6 +60,71 @@ test("the first screen is where it will stay before the app has started, on a fi
       assert.deepEqual(await problems(page), []);
       await context.close();
     }
+});
+
+test("the doors under the button are there from the first paint: both, or the station's alone where the app will have only that one", async () => {
+  /** The doors on the screen: which, where each starts from the side, and how wide. */
+  const doors = (page) =>
+    page.evaluate(() => [...document.querySelectorAll(".sidedoors > *")].filter((door) => door.getClientRects().length).map((door) => (({ left, width }) => door.id + " from " + Math.round(left) + ", " + Math.round(width) + " wide")(door.getBoundingClientRect())));
+  const which = (list) => list.map((door) => door.split(" ")[0]);
+  // What a browser has saved when a rematch is under way, and when the list is one of your own with no
+  // winners and nominees: written by the app itself, on a visit before these.
+  const earlier = await newContext();
+  const visit = await openPage(earlier, "/");
+  await visit.click("#rematchLink");
+  await visit.waitForSelector("#rematch:not([hidden])");
+  const rematch = await visit.evaluate(() => localStorage.getItem("kuvert:rematch:builtin"));
+  const lists = await visit.evaluate(async () => {
+    const { buildListDefinition, writeCustomLists } = await import("./js/data/lists.js");
+    writeCustomLists(localStorage, { mine: buildListDefinition({ id: "mine", name: "Mine", films: [{ title: "A Home Movie Nobody Knows", year: 2019 }, { title: "Another One", year: 2020 }] }) });
+    return localStorage.getItem("kuvert:lists");
+  });
+  await earlier.close();
+  assert.ok(rematch && lists);
+
+  for (const [width, height] of [[390, 844], [1280, 900]]) {
+    const at = width + " wide";
+    // The built-in list: the station's door and the rematch's, side by side, and neither moves.
+    const both = await held({ width, height, returning: true });
+    const pair = await doors(both.page);
+    assert.deepEqual(which(pair), ["toStation", "rematchLink"], at);
+    await both.start();
+    assert.deepEqual(await doors(both.page), pair, at);
+    assert.deepEqual(await problems(both.page), []);
+    await both.context.close();
+
+    // A rematch under way has a slip among the notes and no door: the station's stands alone from the start,
+    // and stays where it is when the slip arrives.
+    const under = await held({ width, height, returning: true, init: { "kuvert:rematch:builtin": rematch } });
+    const alone = await doors(under.page);
+    assert.deepEqual(which(alone), ["toStation"], at + ", a rematch under way");
+    await under.start();
+    await under.page.waitForSelector("#rematch:not([hidden])", { state: "attached" });
+    assert.deepEqual(await doors(under.page), alone, at + ", a rematch under way");
+    // From here on the app shows or hides the door itself.
+    assert.deepEqual(await under.page.evaluate(() => [document.documentElement.hasAttribute("data-one-door"), document.getElementById("rematchLink").hidden]), [false, true]);
+    assert.deepEqual(await problems(under.page), []);
+    await under.context.close();
+
+    // A list of your own with no winners and nominees has no rematches to draw.
+    const mine = await held({ width, height, returning: true, init: { "kuvert:lists": lists, "kuvert:activeList": "mine" } });
+    const own = await doors(mine.page);
+    assert.deepEqual(which(own), ["toStation"], at + ", a list of your own");
+    await mine.start({ list: "mine" });
+    assert.deepEqual(await doors(mine.page), own, at + ", a list of your own");
+    assert.deepEqual(await problems(mine.page), []);
+    await mine.context.close();
+
+    // Nor has the depot.
+    const depot = await held({ width, height, returning: true, init: { "kuvert:mode": "seagal" }, wait: () => !!document.getElementById("toStation") && getComputedStyle(document.body).fontFamily.includes("Michroma") });
+    const post = await doors(depot.page);
+    assert.deepEqual(which(post), ["toStation"], at + ", the depot");
+    await depot.start({ cold: true });
+    // (Its station hangs its own sign on the door; the door stays where it is.)
+    assert.deepEqual(await doors(depot.page), post, at + ", the depot");
+    assert.deepEqual(await problems(depot.page), []);
+    await depot.context.close();
+  }
 });
 
 test("after midnight the line about bedtime is in its place from the first paint; in the evening there is none", async () => {

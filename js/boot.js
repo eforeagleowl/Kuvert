@@ -25,6 +25,7 @@
     if (seagal) {
       delete root.dataset.late; // nobody at the depot is sent to bed
       root.dataset.mode = "seagal";
+      root.dataset.oneDoor = ""; // and there are no rematches there (below)
       // Its stylesheet is linked just above this script, not applied: applied now, it is part of the first paint.
       var skin = document.getElementById("css-seagal");
       if (skin) skin.media = "all";
@@ -47,8 +48,14 @@
       }
     }
     var active = localStorage.getItem("kuvert:activeList");
-    if (!active || active === "builtin") return;
-    var def = JSON.parse(localStorage.getItem("kuvert:lists") || "{}")[active];
+    var def = active && active !== "builtin" ? JSON.parse(localStorage.getItem("kuvert:lists") || "{}")[active] : null;
+    // Under the envelope's button stand two doors, the station's and the rematch's, from the first paint
+    // (index.html). Where the app will have only the station's, so has the first paint (css/tonight.css): at
+    // the depot (above), on a list with no winners and nominees, and while a rematch is under way, which has
+    // a note of its own. js/main.js decides for certain once the app is up, and takes this off.
+    // (A list that has gone, or holds no films, is the built-in one: js/data/lists.js.)
+    var own = def && Array.isArray(def.films) && def.films.length ? def : null;
+    if (localStorage.getItem("kuvert:rematch:" + (own ? own.id : "builtin")) || (own && !own.shelves)) root.dataset.oneDoor = "";
     if (def && /^[a-z]+$/.test(def.palette || "") && def.palette !== "kuvert") root.dataset.palette = def.palette;
   } catch (e) {}
 })();

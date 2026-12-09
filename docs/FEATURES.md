@@ -192,8 +192,9 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   A ticket drawn on an earlier evening asks, in a note under the envelope, "watched it, or still on for
   tonight?" with Watched it / Keep it for tonight / Put it back.
 - Under the envelope's button, two doors of a kind: Stationen (the departure board) and Returmatch (a
-  winner and a film it beat). Each is as tall alone as beside the other, so nothing moves when the second
-  arrives.
+  winner and a film it beat). Both are on the page from the first paint, so neither moves when the app
+  arrives; where there is only the station's (the depot, a list with no winners and nominees, a rematch
+  under way, which has a note instead) the first paint has only that one too.
 - Notes: what Kuvert has to say comes one at a time, as a slip of paper under the envelope, in the order
   it matters, what is only for now before what will still be there tomorrow: a letter whose time has
   come, a ticket from an earlier evening, this evening a year ago, a rematch under way, a copy to keep,

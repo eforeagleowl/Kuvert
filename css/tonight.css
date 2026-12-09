@@ -2088,8 +2088,12 @@
     width: min(540px, 100%);
     margin-top: var(--s-2);
   }
-  /* (Each is as tall alone as beside the other, whose second line may wrap on a phone: the rematch's door
-     arrives once the app knows the list has winners, and nothing moves when it does.) */
+  /* (Each is as tall alone as beside the other, whose second line may wrap on a phone. Both are on the page
+     from the first paint, so the station's door never shifts sideways when the app arrives; where the app
+     will have only the station's, js/boot.js has said so, and the first paint has only that one too.) */
+  html[data-one-door] .rematch-link {
+    display: none;
+  }
   .sidedoor {
     flex: 0 1 265px;
     display: flex;

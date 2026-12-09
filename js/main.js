@@ -198,6 +198,14 @@ part("letters", async () => new (await import("./views/letters.js")).Letters(app
 part("acts", async () => (await app.facts, new (await import("./views/acts.js")).Acts(app)), ["render", "setStart", "calendar", "down"], ["css-acts"]);
 // The rematch: a winner drawn with a film it beat, on Tonight (js/views/rematch.js).
 part("rematch", async () => new (await import("./views/rematch.js")).Rematch(app), ["render", "draw"]);
+/** A rematch is under way on this list (js/state/rematch.js): it has a slip among Tonight's notes, and no door. */
+function rematchUnderWay() {
+  try {
+    return !!storage?.getItem(KEYS.rematch(list.id));
+  } catch {
+    return false;
+  }
+}
 // Kuvert on paper: tickets to cut out, a horse to fold, the year as a book. It prints films with their facts.
 part("paperPage", async () => (await app.facts, new (await import("./views/paper.js")).PaperPage(app)), ["render"], ["css-stats", "css-diary", "css-paper"]);
 // Three more pages of Stats (they wear its styles and the diary's way back): Your Academy, the line map of
@@ -444,8 +452,11 @@ function render() {
   if (app.acts.loaded) app.acts.render();
   else if (app.stage.open && store.currentFilm) app.acts.ready().then(app.renderSoon, () => {});
   // A rematch under way has its slip among the notes under the envelope; the door to draw one stands there too.
+  // (One under way has no door: its code is on the way, js/main.js below, and brings its slip.)
   if (app.rematch.loaded) app.rematch.render();
-  else $("rematchLink").hidden = seagal || !catalog.hasShelves || app.stage.open || app.stage.busy;
+  else $("rematchLink").hidden = seagal || !catalog.hasShelves || app.stage.open || app.stage.busy || rematchUnderWay();
+  // The first paint had the doors as js/boot.js expected them; from here on they are as the app says.
+  delete document.documentElement.dataset.oneDoor;
   // A letter from yourself whose time has come waits by the closed envelope (js/state/letters.js).
   const post = seagal ? [] : dueLetters(diary.letters(), { seen: n, total, today: todayISO() });
   $("letterReady").hidden = !post.length || app.stage.open || app.stage.busy;
@@ -639,10 +650,8 @@ carrying = false;
 try {
   if (sessionStorage.getItem(KEYS.pendingRestore)) app.dialogs.resumePendingRestore();
 } catch {}
-// A rematch under way: its card is on Tonight from the start.
-try {
-  if (storage?.getItem(KEYS.rematch(list.id))) app.rematch.ready().then(app.renderSoon, () => {});
-} catch {}
+// A rematch under way: its slip is on Tonight from the start.
+if (rematchUnderWay()) app.rematch.ready().then(app.renderSoon, () => {});
 if (arrivalHash.startsWith("#invite=")) app.journeys.receive(arrivalHash.slice(8));
 if (arrivalHash.startsWith("#post=")) app.post.receive(arrivalHash.slice(6));
 if (arrivalHash.startsWith("#watched=")) scanned(decodeURIComponent(arrivalHash.slice(9)));

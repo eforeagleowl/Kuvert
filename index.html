@@ -442,10 +442,12 @@
       <p class="eligible sr-only" id="eligibleCount" role="status"></p>
       <button class="link put-back" id="putBackTonight" type="button" data-sg="Return the file to the folder" hidden>Put it back in the draw</button>
       <!-- Two doors, side by side: the station draws the same film a different way, and the rematch draws a winner
-           with a film it beat (js/views/rematch.js; there once the app knows the list has winners). -->
+           with a film it beat (js/views/rematch.js). Both are here from the first paint, so neither moves when
+           the app arrives; where the app will have only the station's (the depot, a list with no winners and
+           nominees, a rematch under way), js/boot.js has said so and the first paint has only that one too. -->
       <div class="sidedoors">
         <a class="sidedoor to-station" id="toStation" href="#station" data-route="station"><svg class="icon" aria-hidden="true"><use href="#i-train"/></svg><span class="sidedoor-words"><b lang="sv">Stationen</b><small>The departure board</small></span></a>
-        <button class="sidedoor rematch-link" id="rematchLink" type="button" hidden><svg class="crowns" viewBox="0 0 24 20" aria-hidden="true"><use href="#crowns"/></svg><span class="sidedoor-words"><b lang="sv">Returmatch</b><small>A winner and a film it beat</small></span></button>
+        <button class="sidedoor rematch-link" id="rematchLink" type="button"><svg class="crowns" viewBox="0 0 24 20" aria-hidden="true"><use href="#crowns"/></svg><span class="sidedoor-words"><b lang="sv">Returmatch</b><small>A winner and a film it beat</small></span></button>
       </div>
     </div>
     <!-- What Kuvert has to say this evening: one note at a time, each a slip of paper under the envelope, the next

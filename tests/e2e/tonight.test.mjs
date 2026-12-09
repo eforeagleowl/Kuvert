@@ -528,6 +528,7 @@ test("Tonight says the name once: the masthead has it, the bar keeps to the tall
   assert.equal(await page.isVisible("#tonightTitle"), true);
   assert.equal(await page.isVisible("#tally"), true);
   assert.equal(await page.evaluate(() => document.getElementById("hast").parentElement.className), "marquee", "the horse stands in the masthead");
+  const tallyAt = await page.evaluate(() => document.getElementById("tally").getBoundingClientRect().left);
   // With a ticket out the masthead bows out: the name is the bar's, the horse sits beside it, and the
   // ticket starts where the masthead was. The page's heading is still there to be read out.
   const sealedAt = await page.evaluate(() => document.getElementById("envelope").getBoundingClientRect().top);
@@ -557,9 +558,14 @@ test("Tonight says the name once: the masthead has it, the bar keeps to the tall
   assert.equal(await page.isVisible(".appbar .brand"), false);
   assert.equal(await page.isVisible("#tonightTitle"), true);
   assert.deepEqual(await page.evaluate(() => [document.getElementById("hast").parentElement.className, document.documentElement.hasAttribute("data-ticket"), Math.round(document.getElementById("envelope").getBoundingClientRect().top)]), ["marquee", false, Math.round(sealedAt)]);
+  assert.ok(Math.abs((await page.evaluate(() => document.getElementById("tally").getBoundingClientRect().left)) - tallyAt) <= 1, "the tally too");
   await page.evaluate(() => window.kuvert.app.router.show("library"));
   assert.equal(await page.isVisible(".appbar .brand"), true);
   assert.equal(await page.isVisible(".appbar .brand-horse"), true);
+  // On Tonight, with no name beside it, the tally starts where the name does here: at the head of the bar,
+  // not adrift between there and the tabs.
+  const nameAt = await page.evaluate(() => document.querySelector(".appbar .brand").getBoundingClientRect().left);
+  assert.ok(Math.abs(tallyAt - nameAt) <= 1, "the tally stands at the head of the bar: " + tallyAt + " (the name starts at " + nameAt + ")");
   assert.deepEqual(await problems(page), []);
   await context.close();
 });

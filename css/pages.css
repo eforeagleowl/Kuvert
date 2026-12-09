@@ -78,8 +78,10 @@
   :root[data-page="tonight"][data-ticket][data-lit] .appbar .tally {
     color: color-mix(in oklab, var(--muted) 68%, var(--paper));
   }
+  /* (Beside the tabs, on a wider screen, it starts where the name does on every other page. The selector
+     matches the one above, so that this one wins.) */
   @media (min-width: 761px) {
-    :root[data-page="tonight"] .appbar .tally {
+    :root[data-page="tonight"]:not([data-ticket]) .appbar .tally {
       margin-inline: 0;
     }
   }

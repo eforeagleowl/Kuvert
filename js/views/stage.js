@@ -164,6 +164,18 @@ export class Stage {
     });
   }
   /**
+   * Busy while the envelope opens, closes or changes tickets. The ticket's docked button (js/views/dock.js)
+   * is told the moment that starts and the moment it is over: it steps aside as the ticket begins to move,
+   * not when it has gone.
+   */
+  get busy() {
+    return this.moving;
+  }
+  set busy(on) {
+    this.moving = on;
+    this.app.dock?.render();
+  }
+  /**
    * Opens or seals the stage. With a ticket out the masthead bows out (css/tonight.css): the name is the
    * bar's, as on every other page, the horse goes with it, and the year dial sits in a window of the
    * envelope's strip, so the ticket starts near the top of the screen. `animate`: the horse trots over.
@@ -795,6 +807,8 @@ export class Stage {
     this.ticket.classList.toggle("watched", watched);
     $("watchedPanel").hidden = !watched;
     if (watched) ["finishEstimate", "intermission", "pickProv", "pickNote"].forEach((id) => ($(id).hidden = true));
+    // A stub has its own buttons: the ticket's docked one steps aside with the change, not a frame later.
+    this.app.dock?.render();
   }
   // Shows a watched film's stub: stamp, stars, date, rank and verdict.
   async showWatched(film, { fresh = false } = {}) {

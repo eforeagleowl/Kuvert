@@ -428,6 +428,39 @@ test("on a phone the ticket comes up under the bar: its title across it, the pos
   await context.close();
 });
 
+test("the docked button steps aside the moment the ticket starts back into the envelope", async () => {
+  // With motion, on a short phone: the ticket takes a while to go back in, and the dock is not left
+  // standing over it for as long.
+  const context = await env.browser.newContext({ serviceWorkers: "block", reducedMotion: "no-preference", viewport: { width: 390, height: 640 }, isMobile: true, hasTouch: true });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await context.addInitScript(() => {
+    window.__problems = [];
+    localStorage.setItem("kuvert:welcomed", "1");
+  });
+  const page = await openPage(context, "/");
+  await page.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
+  await opened(page);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForSelector("#ticketDock:not([hidden])");
+  // Every frame from here on: is the dock out, and is the ticket on its way, or gone?
+  await page.evaluate(() => {
+    window.__dock = [];
+    const tick = () => {
+      const { stage } = window.kuvert.app;
+      window.__dock.push({ dock: !document.getElementById("ticketDock").hidden, busy: stage.busy, open: stage.open });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.click("#ticketClose");
+  await page.waitForFunction(() => !window.kuvert.app.stage.busy && !window.kuvert.app.stage.open);
+  const frames = await page.evaluate(() => window.__dock.splice(0));
+  assert.ok(frames.some((f) => f.busy), "the ticket took its time going back in");
+  assert.deepEqual(frames.filter((f) => f.dock && (f.busy || !f.open)), [], "the dock is never out over a ticket that is leaving or gone");
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});
+
 test("the ticket's buttons stand in the order of the evening, one main button for each moment", async () => {
   const context = await newContext({ viewport: { width: 1100, height: 900 } });
   const page = await openPage(context, "/");

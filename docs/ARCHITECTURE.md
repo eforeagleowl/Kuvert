@@ -96,9 +96,10 @@ stage; the horse by itself), so nothing is ever laid out halfway.
   there and whether the acts say the film has begun (`js/views/acts.js`). The evening's controls are in
   the page from the start; their taps are handed to the acts, which arrive a moment later (`later()`).
 - **The dock** (`js/views/dock.js`): on a phone, the main button of the moment above the tab bar while
-  the ticket's own is out of sight. It is a second way to press the same button, nothing more. The page's
-  scroll padding grows by its height while it is out (`css/pages.css`), so a focused control is never
-  behind it.
+  the ticket's own is out of sight. It is a second way to press the same button, nothing more. The stage
+  tells it the moment a ticket starts to move or turns into its stub (`busy`, `setMode`), so it is never
+  left standing over a ticket that is leaving. The page's scroll padding grows by its height while it is
+  out (`css/pages.css`), so a focused control is never behind it.
 - **Notes** (`js/views/slips.js`): everything Kuvert has to say under the envelope is a slip in one
   container, in the order it matters. Each note's owner still only hides or shows it; the slips module
   runs last in a render and lets one be out at a time.

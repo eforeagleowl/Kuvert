@@ -7,9 +7,10 @@ import { newContext, openPage, problems, redBluePoster, servePosters, withFreshP
 
 const opened = (page) => page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
 const sealed = (page) => page.waitForFunction(() => !window.kuvert.app.stage.busy && !window.kuvert.app.stage.open);
-// Under reduced motion a change is still a transition, a hundredth of a millisecond long: a box measured in
-// the frame of the change is the old one. This waits until nothing is in transition.
-const calm = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.constructor.name !== "CSSTransition" || a.playState !== "running"));
+// Under reduced motion a change is still a transition or an animation, a hundredth of a millisecond long: a
+// box measured in the frame of the change is where it started from. This waits until nothing is moving.
+// (Only what runs on the clock: the bar's lift follows the scroll position, and is always "running".)
+const calm = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.timeline !== document.timeline || !["CSSTransition", "CSSAnimation"].includes(a.constructor.name) || a.playState !== "running"));
 const box = (page, sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), sel);
 /** The notes that are out (never more than one), and what the tab on the slip says. */
 const out = (page) =>
@@ -40,6 +41,7 @@ test("what Kuvert has to say comes one note at a time, a slip of paper under the
   });
   await page.waitForSelector("#onThisDay:not([hidden])");
   await page.waitForSelector("#slipsNext:not([hidden])");
+  await calm(page);
   // In the order they matter: the memory is only for this evening, so it is the one that is out.
   assert.deepEqual(await out(page), { out: ["onThisDay"], waiting: ["onThisDay", "keepCopy", "skipReminder"], tab: ["2 more", "Next note: 2 more are waiting"] });
   // It is a slip of paper under the envelope's button and its two doors, with the tab on its corner.
@@ -80,7 +82,7 @@ test("what Kuvert has to say comes one note at a time, a slip of paper under the
   await page.reload();
   await started(page);
   await page.waitForSelector("#onThisDay:not([hidden])");
-  await page.waitForSelector("#rematch.behind");
+  await page.waitForSelector("#rematch.behind", { state: "attached" });
   assert.deepEqual(await out(page), { out: ["onThisDay"], waiting: ["onThisDay", "rematch", "skipReminder"], tab: ["2 more", "Next note: 2 more are waiting"] });
   assert.deepEqual(await problems(page), []);
   await context.close();
@@ -122,10 +124,12 @@ test("on a wide screen the poster hangs beside the ticket, and the film, its fac
   // Watched: SEDD has a row of its own at the head of the ticket's words, clear of the title.
   await page.click("#markBtn");
   await page.waitForSelector("#watchedPanel:not([hidden])");
+  await calm(page);
   const [stamp, title] = [await box(page, ".stamp-sedd"), await box(page, "#pickTitle")];
   assert.ok(stamp.height > 30 && stamp.left >= ticket.left && stamp.bottom <= title.top + 6, "the stamp stands over the title, not on it: " + JSON.stringify([stamp.top, stamp.bottom, title.top]));
   assert.equal(await page.textContent("#pickEyebrow"), "Sedd", "the line it stands in for is still read out");
-  assert.ok((await box(page, "#pickEyebrow")).width <= 1, "and out of sight");
+  const print = await box(page, "#pickEyebrow");
+  assert.ok(print.width <= 1.5 && print.height <= 1.5, "and out of sight: " + JSON.stringify(print));
   await page.click("#wpDone");
   await sealed(page);
   await calm(page);
@@ -164,6 +168,7 @@ test("on a wide screen the poster hangs beside the ticket, and the film, its fac
   assert.ok(Math.abs(middle(strip) - 550) <= 1, "and the strip in the middle");
   await small.click("#markBtn");
   await small.waitForSelector("#watchedPanel:not([hidden])");
+  await calm(small);
   const inked = await box(small, ".stamp-sedd");
   assert.ok(inked.left < inPoster.right && inked.right > inPoster.left && inked.top < inPoster.top + 60, "the stamp lands over the poster's corner");
   assert.equal(await small.isVisible("#pickEyebrow"), true);

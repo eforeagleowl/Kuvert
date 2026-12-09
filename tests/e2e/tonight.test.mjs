@@ -405,7 +405,7 @@ test("on a phone the ticket comes up under the bar: its title across it, the pos
   await page.waitForSelector("#ticketDock:not([hidden])");
   const dock = await box("#ticketDock");
   assert.ok(dock.bottom <= tabs.top && dock.top > title.bottom, "above the tab bar, clear of the title: " + JSON.stringify([title.bottom, dock.top, dock.bottom, tabs.top]));
-  assert.deepEqual(await page.evaluate(() => ["dockTitle", "dockLine", "dockGo"].map((id) => document.getElementById(id).textContent.trim())), ["Rocky", "finishes around 9:59 PM", "Lights down"]);
+  assert.deepEqual(await page.evaluate(() => ["dockTitle", "dockLine", "dockGo"].map((id) => document.getElementById(id).textContent.replace(/\s/g, " ").trim())), ["Rocky", "finishes around 9:59 PM", "Lights down"]);
   // Scrolled down to the button itself, the dock steps aside; back at the top, it is there again.
   await page.evaluate(() => document.getElementById("lightsDown").scrollIntoView({ block: "center" }));
   await page.waitForSelector("#ticketDock", { state: "hidden" });
@@ -500,6 +500,7 @@ test("Tonight says the name once: the masthead has it, the bar keeps to the tall
   const sealedAt = await page.evaluate(() => document.getElementById("envelope").getBoundingClientRect().top);
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1942-casablanca"));
   await opened(page);
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.constructor.name !== "CSSTransition" || a.playState !== "running"));
   assert.equal(await page.isVisible(".appbar .brand"), true);
   assert.equal(await page.isVisible(".appbar .brand-horse"), false, "one horse: the masthead's own");
   assert.deepEqual(await page.evaluate(() => [document.getElementById("hast").parentElement.className, document.documentElement.hasAttribute("data-ticket")]), ["appbar-in", true]);

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { newContext, openPage, problems, started, facts } from "./helpers.mjs";
+import { newContext, openPage, problems, started, facts as ticketFacts } from "./helpers.mjs";
 test('curated envelope, offline facts, reflection, invitation and private-note journal',async()=>{
  const context=await newContext({welcomed:false});const page=await openPage(context,'/');
  await page.click('a[data-route="journeys"]:visible');assert.equal(await page.locator('#curatedGrid .collection-card:not(.gala-card,.award-card)').count(),5);
@@ -12,7 +12,7 @@ test('curated envelope, offline facts, reflection, invitation and private-note j
  await started(page, { list: "curated-noir" });
  await page.evaluate(()=>window.kuvert.app.stage.openFilm('1944-double-indemnity'));
  await page.waitForSelector('#ticket:not([hidden])');await page.waitForFunction(()=>!window.kuvert.app.stage.busy);
- assert.equal((await facts(page)).length,'108 min');
+ assert.equal((await ticketFacts(page)).length,'108 min');
  assert.equal(await page.locator('#filmContext').isVisible(),false);await page.click('#moreDetails > summary');
  assert.match(await page.textContent('#filmContext'),/insurance office/);assert.doesNotMatch(await page.textContent('#filmContext'),/null/);
  await page.click('#shareBtn');await page.getByRole('button',{name:'Sealed invitation',exact:true}).click();await page.fill('#inviteMessage','Friday fika 🍿');await page.getByRole('button',{name:'Create invitation',exact:true}).click();
@@ -80,7 +80,7 @@ test('a film watched in one list is watched in every list that has it, and Galan
  assert.equal(await page.isHidden('#metadataTools'),true,'no films waiting for details');
  await page.evaluate(()=>{const{store,stage}=window.kuvert.app;store.setTimeMode('0');store.pick('1929-alibi');stage.syncPick();});
  await page.click('#drawBtn');await page.waitForFunction(()=>!window.kuvert.app.stage.busy&&window.kuvert.app.stage.open);
- assert.deepEqual(await facts(page).then(f=>[f.length,f.director]),['90 min','Roland West']);
+ assert.deepEqual(await ticketFacts(page).then(f=>[f.length,f.director]),['90 min','Roland West']);
  assert.deepEqual(await problems(page),[]);await context.close();
 });
 test('BAFTA Best Film: every winner as a list of its own, in the British Academy\'s words, with what was watched elsewhere',async()=>{
@@ -101,7 +101,7 @@ test('BAFTA Best Film: every winner as a list of its own, in the British Academy
  assert.match(await page.textContent('#toast'),/1 film came along from Kuvert/);
  // A winner's ticket: the British Academy's ceremony and what the film is about.
  await page.evaluate(()=>window.kuvert.app.stage.openFilm('1982-gandhi'));await page.waitForFunction(()=>!window.kuvert.app.stage.busy&&window.kuvert.app.stage.open);
- assert.match(await page.textContent('#ticket'),/Won at the 36th British Academy Film Awards\./);assert.deepEqual(await facts(page).then(f=>[f.year,f.award]),['1982','Best Film winner']);
+ assert.match(await page.textContent('#ticket'),/Won at the 36th British Academy Film Awards\./);assert.deepEqual(await ticketFacts(page).then(f=>[f.year,f.award]),['1982','Best Film winner']);
  await page.waitForSelector('#pickPremise:not([hidden])');
  // The year two films shared the prize.
  await page.evaluate(()=>window.kuvert.app.stage.openFilm('1961-the-hustler'));await page.waitForFunction(()=>/The Hustler/.test(document.getElementById('pickTitle').textContent));
@@ -142,12 +142,12 @@ test('the Christmas envelope: seven films with a note each, first on the shelf i
  await Promise.all([page.waitForEvent('load'),card.getByRole('button',{name:'Start this envelope',exact:true}).click()]);await started(page, { list: "curated-christmas" });
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.palette),'falu');
  await page.evaluate(()=>window.kuvert.app.stage.openFilm('1940-the-shop-around-the-corner'));await page.waitForFunction(()=>!window.kuvert.app.stage.busy&&window.kuvert.app.stage.open);
- assert.deepEqual(await facts(page).then(f=>[f.length,f.director]),['99 min','Ernst Lubitsch']);
+ assert.deepEqual(await ticketFacts(page).then(f=>[f.length,f.director]),['99 min','Ernst Lubitsch']);
  await page.waitForSelector('#pickPremise:not([hidden])');assert.match(await page.textContent('#pickPremise'),/^Two clerks in a Budapest gift shop/);
  await page.click('#moreDetails > summary');assert.match(await page.textContent('#filmContext'),/cigarette box that plays a tune/);assert.doesNotMatch(await page.textContent('#filmContext'),/null/);
  // It's a Wonderful Life: the envelope's own figure and source for the edition it recommends.
  await page.evaluate(()=>window.kuvert.app.stage.openFilm('1946-it-s-a-wonderful-life'));await page.waitForFunction(()=>/Wonderful Life/.test(document.getElementById('pickTitle').textContent));
- assert.deepEqual(await facts(page).then(f=>[f.length,f.director]),['131 min','Frank Capra']);
+ assert.deepEqual(await ticketFacts(page).then(f=>[f.length,f.director]),['131 min','Frank Capra']);
  await page.waitForFunction(()=>/Listed at 131 minutes/.test(document.getElementById('filmContext').textContent));
  // The envelope you are in leads back to Kuvert's own list from its card.
  await page.evaluate(()=>window.kuvert.app.router.show('journeys'));

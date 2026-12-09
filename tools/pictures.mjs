@@ -138,11 +138,13 @@ try {
   await settle();
   await shoot("envelope");
 
-  // 2. The ticket, out of the envelope, in the light of its poster.
+  // 2. The ticket, out of the envelope, in the light of its poster: the top of the page, where the envelope's
+  // strip and the ticket's title are, with the evening's main button docked above the tab bar.
   await page.evaluate((id) => window.kuvert.app.stage.openFilm(id), TONIGHT);
   await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-lit"));
-  await bring("#ticket", 64);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForSelector("#ticketDock:not([hidden])");
   await settle(900);
   await shoot("ticket");
 

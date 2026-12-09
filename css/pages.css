@@ -73,6 +73,11 @@
   :root[data-page="tonight"][data-ticket][data-lit] .appbar::before {
     opacity: 1;
   }
+  /* The tally's small words stand a little brighter on the lit bar: a pale poster's light, with the
+     ticket's paper passing under the bar, would otherwise leave them short of readable. */
+  :root[data-page="tonight"][data-ticket][data-lit] .appbar .tally {
+    color: color-mix(in oklab, var(--muted) 68%, var(--paper));
+  }
   @media (min-width: 761px) {
     :root[data-page="tonight"] .appbar .tally {
       margin-inline: 0;

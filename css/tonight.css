@@ -474,6 +474,10 @@
       radial-gradient(130vmax 95vmax at 0% 0%, color-mix(in oklab, var(--light-a) 58%, transparent), transparent 64%),
       radial-gradient(130vmax 95vmax at 100% 100%, color-mix(in oklab, var(--light-b) 52%, transparent), transparent 64%),
       linear-gradient(150deg, color-mix(in oklab, var(--light-a) 18%, transparent), transparent 40%, transparent 60%, color-mix(in oklab, var(--light-b) 16%, transparent));
+    /* It comes in under the bar: behind the bar itself there is only the bar's own share of it, so the small
+       words there stay as readable as on any page. */
+    -webkit-mask-image: linear-gradient(180deg, transparent 20px, #000 150px);
+    mask-image: linear-gradient(180deg, transparent 20px, #000 150px);
     opacity: 0;
     transition: opacity 1.4s var(--ease);
   }
@@ -2005,6 +2009,7 @@
     display: grid;
     justify-items: center;
     gap: var(--s-2);
+    width: min(560px, 100%); /* room for the two doors side by side, whatever the button's own width */
     margin-top: var(--s-3);
   }
   .btn-draw {

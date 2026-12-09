@@ -96,9 +96,14 @@ export class Horse {
     if (inBar) bar.prepend(this.el);
     else this.home.insertBefore(this.el, this.home.querySelector(".marquee-sub"));
     const to = this.el.getBoundingClientRect();
-    if (animate && !reduceMotion() && from.width && to.width)
-      this.el.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 560, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" });
-    if (!this.say.hidden) this.place();
+    const trot =
+      animate && !reduceMotion() && from.width && to.width
+        ? this.el.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 560, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" })
+        : null;
+    // What it is saying goes with it: where it is now, and again where it lands.
+    const follow = () => !this.say.hidden && this.place();
+    follow();
+    trot?.finished.then(follow, () => {});
   }
   // Called on every render: paint the horse to match progress.
   render() {

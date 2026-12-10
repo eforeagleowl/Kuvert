@@ -1,0 +1,248 @@
+/* GIGA: the same app in black and white. One loud face (Anton) for every big word, in capitals; the
+   envelope a slab of black marble, the ticket white stone, the horse with a jaw. Switched on from "for
+   the unbothered." in About (js/fun/giga.js). */
+/* Linked before the other sheets, like css/seagal.css, so it names the order of the layers too. */
+@layer tokens, base, components, tonight, pages, station, skin;
+@layer skin {
+  html[data-mode="giga"] {
+    --night: #0d0d0d;
+    --deep: #000;
+    --glow: #1f1f1f;
+    --navy: #141414;
+    --text: #ededed;
+    --brass: #fff;
+    --brass-hi: #fff;
+    --brass-lo: #8a8a8a;
+    --velvet: #d9d9d9;
+    --blue: #8f8f8f;
+    --paper: #f4f4f2;
+    --ink: #0a0a0a;
+    --nixie: #fff;
+    --stamp: #0a0a0a;
+    --sky: #cfcfcf;
+    --r-1: 0px;
+    --r-2: 0px;
+    --r-3: 0px;
+    --font-display: "Anton", Impact, "HelveticaNeue-CondensedBlack", "Arial Narrow", "Noto Sans Symbols 2", sans-serif;
+  }
+  html[data-mode="giga"] body {
+    background:
+      radial-gradient(900px 600px at 50% 0, #1c1c1c, transparent 70%),
+      linear-gradient(180deg, #0d0d0d, #000 1400px);
+  }
+  /* Every big word: upright, in capitals, a size up. */
+  html[data-mode="giga"] :is(h1, h2, h3, .marquee-title, .brand-name, .t-title, .btn-draw, .edition strong, .cheer, .sidedoor-words b, .slip h2, .ticket-dock-what b, .wp-heading, #wpHeading, .rating-word i, .kicker) {
+    font-family: var(--font-display);
+    font-style: normal;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  html[data-mode="giga"] .marquee-title {
+    background: none;
+    color: #fff;
+    -webkit-text-fill-color: currentColor;
+    letter-spacing: 0.04em;
+    text-shadow: none;
+  }
+  html[data-mode="giga"] .t-title {
+    font-size: clamp(2.6rem, 12cqi, 4.4rem);
+    line-height: 0.98;
+  }
+  html[data-mode="giga"] .cheer {
+    color: #fff;
+    font-size: 1.05rem;
+  }
+  /* No room light, no kurbits, no marks from the post: nothing that is not the film. */
+  html[data-mode="giga"] :is(.room-light, .env-marks, .postmark, .t-engrave, .horse-zzz, .h-flowers, .gold-seal, .t-intermission) {
+    display: none !important;
+  }
+  /* The rules: no setting aside, no putting back, no intermission. (Drawing again is refused when asked:
+     js/fun/giga.js.) */
+  html[data-mode="giga"] :is(#skipBtn, #putBack, #putBackTonight, #lightsBreaks, .t-act-name small) {
+    display: none !important;
+  }
+
+  /* The envelope: black marble, its name cut into it. */
+  html[data-mode="giga"] .envelope {
+    --paper: #181818;
+    --paper-2: #0f0f0f;
+    --paper-3: #222;
+    --ink: #f4f4f2;
+    --brass: #6f6f6f;
+    --blue: #5a5a5a;
+    --navy: #1a1a1a;
+    --deep: #050505;
+  }
+  html[data-mode="giga"] :is(.env-back, .env-front::before, .env-front::after, .env-flap::before, .envelope::before) {
+    background-image:
+      linear-gradient(112deg, transparent 38%, rgb(255 255 255 / 0.1) 38.6%, transparent 39.4%, transparent 61%, rgb(255 255 255 / 0.06) 61.5%, transparent 62.4%),
+      linear-gradient(74deg, transparent 22%, rgb(255 255 255 / 0.07) 22.5%, transparent 23.2%, transparent 78%, rgb(255 255 255 / 0.05) 78.4%, transparent 79%),
+      linear-gradient(180deg, #232323, #0e0e0e);
+    background-size: auto;
+    background-blend-mode: normal;
+  }
+  html[data-mode="giga"] .env-front::after {
+    filter: brightness(1.25);
+  }
+  html[data-mode="giga"] .env-back {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.14),
+      var(--shadow-3);
+  }
+  html[data-mode="giga"] .seal {
+    border-radius: 0;
+    background: #f4f4f2;
+    box-shadow: 0 3px 8px rgb(0 0 0 / 0.6);
+    color: #0a0a0a;
+    transform: translate(-50%, 0) rotate(45deg);
+  }
+  html[data-mode="giga"] .seal svg {
+    transform: rotate(-45deg);
+    filter: none;
+  }
+  html[data-mode="giga"] .seal::before {
+    display: none;
+  }
+  html[data-mode="giga"] .edition {
+    font-family: var(--font-ui);
+    letter-spacing: 0.3em;
+  }
+
+  /* The dial: white on black. */
+  html[data-mode="giga"] .nixie {
+    border-radius: 0;
+    background: #000;
+    box-shadow:
+      0 0 0 1px #fff,
+      0 0 0 5px #000,
+      0 0 0 6px #5a5a5a;
+  }
+  html[data-mode="giga"] .tube .digit.on {
+    -webkit-text-stroke: 1.7px #fff;
+    text-shadow: 0 0 10px rgb(255 255 255 / 0.6);
+  }
+  /* The bar keeps its own black: no film's colours on it. */
+  html[data-mode="giga"] .appbar::before {
+    display: none;
+  }
+  /* What it won or lost to, said plainly. */
+  html[data-mode="giga"] .t-oscar {
+    font: 600 var(--fs-3) / 1.4 var(--font-ui);
+  }
+
+  /* The button: a white slab. */
+  html[data-mode="giga"] .btn-draw {
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    box-shadow: 0 10px 0 -4px #6a6a6a;
+    font-size: 2rem;
+    letter-spacing: 0.08em;
+  }
+  html[data-mode="giga"] .btn-draw small {
+    font-family: var(--font-ui);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  html[data-mode="giga"] :is(.btn, .chip, .sidedoor, .slip, .ticket-dock, .slips-next, input, select) {
+    border-radius: 0;
+  }
+
+  /* The ticket: white stone, black ink, nothing printed in colour. */
+  html[data-mode="giga"] .ticket {
+    --stock: #f4f4f2;
+    --band: #0a0a0a;
+  }
+  html[data-mode="giga"] :is(.paper, .slip, .ticket-dock) {
+    background-image: none;
+    background-color: #f4f4f2;
+    transform: none;
+  }
+  html[data-mode="giga"] .paper {
+    border-radius: 0;
+    box-shadow: var(--shadow-3);
+  }
+  html[data-mode="giga"] :is(.t-eyebrow, .t-act-name span, .slip .kicker) {
+    color: #0a0a0a;
+    font-family: var(--font-ui);
+    font-weight: 700;
+  }
+  html[data-mode="giga"] :is(.paper, .slip) :is(.link, .t-link, .t-link span) {
+    color: #0a0a0a;
+  }
+  html[data-mode="giga"] .t-poster,
+  html[data-mode="giga"] .t-poster img {
+    border-radius: 0;
+    filter: grayscale(1) contrast(1.15);
+  }
+  html[data-mode="giga"] .stamp-sedd {
+    border-color: #0a0a0a;
+    color: #0a0a0a;
+    font-family: var(--font-display);
+    mix-blend-mode: normal;
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  /* The horse: stone, with a jaw and a brow, and it does not rock. */
+  html[data-mode="giga"] .dala :is(.h-wood, .h-coat) {
+    fill: #f4f4f2;
+  }
+  html[data-mode="giga"] .dala :is(.h-grain, .h-harness, .h-studs, .h-saddle, .h-gold) {
+    display: none;
+  }
+  html[data-mode="giga"] .dala .h-eye ellipse {
+    fill: #0a0a0a;
+  }
+  html[data-mode="giga"] .dala .h-eye circle {
+    fill: #f4f4f2;
+  }
+  html[data-mode="giga"] .h-giga path {
+    fill: none;
+    stroke: #0a0a0a;
+    stroke-width: 1.7;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+  html[data-mode="giga"] .hast {
+    animation: none !important;
+  }
+
+  /* Stats: what has been endured. */
+  html[data-mode="giga"] .sg-record {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    color: var(--muted);
+  }
+  html[data-mode="giga"] .sg-record b {
+    color: #fff;
+  }
+
+  /* One word, on the way in. */
+  .giga-yes {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    background: #000;
+    color: #fff;
+    animation: giga-yes 1.7s ease-in both;
+    pointer-events: none;
+  }
+  .giga-yes b {
+    font: 400 clamp(5rem, 28vw, 16rem) / 1 var(--font-display);
+    text-transform: uppercase;
+  }
+  @keyframes giga-yes {
+    0%,
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

@@ -155,6 +155,7 @@ export class Stats {
       ]).filter(Boolean),
     );
     this.app.seagalStats?.();
+    this.app.gigaStats?.();
   }
   // The longest decade's strip spans the column, and the others are as long as their films make them.
   strip(reel, longest) {

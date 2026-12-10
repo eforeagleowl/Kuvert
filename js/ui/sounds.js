@@ -26,7 +26,7 @@ export function touchOn(storage) {
   }
 }
 // How each moment feels: milliseconds on, off, on. The dial's tick is too many to buzz for.
-const BUZZ = { open: [14, 70, 22], crack: 14, tear: [8, 40, 8, 40, 8], close: 8, stamp: 24, seal: [24, 50, 14], knock: 10, settle: 8, hush: 12, bell: [30, 90, 30] };
+const BUZZ = { giga: [40, 30, 60], open: [14, 70, 22], crack: 14, tear: [8, 40, 8, 40, 8], close: 8, stamp: 24, seal: [24, 50, 14], knock: 10, settle: 8, hush: 12, bell: [30, 90, 30] };
 /** The page's one audio context, woken if the browser put it to sleep. The station shares it. */
 export function audio() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -112,6 +112,12 @@ const SOUNDS = {
     noise(c, { dur: 0.7, type: "lowpass", freq: 900, to: 220, gain: 0.14 });
   },
   // The intermission's end: a small bell, twice.
+  // GIGA's draw (js/fun/giga.js): one deep hit, in place of the paper tearing.
+  giga(c) {
+    tone(c, { dur: 1.1, freq: 62, to: 34, gain: 0.7 });
+    tone(c, { dur: 0.5, type: "triangle", freq: 124, to: 62, gain: 0.25 });
+    noise(c, { dur: 0.09, type: "lowpass", freq: 500, to: 120, gain: 0.4 });
+  },
   bell(c) {
     for (const at of [0, 0.42]) {
       tone(c, { at, dur: 0.9, type: "sine", freq: 1568, to: 1560, gain: 0.12 });

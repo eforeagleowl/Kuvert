@@ -66,6 +66,7 @@ document.documentElement.dataset.translated = "";
 
 const storage = safeStorage();
 const seagal = document.documentElement.dataset.mode === "seagal";
+const giga = document.documentElement.dataset.mode === "giga";
 // Before the list is read: an envelope or an award list installed here may have a newer version. Only
 // someone who has installed a list has anything to bring up to date.
 let installed = {};
@@ -88,11 +89,13 @@ diary.record("elsewhere");
 const app = {
   storage,
   seagal,
+  giga,
   list,
   catalog,
   store,
   diary,
-  sg: (normal, sgWord) => (seagal ? sgWord : t(normal)),
+  // A word as each mode says it: SEAGAL's, GIGA's where it has one of its own, or Kuvert's.
+  sg: (normal, sgWord, gigaWord) => (seagal ? sgWord : giga && gigaWord != null ? gigaWord : t(normal)),
   play: makeSounds(storage),
   announce,
   streak: () => weekStreak(store.p, catalog),
@@ -401,6 +404,11 @@ $("letterReadyOpen").addEventListener("click", () => app.letters.open($("letterR
 const seagalMode = seagal ? await import("./fun/seagal.js") : null;
 seagalMode?.installSeagal(app);
 $("braveLink").addEventListener("click", () => storage && import("./fun/seagal.js").then((m) => m.enterSeagal(storage)));
+// GIGA, behind "for the unbothered.": the same app with no rerolls, no intermissions and no half stars.
+const gigaMode = giga ? await import("./fun/giga.js") : null;
+gigaMode?.installGiga(app);
+$("gigaLink").hidden = seagal || giga;
+$("gigaLink").addEventListener("click", () => storage && import("./fun/giga.js").then((m) => m.enterGiga(storage)));
 // Galan, the full Best Picture ballot: an extra mode beside the regular list (js/fun/gala.js).
 const gala = !seagal && list.id === GALA_LIST_ID;
 $("galaLink").hidden = seagal;
@@ -438,11 +446,11 @@ function render() {
   scheduled = false;
   const n = store.p.seen.size,
     total = catalog.films.length;
-  const cheer = seagal ? null : tallyNote(n, total);
+  const cheer = seagal ? null : giga ? gigaMode.rank(n, total) : tallyNote(n, total);
   // The count is one piece and the cheer another: on a phone the cheer steps aside when the bar is full (pages.css).
   $("tally").replaceChildren(
     h("span", { class: "tally-count" }, h("b", { text: String(n) }), t(" of {total}", { total }), h("span", { class: "tally-word", text: seagal ? " targets neutralized" : t(" watched") })),
-    cheer ? h("span", { class: "cheer", lang: "sv", title: t(cheer[1]), text: cheer[0] }) : "",
+    cheer ? h("span", { class: "cheer", lang: giga ? "en" : "sv", title: t(cheer[1]), text: cheer[0] }) : "",
   );
   $("progressFill").style.setProperty("--p", (total ? (n / total) * 100 : 0) + "%");
   app.stage.render();
@@ -473,6 +481,7 @@ function render() {
   // One note at a time, once every note has said whether it has something to say.
   app.slips.render();
   app.dock.render();
+  app.gigaRender?.();
   // A page is only ever the one on screen once its code is here (the router sees to that).
   if (page === "station") app.station.render();
   if (page === "journeys") {
@@ -549,15 +558,16 @@ if (!seagal) {
   // Kuvert's own list is named in the page. An envelope, an award list and Galan carry their names in both
   // languages, where the lists live (fetched only when one of them is the list open).
   const editorial = list.id === "builtin" ? null : gala ? (await import("./fun/gala.js")).GALA : (await import("./journeys/upgrade.js")).PACKS.find((p) => p.id === list.id);
-  const displayName = editorial ? localized(editorial.title || editorial.name) : list.name;
+  // (GIGA goes by its own name, whatever the list: js/fun/giga.js.)
+  const displayName = giga ? "GIGA" : editorial ? localized(editorial.title || editorial.name) : list.name;
   for (const el of document.querySelectorAll("[data-name]")) el.textContent = displayName;
   // Long names: the masthead and the envelope's name mark size themselves by these (css/tonight.css).
   const root = document.documentElement.style,
     longest = Math.max(...displayName.split(/\s+/).map((w) => [...w].length));
   if (longest > 6) root.setProperty("--name-word", longest);
   root.setProperty("--name-len", [...displayName].length);
-  for (const el of document.querySelectorAll("[data-subtitle]")) el.textContent = editorial?.subtitle ? localized(editorial.subtitle) : list.custom ? list.subtitle : t(list.subtitle);
-  document.title = displayName + (list.custom ? "" : t(" — Best Picture watchthrough"));
+  for (const el of document.querySelectorAll("[data-subtitle]")) el.textContent = giga ? "Drawn at random. Watched regardless." : editorial?.subtitle ? localized(editorial.subtitle) : list.custom ? list.subtitle : t(list.subtitle);
+  document.title = giga ? "GIGA — No rerolls" : displayName + (list.custom ? "" : t(" — Best Picture watchthrough"));
   const palette = PALETTES[list.palette];
   if (list.custom && palette) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette.house);
 }

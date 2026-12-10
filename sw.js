@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "8c6df9565d38";
+const VERSION = "6b9037410b93";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -20,6 +20,7 @@ const FILES = [
   "./css/diary.css",
   "./css/doors.css",
   "./css/fonts.css",
+  "./css/giga.css",
   "./css/journeys.css",
   "./css/library.css",
   "./css/pages.css",
@@ -53,6 +54,7 @@ const FILES = [
   "./js/data/premises-en.js",
   "./js/data/premises-sv.js",
   "./js/fun/gala.js",
+  "./js/fun/giga.js",
   "./js/fun/seagal.js",
   "./js/i18n/index.js",
   "./js/i18n/journeys.js",
@@ -146,6 +148,7 @@ const FILES = [
   "./js/views/station.js",
   "./js/views/stats.js",
   "./assets/crowns.svg",
+  "./assets/fonts/anton-400-latin.woff2",
   "./assets/fonts/courier-prime-400-latin-ext.woff2",
   "./assets/fonts/courier-prime-400-latin.woff2",
   "./assets/fonts/courier-prime-700-latin-ext.woff2",

@@ -27,7 +27,7 @@ test("each page's own stylesheet is linked without being applied, and every styl
   const page = read("index.html");
   const linked = [...page.matchAll(/<link rel="stylesheet" href="css\/([\w-]+)\.css"( media="not all" id="css-([\w-]+)")?>/g)];
   const late = linked.filter((m) => m[2]).map((m) => m[1]);
-  assert.deepEqual(late.sort(), ["acts", "diary", "doors", "journeys", "library", "paper", "seagal", "settings", "station", "stats"]);
+  assert.deepEqual(late.sort(), ["acts", "diary", "doors", "giga", "journeys", "library", "paper", "seagal", "settings", "station", "stats"]);
   for (const m of linked) if (m[2]) assert.equal(m[3], m[1], "the id names the sheet");
   const files = readdirSync(fileURLToPath(new URL("../../css", import.meta.url))).filter((f) => f.endsWith(".css") && f !== "404.css").map((f) => f.slice(0, -4));
   assert.deepEqual(linked.map((m) => m[1]).sort(), files.sort());
@@ -80,6 +80,9 @@ test("SEAGAL's stylesheet stands first in the page, so it names the layers in th
   const order = (file) => read(file).match(/^@layer ([\w, ]+);$/m)?.[1];
   assert.ok(order("css/tokens.css"));
   assert.equal(order("css/seagal.css"), order("css/tokens.css"));
+  // GIGA's sheet is linked there too, and says the same.
+  assert.equal(order("css/giga.css"), order("css/tokens.css"));
+  assert.ok(read("index.html").indexOf('href="css/giga.css"') < read("index.html").indexOf('src="js/boot.js"'));
   const page = read("index.html");
   assert.ok(page.indexOf('href="css/seagal.css"') < page.indexOf('src="js/boot.js"'), "linked before the boot script that turns it on");
   assert.ok(page.indexOf('src="js/boot.js"') < page.indexOf('href="css/tokens.css"'));

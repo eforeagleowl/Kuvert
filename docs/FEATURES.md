@@ -371,6 +371,23 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   characters, copied from the "You" row), progress codes and backup files; the draw leaves out every
   film anyone has seen.
 
+## GIGA mode
+
+The other hidden mode, behind "for the unbothered." in About (`js/fun/giga.js`, `css/giga.css`). The same
+app, the same list and the same progress; leaving ("Return to average.") takes one tap. English only.
+
+- The look: black and white, every big word in one loud face in capitals (Anton, Kuvert's own file), the
+  envelope a slab of black marble with a white seal, the ticket white stone, posters in black and white,
+  no room light. The horse is stone, with a jaw and a brow, and does not rock.
+- The words: "Draw." with how many are left; the ticket's groups are Now, After, Never; "Lights.",
+  "Watched.", "Verdict."; one word for the stars (Mid. Fine. Solid. Based. Absolute cinema.); "One more."
+  at bedtime. The tally carries a rank in place of the cheer, from Average fan to Final form.
+- The rules: no setting aside and no putting back; asking to draw again (the button, or Enter) is
+  refused and counted; lights down has no intermission, and a long film says "No intermission."; whole
+  stars only, by tap and by key.
+- Stats: longest film endured, weeks without flinching, rerolls refused.
+- Sound, where it is on: the draw lands with one deep hit in place of the paper tearing.
+
 ## SEAGAL mode
 
 - "for the brave." switches it on (clearance boot screen), installs the Steven Seagal filmography list

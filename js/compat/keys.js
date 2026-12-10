@@ -11,7 +11,8 @@ export const KEYS = Object.freeze({
   sync: "kuvert:sync", // { token, gistId, last: { [file]: { at, signature, remote } } }
   sounds: "kuvert:sounds", // "on" | "off"
   welcomed: "kuvert:welcomed", // "1" once the welcome card is dismissed
-  mode: "kuvert:mode", // "seagal" while SEAGAL mode is on
+  mode: "kuvert:mode", // "seagal" while SEAGAL mode is on, "giga" while GIGA is
+  giga: (k) => "kuvert:giga:" + k, // GIGA's own record (rerolls refused)
   seagal: (k) => "kuvert:seagal:" + k, // SEAGAL's own records (cowardice, marks, hardToKill)
   probe: "kuvert:probe", // written and removed to test that storage works
   // Only this app writes these; the original app never reads them.

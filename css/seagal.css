@@ -297,6 +297,15 @@
     font-size: 10px;
     text-shadow: none;    transition: top var(--resize);
   }
+  /* (A case file has no flap to stand up and no lining: css/tonight.css.) */
+  html[data-mode="seagal"] .envelope::before,
+  html[data-mode="seagal"] .env-back::before,
+  html[data-mode="seagal"] .env-back::after {
+    display: none;
+  }
+  html[data-mode="seagal"] .stage {
+    --flap-up: 8px;
+  }
   /* Opened, the file is a narrow strip with the year dial's window at its end: its name alone, on one
      line, and the case number and the flag put away with the rest of the folder. */
   html[data-mode="seagal"] .stage[data-state="open"] :is(.case-no, .case-flag) {

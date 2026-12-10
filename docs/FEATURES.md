@@ -225,6 +225,9 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   total running time when every film has a runtime, confetti (tickets, crowns, dots), "See your watchthrough".
 - First visit: the envelope and its button come first. Beneath them, until the first draw: a few words on
   what Kuvert is, with I've seen some already, Bring my own list, and Connect sync or load a backup.
+- With a ticket out the envelope's strip is an opened envelope: its flap stands up behind it, the lined
+  inside towards you, and the same lining shows in the mouth. The flap comes up as the strip settles and
+  lies down when the envelope is sealed. (The depot's case file has no flap.)
 - On Tonight the masthead carries the name while the envelope is sealed, so the app bar there shows the
   tally only; with a ticket out the name and the horse are the bar's (above).
 - After a draw the page moves up as far as it takes to show the ticket's main button beside its title. On

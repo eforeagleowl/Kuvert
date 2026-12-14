@@ -35,7 +35,7 @@ async function open(lang, mode, width, { now = null, agent = null } = {}) {
   await context.addInitScript(([lang, mode]) => {
     localStorage.setItem("kuvert:welcomed", "1");
     localStorage.setItem("kuvert:lang", lang);
-    if (mode === "seagal") localStorage.setItem("kuvert:mode", mode);
+    if (mode === "seagal" || mode === "giga") localStorage.setItem("kuvert:mode", mode);
   }, [lang, mode]);
   const page = await context.newPage();
   await go(page, "/");
@@ -60,6 +60,7 @@ for (const [lang, mode, width] of [
   ["sv", "", 390],
   ["en", "seagal", 390],
   ["sv", "gala", 1280],
+  ["en", "giga", 390],
 ]) {
   test(`every page passes axe: ${lang}${mode ? " " + mode : ""}, ${width}px`, async () => {
     const { context, page } = await open(lang, mode, width);
@@ -74,9 +75,12 @@ for (const [lang, mode, width] of [
       await page.click("#lightsDown");
       await page.waitForSelector("#lightsDialog[open]");
       await check("lights down", "#lightsDialog");
-      await page.click("#lightsBreaks button");
-      await check("the intermission", "#lightsDialog");
-      await page.click("#lightsResume");
+      // (GIGA has no intermission to take.)
+      if (mode !== "giga") {
+        await page.click("#lightsBreaks button");
+        await check("the intermission", "#lightsDialog");
+        await page.click("#lightsResume");
+      }
       await page.click("#lightsLeave");
       await page.evaluate(() => localStorage.removeItem("kuvert:evening:" + window.kuvert.app.list.id));
       await page.evaluate(() => window.kuvert.app.render());

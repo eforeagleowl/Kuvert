@@ -9,7 +9,7 @@
 
 function readLang() {
   try {
-    if (globalThis.document?.documentElement.dataset.mode === "seagal") return "en";
+    if (["seagal", "giga"].includes(globalThis.document?.documentElement.dataset.mode)) return "en";
     return globalThis.localStorage?.getItem("kuvert:lang") === "sv" ? "sv" : "en";
   } catch {
     return "en";

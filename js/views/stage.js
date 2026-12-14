@@ -67,8 +67,8 @@ export class Stage {
   get open() {
     return this.stageEl.dataset.state === "open";
   }
-  sg(a, b) {
-    return this.app.sg(a, b);
+  sg(a, b, c) {
+    return this.app.sg(a, b, c);
   }
 
   wire() {
@@ -78,7 +78,7 @@ export class Stage {
     on("ticketClose", () => this.close());
     on("againBtn", () => this.draw());
     on("markBtn", () => this.markWatched());
-    on("skipBtn", () => this.app.seagalSkip?.() ?? this.skip());
+    on("skipBtn", () => this.app.gigaRefuse?.() ?? this.app.seagalSkip?.() ?? this.skip());
     on("shareBtn", () => this.shareMenu());
     on("seenBefore", () => this.seenBefore());
     on("wpMore", () => this.showExtras($("wpExtras").hidden));
@@ -503,7 +503,8 @@ export class Stage {
   paintFields(more = {}) {
     Object.assign(this.fields, more);
     const { year, length, director, award, genre, cert, album, fika } = this.fields,
-      seagal = this.app.seagal;
+      seagal = this.app.seagal,
+      english = seagal || this.app.giga; // neither prints its ticket in Swedish
     const rows = [
       ["year", "År", "Year", year],
       ["length", "Längd", seagal ? "Runtime" : "Length", length],
@@ -516,16 +517,16 @@ export class Stage {
     const said = rows.map((row) => row[0] + "=" + row[3]).join("|") + (fika ? "|" + fika : "");
     if (said === this.fieldsSaid) return;
     this.fieldsSaid = said;
-    const name = (sv, en) => (seagal ? h("dt", { text: en }) : swedish ? h("dt", { text: sv }) : h("dt", { title: en }, h("span", { lang: "sv", attrs: { "aria-hidden": "true" }, text: sv }), h("span", { class: "sr-only", text: en })));
+    const name = (sv, en) => (english ? h("dt", { text: en }) : swedish ? h("dt", { text: sv }) : h("dt", { title: en }, h("span", { lang: "sv", attrs: { "aria-hidden": "true" }, text: sv }), h("span", { class: "sr-only", text: en })));
     $("pickFields").replaceChildren(
-      ...rows.map(([field, sv, en, value]) => h("div", { class: "t-field", dataset: { field } }, name(sv, en), h("dd", {}, value, field === "length" && fika ? h("small", { lang: seagal ? null : "sv", text: fika }) : null))),
+      ...rows.map(([field, sv, en, value]) => h("div", { class: "t-field", dataset: { field } }, name(sv, en), h("dd", {}, value, field === "length" && fika ? h("small", { lang: english ? null : "sv", text: fika }) : null))),
     );
   }
   eyebrowFor(f) {
     const { catalog } = this.app;
-    if (f.tri && f.ord > 1) return [this.sg("Nästa del", "Next operation"), t("Next part")];
-    if (catalog.isWinner(f)) return [this.sg("Kvällens vinnare", "High-value target"), t("Tonight's winner")];
-    return [this.sg("Kvällens film", "Tonight's target"), t("Tonight's film")];
+    if (f.tri && f.ord > 1) return [this.sg("Nästa del", "Next operation", "Next part."), t("Next part")];
+    if (catalog.isWinner(f)) return [this.sg("Kvällens vinnare", "High-value target", "Tonight's winner."), t("Tonight's winner")];
+    return [this.sg("Kvällens film", "Tonight's target", "Tonight's film."), t("Tonight's film")];
   }
   /** Shows tonight's film. roll: roll the year dial (a real draw). */
   async displayCurrent({ animate = true, roll = false } = {}) {
@@ -631,6 +632,8 @@ export class Stage {
   }
   draw() {
     if (this.busy) return;
+    // In GIGA the film on the ticket is the film: there is no drawing again (js/fun/giga.js).
+    if (this.open && this.mode === "tonight" && this.saved() && this.app.gigaRefuse?.()) return;
     this.app.router.show("tonight", { focus: false });
     const r = this.store.draw();
     if (r.reason === "none") {
@@ -763,7 +766,7 @@ export class Stage {
     if (res.earned.length) this.app.horse.gallop();
     this.app.announce(t("{title} marked watched. How many stars?", { title: f.t }));
     if (holdCard) {
-      this.app.toast.show(this.sg("Sedd! ", "") + t("{title} marked watched.", { title: f.t }) + (res.next ? t(" Up next: {title}.", { title: res.next.t }) : ""), res.undo);
+      this.app.toast.show(this.sg("Sedd! ", "", "") + t("{title} marked watched.", { title: f.t }) + (res.next ? t(" Up next: {title}.", { title: res.next.t }) : ""), res.undo);
       this.showWatched(f, { fresh: true });
       this.showInk(res.earned);
       this.stars.el.focus({ preventScroll: true });
@@ -817,7 +820,7 @@ export class Stage {
     if (!fresh) this.clearInk();
     this.fresh = fresh;
     this.paintHead(film);
-    $("pickEyebrow").textContent = this.sg("Sedd", "Neutralized");
+    $("pickEyebrow").textContent = this.sg("Sedd", "Neutralized", "Watched.");
     $("pickEyebrow").title = t("Watched");
     const wasOpen = this.open;
     if (!fresh || !wasOpen) this.showInfo(film);
@@ -874,17 +877,17 @@ export class Stage {
       p = store.p,
       id = f.id,
       r = p.reviews[id]?.rating ?? null;
-    $("wpHeading").textContent = this.fresh ? this.sg("Hur var den?", "Threat assessment") : this.sg("Din biljett", "Threat level");
+    $("wpHeading").textContent = this.fresh ? this.sg("Hur var den?", "Threat assessment", "Verdict.") : this.sg("Din biljett", "Threat level", "Your verdict.");
     $("wpHeading").title = t(this.fresh ? "How was it?" : "Your ticket");
     const lb = !r && p.lbx[id]?.rating ? p.lbx[id].rating : null;
     $("wpSub").replaceChildren(
-      this.fresh ? this.sg("How was it? Tap a star, or its left half for a half star.", "Rate the threat.") : this.sg("Change your stars any time.", "Reassess any time."),
+      this.fresh ? this.sg("How was it? Tap a star, or its left half for a half star.", "Rate the threat.", "Whole stars. No halves.") : this.sg("Change your stars any time.", "Reassess any time.", "A verdict can change. Rarely."),
       ...(lb ? [" ", h("button", { class: "link", type: "button", text: t("Use your Letterboxd {stars}", { stars: starText(lb) }), on: { click: () => this.rate(id, lb) } })] : []),
     );
     this.stars.setValue(r);
     $("wpClear").hidden = r === null;
-    const word = this.app.seagal ? null : ratingWord(r);
-    $("ratingWord").replaceChildren(...(word ? [h("i", { lang: "sv", text: word[0] }), t(" " + word[1])] : []));
+    const word = this.app.seagal ? null : (this.app.gigaWord?.(r) ?? ratingWord(r));
+    $("ratingWord").replaceChildren(...(word ? [h("i", { lang: this.app.giga ? "en" : "sv", text: word[0] }), word[1] ? t(" " + word[1]) : ""] : []));
     $("goldSeal").hidden = this.app.seagal || r !== 5;
     $("wpWhen").textContent = p.dates[id] ? t("Watched {day}", { day: dayLong(p.dates[id]) }) : t("No watch date yet");
     $("wpDate").textContent = t(p.dates[id] ? "Change date" : "Add the date");
@@ -1115,7 +1118,7 @@ export class Stage {
         director: dir || this.fields.director,
         genre: (d.genres || []).slice(0, 3).map((g) => t(g.name)).join(" · "),
         cert: cert || "",
-        fika: d.runtime >= 160 ? this.sg("planera en fika", "extraction will require a sandwich") : "",
+        fika: d.runtime >= 160 ? this.sg("planera en fika", "extraction will require a sandwich", "No intermission.") : "",
       });
       setText("pickTag", d.tagline);
       setText("pickCredits", [dir ? t("dir. {names}", { names: dir }) : null, cast ? t("with {names}", { names: cast }) : null].filter(Boolean).join(" · "));
@@ -1246,12 +1249,12 @@ export class Stage {
     draw.hidden = open;
     const saved = this.saved();
     draw.disabled = !saved && p.seen.size < catalog.films.length && (!units.length || (!!cur && !other));
-    $("drawMain").textContent = all ? this.sg("Se slutbiljetten", "Final debrief") : saved && seagal ? "Resume mission" : this.sg("Öppna kuvertet", "Deploy");
-    $("drawMain").lang = seagal ? "en" : "sv";
+    $("drawMain").textContent = all ? this.sg("Se slutbiljetten", "Final debrief") : saved && seagal ? "Resume mission" : this.sg("Öppna kuvertet", "Deploy", "Draw.");
+    $("drawMain").lang = seagal || this.app.giga ? "en" : "sv";
     // On an ordinary evening the button's second line says how many films are left. Tonight's filters, a
     // group night and the depot have more to say about it, in a line of their own (js/views/evening.js).
     this.countFolded = !seagal && !all && !saved && !this.app.group?.on && !hasActiveFilters(store.settings);
-    $("drawSub").textContent = seagal ? "" : all ? t("Your final ticket") : saved ? t("Your saved ticket is inside") : this.countFolded ? t("Open the envelope · {n} left", { n: units.length }) : t("Open the envelope");
+    $("drawSub").textContent = seagal ? "" : this.app.giga ? (all ? "The last ticket." : saved ? "Your film is waiting." : units.length + " left.") : all ? t("Your final ticket") : saved ? t("Your saved ticket is inside") : this.countFolded ? t("Open the envelope · {n} left", { n: units.length }) : t("Open the envelope");
     $("drawSub").hidden = !$("drawSub").textContent;
     $("envelopeOpen").disabled = draw.disabled;
     $("envelopeOpen").setAttribute(
@@ -1297,7 +1300,7 @@ export class Stage {
     // the films left in the draw, and goes dark when there is nothing left to count.
     if (!open && !this.busy)
       this.nixie.count(all ? null : units.length, {
-        label: seagal ? "Live" : "Kvar",
+        label: seagal ? "Live" : this.app.giga ? "Left" : "Kvar",
         says: seagal ? units.length + " live targets" : t(hasActiveFilters(store.settings) ? "{films} fit tonight’s filters" : "{films} left in the envelope", { films: plural(units.length, "film") }),
       });
   }

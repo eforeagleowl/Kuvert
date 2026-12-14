@@ -235,6 +235,8 @@ export const SV = {
   "Oscar® and Academy Award® are trademarks of the Academy of Motion Picture Arts and Sciences. Kuvert is a fan project and isn't affiliated with the Academy.": "Oscar® och Academy Award® är varumärken som tillhör Academy of Motion Picture Arts and Sciences. Kuvert är ett fanprojekt och har ingen koppling till Akademien.",
   "for the brave.": "för de modiga.",
   "for the completists.": "för de grundliga.",
+  "for the unbothered.": "för de oberörda.",
+  "Return to average.": "Return to average.",
   "Leave the gala.": "Lämna galan.",
   "Leave the gala": "Lämna galan",
   "{films} came along from {list}.": "{films} följde med från {list}.",

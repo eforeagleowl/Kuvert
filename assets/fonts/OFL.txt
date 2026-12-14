@@ -5,10 +5,12 @@ Familjen Grotesk: Copyright 2021 The Familjen Grotesk Project Authors (https://g
 Courier Prime: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime)
 Geist (the two arrows only): Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
 Michroma: Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
+Anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont)
 Noto Sans Symbols 2 (a few symbols only): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)
 
 The files are the Latin and Latin Extended subsets served by Google Fonts, unchanged; Playfair Display,
-Familjen Grotesk and Courier Prime as packaged by Fontsource (version 5.3.0).
+Familjen Grotesk and Courier Prime as packaged by Fontsource (version 5.3.0), and Anton (Latin only) as
+packaged by Fontsource.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

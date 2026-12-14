@@ -19,6 +19,7 @@
   if (new Date().getHours() < 4) root.dataset.late = "";
   try {
     var seagal = localStorage.getItem("kuvert:mode") === "seagal";
+    var giga = localStorage.getItem("kuvert:mode") === "giga";
     // Someone who has been before gets the smaller masthead from the first paint (js/views/evening.js
     // decides for certain once the app is up).
     if (seagal || localStorage.getItem("kuvert:welcomed")) root.setAttribute("data-returning", "");
@@ -33,7 +34,14 @@
     }
     // Swedish: the page stays hidden until main.js has translated it (css/base.css), so it never
     // flashes English first.
-    if (localStorage.getItem("kuvert:lang") === "sv") {
+    // GIGA, the other hidden skin (js/fun/giga.js): its sheet is part of the first paint too. It speaks
+    // English only, like SEAGAL, and keeps the list, the doors and everything else as they are.
+    if (giga) {
+      root.dataset.mode = "giga";
+      var marble = document.getElementById("css-giga");
+      if (marble) marble.media = "all";
+    }
+    if (!giga && localStorage.getItem("kuvert:lang") === "sv") {
       root.lang = "sv";
       root.dataset.lang = "sv";
       // The dictionary and the titles are fetched only in Swedish (js/i18n/index.js, titles.js): asked for

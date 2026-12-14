@@ -7,6 +7,9 @@ import { STAR as STAR_PATH } from "../print/shapes.js";
 // The star's shape is kept where the print shop can draw it too (js/print/shapes.js).
 export { STAR_PATH };
 
+// GIGA gives whole stars only (js/fun/giga.js).
+const whole = () => document.documentElement.dataset.mode === "giga";
+
 export class StarSlider {
   constructor(el, { label, onChange, size = "lg" } = {}) {
     this.el = el;
@@ -55,9 +58,9 @@ export class StarSlider {
     el.addEventListener("keydown", (e) => {
       const v = this.value || 0;
       let next;
-      if (e.key === "ArrowRight" || e.key === "ArrowUp") next = Math.min(5, v + 0.5);
-      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = v <= 0.5 ? null : v - 0.5;
-      else if (e.key === "Home") next = 0.5;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") next = Math.min(5, v + (whole() ? 1 : 0.5));
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = whole() ? (v <= 1 ? null : Math.ceil(v) - 1) : v <= 0.5 ? null : v - 0.5;
+      else if (e.key === "Home") next = whole() ? 1 : 0.5;
       else if (e.key === "End") next = 5;
       else if (e.key === "Delete" || e.key === "Backspace" || e.key === "0") next = null;
       else if (/^[1-5]$/.test(e.key)) next = Number(e.key);
@@ -73,6 +76,7 @@ export class StarSlider {
     for (let i = 0; i < 5; i++) {
       const r = this.stars[i].getBoundingClientRect();
       if (x < r.right || i === 4) {
+        if (whole()) return i + (x < r.left && i ? 0 : 1);
         if (x < r.left) return i === 0 ? 0.5 : i;
         return x - r.left < r.width / 2 ? i + 0.5 : i + 1;
       }

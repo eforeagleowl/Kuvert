@@ -39,6 +39,7 @@ import { t, translatePage, localized } from "./i18n/index.js";
 import { premises } from "./i18n/premises.js";
 import { learnFacts, seedBasics } from "./state/facts.js";
 import { later, sheet } from "./lazy.js";
+import { postage } from "./ui/postage.js";
 
 const arrivalHash = location.hash;
 const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
@@ -389,6 +390,7 @@ app.rails = new Rails(app);
 app.group = new GroupNight(app);
 app.slips = new Slips(app);
 app.dock = new Dock(app);
+const renderPostage = !seagal && !giga ? postage() : null;
 // The evening's controls stand on the ticket from the moment it is out; what they do arrives with the acts.
 $("showAt").addEventListener("change", (e) => app.acts.setStart(e.target.value));
 $("showClear").addEventListener("click", () => app.acts.setStart(""));
@@ -454,6 +456,7 @@ function render() {
   );
   $("progressFill").style.setProperty("--p", (total ? (n / total) * 100 : 0) + "%");
   app.stage.render();
+  renderPostage?.(store.p, page === "library");
   app.context.render(app.stage.shown);
   app.evening.render();
   // The three acts go on an open ticket: fetched the first time there is one.

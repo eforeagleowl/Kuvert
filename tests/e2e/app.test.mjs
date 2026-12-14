@@ -92,7 +92,8 @@ test("a saved ticket stays sealed: nothing names it or its year until the envelo
   const sealed = async (when) => {
     // The same evening, the draw button says the ticket is inside, with a way to put it back.
     await page.waitForSelector("#putBackTonight:not([hidden])");
-    assert.equal(await page.textContent("#drawSub"), "Your saved ticket is inside", when);
+    assert.equal(await page.textContent("#drawSub"), "Resume your ticket", when);
+    assert.equal(await page.isVisible(".saved-corner"), true, when);
     const seen = await page.evaluate(() => ({ text: document.getElementById("page-tonight").innerText, year: window.kuvert.app.stage.nixie.value }));
     assert.ok(!seen.text.includes(film.t), when + ": the title shows before the envelope opens");
     assert.ok(!seen.text.includes(String(film.y)), when + ": the year shows before the envelope opens");

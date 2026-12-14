@@ -16,6 +16,7 @@ import { t, plural, LOCALE } from "../i18n/index.js";
 import { exportLibrary } from "../storage/library-backup.js";
 import { passportRecords } from "../journeys/passport.js";
 import { reviewYears, pickYear, yearReview, yearOnOffer } from "../state/year.js";
+import { illustratedFilm, isIllustrated, printImage } from "../print/illustrated.js";
 
 const F_SEAGAL = '"Michroma", "Arial Black", sans-serif';
 const RETICLE = "M50 3a42 42 0 1 0 0.01 0zM50 10a35 35 0 1 1 -0.01 0z M47 0h6v30h-6zM47 60h6v30h-6zM4 42h30v6h-30zM66 42h30v6h-30zM50 40a5 5 0 1 0 0.01 0z";
@@ -27,7 +28,9 @@ const loadImage = (src) =>
     img.onerror = reject;
     img.src = src;
   });
-async function loadPoster(path, size = "w500") {
+async function loadPoster(app, film, size = "w500") {
+  if (!app.seagal && !app.giga && isIllustrated()) return printImage(illustratedFilm(film)).catch(() => null);
+  const path = app.store.posterPath(film.id);
   if (!path) return null;
   try {
     const r = await fetch(imageUrl(size, path), { mode: "cors" });
@@ -280,7 +283,7 @@ export class Share {
    */
   async stamps(films, w, about) {
     if (this.app.seagal || !films.length) return null;
-    const posters = await Promise.all(films.map((f) => loadPoster(this.app.store.posterPath(f.id), "w342")));
+    const posters = await Promise.all(films.map((f) => loadPoster(this.app, f, "w342")));
     if (!posters.some(Boolean)) return null;
     const c = this.colors(),
       F = this.fonts();
@@ -330,7 +333,7 @@ export class Share {
     canvas.height = H;
     const ctx = canvas.getContext("2d");
     if (this.app.seagal && "fontVariantCaps" in ctx) ctx.fontVariantCaps = "small-caps";
-    const [poster, paper, horse] = await Promise.all([loadPoster(this.app.store.posterPath(f.id)), loadImage("assets/paper.webp").catch(() => null), this.horse(c)]);
+    const [poster, paper, horse] = await Promise.all([loadPoster(this.app, f), loadImage("assets/paper.webp").catch(() => null), this.horse(c)]);
     // As on Tonight: the ticket is printed on its decade's paper and engraved for its film, and its poster
     // lights the room. SEAGAL's case file is none of that.
     const dressed = !this.app.seagal,

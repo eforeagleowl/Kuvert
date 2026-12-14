@@ -100,6 +100,7 @@ export function browserSave(p, ctx, { settings, lastBackup = null, availability 
       finishTime: settings.finishTime,
       finishDeadline: settings.finishDeadline,
       subscriptionOnly: settings.subscriptionOnly,
+      ...(settings.shelfOnly ? { shelfOnly: true } : {}),
       selectedServices: settings.selectedServices,
       wallSort: settings.wallSort,
       // Newer than the original app: only written once chosen, so an untouched save stays as it was.

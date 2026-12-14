@@ -70,6 +70,13 @@ export class Horse {
       this.el.title = "Target acquired";
       return;
     }
+    // The station's conductor gives way to the horse's own calendar on holidays.
+    if (!document.documentElement.dataset.mode) {
+      $("stationHorse").querySelector(".dala")?.append(s("g", { class: "conductor" },
+        s("path", { d: "M12 14 5 7Q21 -10 39 0L32 11Z", fill: "#163049", stroke: "#f6d080", "stroke-width": 1.5 }),
+        s("path", { d: "M10 14 32 8 31 12 4 19Z", fill: "#e8bd68" }),
+        s("circle", { cx: 21, cy: 6, r: 2.4, fill: "#fbe5a8" })));
+    }
     const classFor = { "horse-nod": "nod", "horse-rock": "rock", "horse-droop": "droop", "horse-trot-in": "back", "horse-fresh-paint": "painted", "horse-hop": "hop" };
     for (const t of ["animationend", "animationcancel"])
       this.el.addEventListener(t, (e) => classFor[e.animationName] && this.el.classList.remove(classFor[e.animationName]));

@@ -34,7 +34,7 @@ test("in Swedish: every page, the ticket and both boards, and back to English fr
   assert.equal(await page.getAttribute("html", "data-translated"), "");
   assert.deepEqual(await page.$$eval(".tabs a", (as) => as.map((a) => a.textContent.trim())), ["Ikväll", "Kuvert", "Bibliotek", "Statistik", "Inställningar"]);
   // (In Swedish the button has no English under it: its second line is how many films are left.)
-  assert.match((await page.textContent("#drawBtn")).trim(), /^Öppna kuvertet\d+ kvar$/);
+  assert.match((await page.textContent("#drawBtn")).trim(), /^Öppna kuvertet\d+ biljetter kvar$/);
   assert.deepEqual(await page.$$eval(".sidedoors > :not([hidden]) .sidedoor-words", (doors) => doors.map((door) => [...door.children].map((line) => line.textContent))), [["Stationen", "Avgångstavlan"], ["Returmatch", "En vinnare och en film den slog"]]);
   assert.deepEqual(await leftovers(page), [], "Tonight");
 

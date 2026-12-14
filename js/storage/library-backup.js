@@ -104,11 +104,11 @@ function checkedSettings(raw, store, { strict = true } = {}) {
   if (strict) {
     const fields = Object.keys(store.settings);
     if (Object.keys(raw).some((k) => !fields.includes(k))) throw Error("Unknown library setting.");
-    for (const k of ["drawSelection", "subscriptionOnly"]) if (raw[k] != null && typeof raw[k] !== "boolean") throw Error("Invalid library setting: " + k + ".");
+    for (const k of ["drawSelection", "subscriptionOnly", "shelfOnly"]) if (raw[k] != null && typeof raw[k] !== "boolean") throw Error("Invalid library setting: " + k + ".");
     if (raw.country != null && (typeof raw.country !== "string" || !/^[A-Z]{2}$/.test(raw.country))) throw Error("Invalid library country.");
     if (raw.query != null && (typeof raw.query !== "string" || raw.query.length > 2000)) throw Error("Invalid library search.");
     if (raw.runtimeLimit != null && ![0, 90, 120, -120].includes(raw.runtimeLimit)) throw Error("Invalid library time limit.");
-    if (raw.timeMode != null && !["0", "120", "-120", "finish"].includes(raw.timeMode)) throw Error("Invalid library time mode.");
+    if (raw.timeMode != null && !["0", "90", "120", "-120", "finish"].includes(raw.timeMode)) throw Error("Invalid library time mode.");
     if (raw.filter != null && !["unseen", "all", "skipped", "recent", "missing", "shelf"].includes(raw.filter)) throw Error("Invalid library filter.");
     if (raw.wallSort != null && !["recent", "rank", "stars", "year"].includes(raw.wallSort)) throw Error("Invalid library wall order.");
     if (raw.decadeFilter != null && !Number.isInteger(raw.decadeFilter)) throw Error("Invalid library decade.");

@@ -17,6 +17,7 @@ import { titleParts } from "../i18n/titles.js";
 import { metadataFor } from "../state/facts.js";
 import { hasActiveFilters } from "../state/draw.js";
 import { premises } from "../i18n/premises.js";
+import { KEYS } from "../compat/keys.js";
 
 const VERDICTS = [
   ["yes", "Yes"],
@@ -40,6 +41,18 @@ export class Stage {
     this.fields = {}; // the film's facts on the ticket, each under its name (paintFields)
     this.countFolded = false; // the count of films left is the button's second line (render)
     this.stageEl = $("stage");
+    let speed;
+    try { speed = app.storage?.getItem(KEYS.reveal); } catch {}
+    this.setReveal(speed, false);
+    window.addEventListener("kuvert:illustrated", () => this.paintEdition(this.shown));
+    $("ticketInfo").addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (this.busy || this.open) return;
+      app.evening.setOpen(true);
+      $("ticketMath").open = true;
+      $("ticketMath").querySelector("summary").focus();
+      $("ticketMath").scrollIntoView({ block: "center" });
+    });
     this.ticket = $("ticket");
     this.nixie = new Nixie($("nixie"), $("nixieTubes"), { onTick: (last) => app.play(last ? "settle" : "tick") });
     this.stars = new StarSlider($("ticketStars"), { label: t("Your rating"), onChange: (v) => this.shown && this.rate(this.shown.id, v) });
@@ -118,6 +131,19 @@ export class Stage {
   }
 
   // ---------------------------------------------------------------- opening and closing
+  setReveal(value, persist = true) {
+    this.reveal = ["quick", "instant"].includes(value) ? value : "cinematic";
+    this.stageEl.dataset.reveal = this.reveal;
+    if (persist) {
+      try { this.app.storage?.setItem(KEYS.reveal, this.reveal); } catch {}
+    }
+  }
+  get instant() {
+    return reduceMotion() || this.reveal === "instant";
+  }
+  duration(ms) {
+    return this.reveal === "quick" ? Math.round(ms * 0.32) : ms;
+  }
   skipAhead() {
     this.skipping = true;
     this.nixie.skip();
@@ -292,7 +318,7 @@ export class Stage {
    * roll: the year to roll the dial to (a real draw); animate: false for an instant change.
    */
   async openStage({ animate = true, roll = null, year = null }) {
-    const quick = !animate || reduceMotion();
+    const quick = !animate || this.instant;
     if (this.open) {
       this.nixie.show(year ?? roll ?? this.nixie.value);
       return;
@@ -308,14 +334,14 @@ export class Stage {
     try {
       this.app.play("crack");
       this.crackSeal();
-      if (roll) await this.nixie.roll(roll);
+      if (roll) await this.nixie.roll(roll, { duration: this.duration(1250) });
       else {
         this.nixie.show(year);
-        await this.pause(260);
+        await this.pause(this.duration(260));
       }
       this.stageEl.classList.add("flap-open");
       this.app.play("tear");
-      await this.pause(360);
+      await this.pause(this.duration(360));
       await this.rise();
     } finally {
       this.stageEl.classList.remove("flap-open", "cracked");
@@ -335,7 +361,7 @@ export class Stage {
     const t = this.ticket.getBoundingClientRect();
     // A longer ticket has further to come, so it takes a little longer.
     const travel = t.bottom - before.bottom,
-      timing = { duration: this.skipping ? 1 : Math.round(Math.min(1250, 700 + travel * 0.45)), easing: "cubic-bezier(0.5, 0, 0.15, 1)" };
+      timing = { duration: this.skipping ? 1 : this.duration(Math.round(Math.min(1250, 700 + travel * 0.45))), easing: "cubic-bezier(0.5, 0, 0.15, 1)" };
     const ticket = this.slideOut(before, { ...timing, scale: Math.min(1, (before.width * 0.92) / t.width) });
     const envelope = this.resizeEnvelope(before, timing);
     this.glide($("nixie"), dial, timing);
@@ -351,10 +377,10 @@ export class Stage {
     this.skipping = false;
     $("drawBtn").classList.add("busy");
     try {
-      const rolled = this.nixie.roll(year, { duration: 1000 });
-      const tuck = this.tuck({ duration: 340, easing: "cubic-bezier(0.55, 0, 0.9, 0.4)" });
+      const rolled = this.nixie.roll(year, { duration: this.duration(1000) });
+      const tuck = this.tuck({ duration: this.duration(340), easing: "cubic-bezier(0.55, 0, 0.9, 0.4)" });
       await tuck.finished.catch(() => {});
-      await this.pause(120);
+      await this.pause(this.duration(120));
       const below = this.below();
       paint();
       // Measured after the paint: a shorter ticket can shorten the page, and when it's scrolled to the
@@ -363,7 +389,7 @@ export class Stage {
       // Painted and started in one go: the new ticket is never seen before it slides out.
       tuck.cancel();
       this.picked?.cancel();
-      const timing = { duration: this.skipping ? 1 : 620, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" };
+      const timing = { duration: this.skipping ? 1 : this.duration(620), easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" };
       const out = this.slideOut(env, timing);
       this.glideBelow(below, timing);
       await Promise.allSettled([rolled, out.finished]);
@@ -397,7 +423,7 @@ export class Stage {
             { transform: `translate(${side * 14}px, -6px) rotate(${side * 12}deg)`, opacity: 1, offset: 0.25 },
             { transform: `translate(${side * 60}px, 110px) rotate(${side * 70}deg)`, opacity: 0 },
           ],
-          { duration: 820, easing: "cubic-bezier(0.4, 0, 0.8, 0.4)" },
+          { duration: this.duration(820), easing: "cubic-bezier(0.4, 0, 0.8, 0.4)" },
         )
         .finished.finally(() => half.remove());
     }
@@ -413,7 +439,7 @@ export class Stage {
         d = 30 + Math.random() * 50;
       crumb
         .animate([{ transform: "none" }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 60}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }], {
-          duration: 700 + Math.random() * 300,
+          duration: this.duration(700 + Math.random() * 300),
           easing: "cubic-bezier(0.3, 0.2, 0.7, 1)",
         })
         .finished.finally(() => crumb.remove());
@@ -427,7 +453,7 @@ export class Stage {
       await this.idle();
     }
     const wasOpen = this.open,
-      animate = wasOpen && !reduceMotion();
+      animate = wasOpen && !this.instant;
     let tucked = null;
     if (wasOpen) this.app.play("close");
     if (animate) {
@@ -549,7 +575,7 @@ export class Stage {
     };
     this.app.announce(t("Tonight’s film: {title}, {year}", { title: f.t, year: f.y }));
     // Drawing again with the ticket out: the old ticket goes back in before the new film is painted.
-    if (animate && roll && this.open && !reduceMotion()) await this.swap(f.y, paint);
+    if (animate && roll && this.open && !this.instant) await this.swap(f.y, paint);
     else {
       paint();
       await this.openStage({ animate, roll: roll ? f.y : null, year: f.y });
@@ -581,7 +607,7 @@ export class Stage {
     const by = Math.min(need, room);
     if (by <= 0) return;
     const y = Math.max(0, scrollY + by);
-    if (reduceMotion()) window.scrollTo({ top: y, behavior: "instant" });
+    if (this.instant) window.scrollTo({ top: y, behavior: "instant" });
     else return this.glideTo(y);
   }
   /** The ticket's main button as the evening stands (paintMain), or failing that whichever of its buttons is there. */
@@ -1050,7 +1076,29 @@ export class Stage {
     el.textContent = line;
     el.hidden = this.mode === "watched" && this.fresh;
   }
+  // The edition is a device preference. Stale imports must never place the last film on a new ticket.
+  async paintEdition(f) {
+    const well = $("posterWell");
+    well.querySelector(".illustrated-film")?.remove();
+    this.printLight = null;
+    this.light();
+    if (!f || this.app.seagal || this.app.giga || f.kind === "album") return;
+    try {
+      const { illustratedFilm, isIllustrated, printImage } = await import("../print/illustrated.js");
+      if (!isIllustrated() || this.shown !== f || well.querySelector(".illustrated-film")) return;
+      const art = illustratedFilm(f);
+      well.append(art);
+      const image = await printImage(art);
+      if (art.isConnected) {
+        this.printLight = image;
+        this.light();
+      }
+    } catch {
+      // The regular poster and its offline fallback are already in place.
+    }
+  }
   async showInfo(f) {
+    this.paintEdition(f);
     const req = ++this.infoReq,
       { details, seagal } = this.app;
     this.infoController?.abort();
@@ -1160,7 +1208,7 @@ export class Stage {
    * room as it was.
    */
   light() {
-    const colours = this.app.seagal ? null : posterLight($("poster")),
+    const colours = this.app.seagal ? null : posterLight(this.printLight || $("poster")),
       root = document.documentElement;
     root.toggleAttribute("data-lit", !!colours);
     // Without a poster the two colours go back to none, and the light fades out with them.
@@ -1248,13 +1296,14 @@ export class Stage {
     const draw = $("drawBtn");
     draw.hidden = open;
     const saved = this.saved();
+    this.stageEl.toggleAttribute("data-kept", saved && !open && !this.busy);
     draw.disabled = !saved && p.seen.size < catalog.films.length && (!units.length || (!!cur && !other));
-    $("drawMain").textContent = all ? this.sg("Se slutbiljetten", "Final debrief") : saved && seagal ? "Resume mission" : this.sg("Öppna kuvertet", "Deploy", "Draw.");
+    $("drawMain").textContent = all ? this.sg("Se slutbiljetten", "Final debrief") : saved ? this.sg("Öppna biljetten", "Resume mission", "Draw.") : this.sg("Öppna kuvertet", "Deploy", "Draw.");
     $("drawMain").lang = seagal || this.app.giga ? "en" : "sv";
     // On an ordinary evening the button's second line says how many films are left. Tonight's filters, a
     // group night and the depot have more to say about it, in a line of their own (js/views/evening.js).
     this.countFolded = !seagal && !all && !saved && !this.app.group?.on && !hasActiveFilters(store.settings);
-    $("drawSub").textContent = seagal ? "" : this.app.giga ? (all ? "The last ticket." : saved ? "Your film is waiting." : units.length + " left.") : all ? t("Your final ticket") : saved ? t("Your saved ticket is inside") : this.countFolded ? t("Open the envelope · {n} left", { n: units.length }) : t("Open the envelope");
+    $("drawSub").textContent = seagal ? "" : this.app.giga ? (all ? "The last ticket." : saved ? "Your film is waiting." : units.length + " left.") : all ? t("Your final ticket") : saved ? t("Resume your ticket") : this.countFolded ? t("Open the envelope · {tickets}", { tickets: plural(units.length, "ticket") }) : t("Open the envelope");
     $("drawSub").hidden = !$("drawSub").textContent;
     $("envelopeOpen").disabled = draw.disabled;
     $("envelopeOpen").setAttribute(
@@ -1301,7 +1350,7 @@ export class Stage {
     if (!open && !this.busy)
       this.nixie.count(all ? null : units.length, {
         label: seagal ? "Live" : this.app.giga ? "Left" : "Kvar",
-        says: seagal ? units.length + " live targets" : t(hasActiveFilters(store.settings) ? "{films} fit tonight’s filters" : "{films} left in the envelope", { films: plural(units.length, "film") }),
+        says: seagal ? units.length + " live targets" : t(hasActiveFilters(store.settings) ? (units.length === 1 ? "1 ticket fits tonight’s filters" : "{tickets} fit tonight’s filters") : "{tickets} left in the envelope", { tickets: plural(units.length, "ticket") }),
       });
   }
 }

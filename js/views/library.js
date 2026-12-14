@@ -2,6 +2,7 @@
 // recent views, and the watched archive with its poster wall.
 import { $, h, check, mark, emptyState, keepFocus } from "../ui/dom.js";
 import { strikeTurn } from "../ui/engraving.js";
+import { illustratedFilm, isIllustrated, setIllustrated } from "../print/illustrated.js";
 import { imageUrl } from "../tmdb/client.js";
 import { byYear, decadeOf } from "../state/catalog.js";
 import { fmtWhen } from "../state/dates.js";
@@ -66,6 +67,21 @@ export class Library {
     $("wallSort").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-sort]");
       if (b) store.set({ wallSort: b.dataset.sort });
+    });
+    // One edition for the album and the ticket it opens. It belongs to this device, like the language.
+    this.hasEditions = !app.giga && !app.seagal;
+    $("posterWallHeading").prepend(
+      h(
+        "div",
+        { id: "albumEdition", class: "seg seg-sm", hidden: !this.hasEditions, attrs: { role: "group", "aria-label": t("Ticket and album artwork") } },
+        h("button", { type: "button", text: t("Posters"), on: { click: () => setIllustrated(false) } }),
+        h("button", { type: "button", text: t("Illustrated"), on: { click: () => setIllustrated(true) } }),
+      ),
+    );
+    window.addEventListener("kuvert:illustrated", () => {
+      this.renderWall();
+      this.reobserveImages();
+      this.syncPosters();
     });
     $("loadPosters").addEventListener("click", () => this.retryPosters());
     $("watchedArchive").addEventListener("toggle", () => {
@@ -529,6 +545,13 @@ export class Library {
       ranked = p.rankings.filter((id) => p.seen.has(id));
     $("posterWallHeading").hidden = !films.length;
     wall.hidden = !films.length;
+    const illustrated = this.hasEditions && isIllustrated();
+    const open = this.wallVisible();
+    const [posters, prints] = $("albumEdition").children;
+    posters.setAttribute("aria-pressed", String(!illustrated));
+    prints.setAttribute("aria-pressed", String(illustrated));
+    wall.setAttribute("aria-label", t(illustrated ? "Watched film stamps" : "Watched movie posters"));
+    $("wallSort").setAttribute("aria-label", t(illustrated ? "Sort the stamp album" : "Sort the poster wall"));
     for (const b of $("wallSort").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.sort === store.settings.wallSort));
     const existing = new Map([...wall.children].map((el) => [el.dataset.film, el]));
     const nodes = films.map((f) => {
@@ -559,6 +582,18 @@ export class Library {
       badge.textContent = at >= 0 ? "#" + (at + 1) : "";
       badge.hidden = store.settings.wallSort !== "rank" || at < 0;
       tile.setAttribute("aria-label", t("Open your ticket for {title}, {year}", { title: f.t, year: f.y }) + (r ? t(", {n} stars", { n: decimal(r) }) : "") + (at >= 0 ? t(", ranked {n}", { n: at + 1 }) : ""));
+      const art = tile.querySelector(".wall-art");
+      if (illustrated) {
+        // No need to print hundreds of stamps until the album is opened.
+        if (open && !art.querySelector(".illustrated-film")) {
+          delete tile.dataset.poster;
+          art.querySelector("img")?.remove();
+          art.append(illustratedFilm(f));
+          tile.removeAttribute("title");
+        }
+        return tile;
+      }
+      art.querySelector(".illustrated-film")?.remove();
       const path = store.posterPath(f.id) || "";
       if (tile.dataset.poster !== path) {
         tile.dataset.poster = path;
@@ -577,6 +612,11 @@ export class Library {
       return tile;
     });
     if (nodes.length !== wall.children.length || nodes.some((n, i) => wall.children[i] !== n)) keepFocus(() => wall.replaceChildren(...nodes));
+    if (illustrated) {
+      $("posterWallStatus").textContent = t("On your tickets and stamps");
+      $("loadPosters").hidden = true;
+      return;
+    }
     const count = films.filter((f) => store.posterPath(f.id) && !pr.imageFailures.has(f.id)).length;
     const unmatched = new Set(films.filter((f) => store.posterPath(f.id) === undefined && this.needsMatch.has(f.id)).map((f) => f.id));
     const pending = films.filter((f) => store.posterPath(f.id) === undefined && !unmatched.has(f.id)).length;
@@ -614,7 +654,7 @@ export class Library {
   async syncPosters() {
     const { store, catalog, details } = this.app,
       pr = this.posterRun;
-    if (!this.wallVisible() || !details.connected) return this.stopPosters();
+    if (!this.wallVisible() || !details.connected || (this.hasEditions && isIllustrated())) return this.stopPosters();
     if (pr.controller || this.paused()) return;
     const queue = watchedFilms(store.p, catalog).filter((f) => store.posterPath(f.id) === undefined && !pr.attempts.has(f.id));
     if (!queue.length) return;

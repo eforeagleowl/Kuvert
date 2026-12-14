@@ -7,6 +7,8 @@ import { byYear } from "../state/catalog.js";
 import { dayShort, dateFull, isoDay, isoToDate, defaultWatchDate } from "../state/dates.js";
 import { t, LOCALE, swedish, decimal, listOf } from "../i18n/index.js";
 import { titleParts } from "../i18n/titles.js";
+import { toSvg, inks } from "../print/shop.js";
+import { destination } from "../print/destinations.js";
 import { yearOnOffer } from "../state/year.js";
 import { plural, starText, statsData, paceData, paceText, computeMilestones, rankedFilms, unrankedFilms, watchDayCounts, eveningFacts, watchedFilms, ratingOf, punchCard, CLIPS, decadeStrips } from "../state/stats.js";
 
@@ -42,6 +44,17 @@ export class Stats {
     this.swept = false;
     this.ledTimer = null;
     const store = app.store;
+    // Ink these once. The anchors and their names stay in the page, including when an award's
+    // door isn't needed or one of the two hidden modes keeps the original signs.
+    this.postage = !app.seagal && !app.giga;
+    if (this.postage) {
+      const doors = document.querySelector("#page-stats .doors"), c = inks();
+      doors.classList.add("postage");
+      for (const door of doors.querySelectorAll(".door")) {
+        const print = destination(door.dataset.route, c);
+        if (print) door.querySelector(".icon").replaceWith(toSvg(print, { cls: "door-print" }));
+      }
+    }
     $("copyRanking").addEventListener("click", async () => {
       const ok = await copyText(this.rankingText(), $("rankingText"));
       app.toast.show(t(ok ? "Ranking copied. Paste it into the group chat." : "Select the ranking below and copy it."));
@@ -57,6 +70,11 @@ export class Stats {
       app.stage.displayFinale();
     });
     $("ledBoard").addEventListener("click", () => this.showCount());
+    $("ledBoard").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      if (!e.repeat) this.showCount();
+    });
     // Milestones show the next few to earn; the rest are a tap away.
     this.allMilestones = false;
     $("milestoneMore").addEventListener("click", () => {
@@ -113,7 +131,7 @@ export class Stats {
     $("statsMetrics").replaceChildren(
       ...[
         this.fact(t("Watched"), [d.watched + "", h("small", { text: "/ " + d.total })], d.remaining ? t("{n} to go", { n: d.remaining }) : t("Every film")),
-        d.known ? this.fact(t("Watch time"), this.hours(d.minutes), d.missing ? t("{films} without a runtime", { films: plural(d.missing, "film") }) : "") : null,
+        d.known ? this.fact(t("Watch time"), this.counter(d.minutes), d.missing ? t("{films} without a runtime", { films: plural(d.missing, "film") }) : "") : null,
         d.averageRuntime !== null ? this.fact(t("Average length"), this.hours(d.averageRuntime)) : null,
         d.averageRating !== null ? this.fact(t("Your average"), [decimal(d.averageRating), h("small", { text: "★" })], t("{films} rated", { films: plural(d.rated, "film") })) : null,
       ].filter(Boolean),
@@ -170,9 +188,22 @@ export class Stats {
     return h("div", { class: "fact" }, h("dt", { text: label }), h("dd", {}, h("strong", {}, value), detail ? h("span", { text: detail }) : null));
   }
   hours(minutes) {
-    const hrs = Math.floor(minutes / 60),
-      m = Math.round(minutes % 60);
+    const hrs = Math.floor(Math.round(minutes) / 60),
+      m = Math.round(minutes) % 60;
     return hrs ? [hrs + "", h("small", { text: t("h") }), m + "", h("small", { text: t("m") })] : [m + "", h("small", { text: "min" })];
+  }
+  // The projector's counter runs on known runtimes. The two wheels for minutes stay in place at 00.
+  counter(minutes) {
+    if (!this.postage) return this.hours(minutes);
+    const total = Math.round(minutes), hrs = Math.floor(total / 60), min = total % 60;
+    const wheels = (n, unit) => h("span", { class: "reel-unit" },
+      h("span", { class: "reel-wheels" }, [...String(n).padStart(2, "0")].map((text) => h("i", { text }))),
+      h("small", { text: unit }),
+    );
+    return [
+      h("span", { class: "sr-only", text: t("{h} h {m} min", { h: hrs, m: min }) }),
+      h("span", { class: "reel-clock", attrs: { "aria-hidden": "true" } }, wheels(hrs, t("h")), wheels(min, t("m"))),
+    ];
   }
   // The top of Stats: a sentence or two that sum up the watchthrough so far.
   headline(d) {
@@ -220,6 +251,12 @@ export class Stats {
       dot.className = p.seen.has(f.id) ? "on" : cur === f.id ? "now" : "";
     });
     board.setAttribute("aria-label", t("{n} of {total} films watched, one light per film in year order", { n: p.seen.size, total: n }));
+    // Only offer the animation when there is room to spell the number and motion is welcome.
+    const interactive = !reduceMotion() && Math.ceil(n / cols) >= 7 && String(p.seen.size).length * 6 - 1 <= cols;
+    board.setAttribute("role", interactive ? "button" : "img");
+    if (interactive) board.tabIndex = 0;
+    else board.removeAttribute("tabindex");
+    $("ledCaption").textContent = interactive ? t("One light per film, oldest first. Tap the board.") : t("One light per film, in year order");
     this.cols = cols;
   }
   sweep() {

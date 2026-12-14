@@ -6,7 +6,8 @@ import { $, h, icon } from "../ui/dom.js";
 import { MOODS } from "../data/catalogue.js";
 import { KEYS } from "../compat/keys.js";
 import { clockLabel, defaultWatchDate, drawnDayLabel, isLateNight } from "../state/dates.js";
-import { baseDrawFilms, missingForDraw, remainingMinutes, preferenceChips, hasActiveFilters } from "../state/draw.js";
+import { baseDrawFilms, getUnits, missingForDraw, remainingMinutes, preferenceChips, hasActiveFilters } from "../state/draw.js";
+import { Filters } from "./filters.js";
 import { allWatched, starText } from "../state/stats.js";
 import { onThisDay } from "../state/memory.js";
 import { t, plural, decimal } from "../i18n/index.js";
@@ -16,7 +17,8 @@ export class Evening {
     this.app = app;
     this.checking = null; // { controller } while "Check missing movie details" runs
     const store = app.store;
-    for (const mood of MOODS) $("moodFilter").add(new Option(mood, mood));
+    for (const mood of MOODS) $("moodFilter").add(new Option(t(mood), mood));
+    this.filters = new Filters(this);
     this.syncInputs();
     $("moodFilter").addEventListener("change", (e) => store.set({ moodFilter: e.target.value }));
     $("runtimeLimit").addEventListener("change", (e) => {
@@ -34,16 +36,13 @@ export class Evening {
       this.syncInputs();
       $("runtimeLimit").focus();
     });
-    $("subscriptionOnly").addEventListener("change", (e) => {
-      store.set({ subscriptionOnly: e.target.checked });
-      if (e.target.checked && !(store.settings.selectedServices[store.settings.country] || []).length) app.settings.openServices();
-    });
     $("changeServices").addEventListener("click", () => app.settings.openServices());
     $("clearFilters").addEventListener("click", () => {
       store.clearDrawFilters();
       this.syncInputs();
       $("search").value = "";
       $("drawSelection").checked = false;
+      $("runtimeLimit").focus();
     });
     $("adjustPreferences").addEventListener("click", () => this.setOpen($("preferencesPanel").hidden));
     $("donePreferences").addEventListener("click", () => this.setOpen(false));
@@ -82,14 +81,16 @@ export class Evening {
     $("preferencesPanel").hidden = !open;
     $("adjustPreferences").setAttribute("aria-expanded", String(open));
     $("adjustPreferences").querySelector("span").textContent = t(open ? "Close" : "Adjust");
-    if (open) $("runtimeLimit").focus({ preventScroll: true });
-    else $("adjustPreferences").focus({ preventScroll: true });
+    if (open) $("runtimeLimit").focus();
+    else $("adjustPreferences").focus();
   }
   syncInputs() {
     const st = this.app.store.settings;
     $("moodFilter").value = st.moodFilter;
-    $("finishBy").value = st.finishTime;
+    if (document.activeElement !== $("finishBy")) $("finishBy").value = st.finishTime;
     $("subscriptionOnly").checked = st.subscriptionOnly;
+    $("shelfOnly").checked = st.shelfOnly;
+    $("anySource").checked = !st.subscriptionOnly && !st.shelfOnly;
     $("runtimeLimit").value = st.timeMode;
     $("finishField").hidden = st.timeMode !== "finish";
   }
@@ -107,9 +108,12 @@ export class Evening {
     if (!$("welcome").hidden && (p.current || p.seen.size)) this.endWelcome();
     const films = baseDrawFilms(env),
       pending = films.filter((f) => missingForDraw(env, f)).length,
-      units = store.units(),
+      counts = {},
+      units = getUnits(env, { counts }),
       eligible = units.length,
       active = hasActiveFilters(st);
+    this.syncInputs();
+    this.filters.render(env, counts, eligible, active);
     const noTime = st.timeMode === "finish" && !st.finishTime,
       expired = !!st.finishTime && remainingMinutes(st) <= 0;
     const choices = st.selectedServices[st.country] || [],
@@ -139,10 +143,12 @@ export class Evening {
     // is for screen readers (js/views/stage.js).
     $("eligibleCount").classList.toggle("sr-only", !seagal && !this.app.group?.on && !active);
     $("eligibleCount").textContent = this.app.group?.on
-      ? plural(eligible, "film") + this.app.sg(" none of you has seen", " no one in the squad has neutralized") + (active ? t(" · tonight’s filters apply") : "")
+      ? plural(eligible, "ticket") + this.app.sg(" none of you has seen", " no one in the squad has neutralized") + (active ? t(" · tonight’s filters apply") : "")
       : seagal
         ? eligible + (eligible === 1 ? " live target" : " live targets") + (active ? " · rules of engagement apply" : " · all hostiles in play")
-        : t(active ? "{films} fit tonight’s filters" : "{films} left in the envelope", { films: plural(eligible, "film") });
+        : active
+          ? t(eligible === 1 ? "1 ticket fits tonight’s filters" : "{tickets} fit tonight’s filters", { tickets: plural(eligible, "ticket") })
+          : t("{tickets} left in the envelope", { tickets: plural(eligible, "ticket") });
 
     // Missing details for tonight's filters.
     $("metadataTools").hidden = !(this.checking || (active && (pending > 0 || eligible === 0)));
@@ -150,11 +156,12 @@ export class Evening {
     if (noTime) messages.push(t("Choose a finish time in Adjust, or select Any length."));
     else if (expired) messages.push(t("Your finish time has passed. Adjust it to draw a film."));
     else if (st.subscriptionOnly && !choices.length && !p.shelf.size) messages.push(t("Choose your streaming services in Settings, or add discs to your shelf."));
-    else if (active && !eligible) messages.push(t("No films match this combination. Adjust or clear a filter."));
+    else if (active && !eligible && this.filters.options.hidden) messages.push(t("No films match this combination. Adjust or clear a filter."));
     if (pending && !noTime && !expired) messages.push(t(pending === 1 ? "1 film needs details before it can enter this draw." : "{n} films need details before they can enter this draw.", { n: pending }));
     if (st.moodFilter && films.some((f) => !store.moodsFor(f.id).length) && !pending) messages.push(t("Films without mood tags are excluded. You can edit their tags in Film details."));
     if (pending && !this.app.details.connected && !noTime && !expired) messages.push(t("Connect TMDB in Settings to check them."));
     $("metadataHint").textContent = messages.join(" ");
+    $("metadataHint").hidden = !messages.length;
     $("checkDetails").textContent = t(this.checking ? "Stop checking" : "Check missing movie details");
     $("checkDetails").hidden = !this.checking && (!pending || noTime || expired);
 

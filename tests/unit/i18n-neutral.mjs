@@ -33,6 +33,7 @@ export const UNTRANSLATED = new Set([
   "Tre kronor",
   "Bio",
   "Öppna kuvertet",
+  "Öppna biljetten",
   "Nästa del",
   "Kvällens vinnare",
   "Kvällens film",

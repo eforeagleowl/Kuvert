@@ -59,7 +59,10 @@
       0 0 0 4px #0a0f16,
       var(--shadow-2),
       inset 0 2px 10px rgb(0 0 0 / 0.8);
+  }
+  .led-board[role="button"] {
     cursor: pointer;
+    outline-offset: 7px;
   }
   .led-board i {
     aspect-ratio: 1;
@@ -97,6 +100,7 @@
   }
   .fact {
     display: grid;
+    align-content: start;
     gap: 4px;
     min-width: 0;
     overflow-wrap: anywhere; /* a long word in a wide face (SEAGAL) wraps instead of pushing the page */
@@ -128,8 +132,48 @@
     font-size: 0.55em;
   }
   .fact dd > span {
-    color: var(--faint);
+    color: var(--muted);
     font-size: var(--fs-1);
+  }
+  /* Cumulative runtime, as on a projector's mechanical counter. Leave room to wrap between hours
+     and minutes on long lists, including the longer Swedish units. */
+  .fact:has(.reel-clock) {
+    container-type: inline-size;
+  }
+  .reel-clock {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px;
+    font: 700 clamp(1rem, 14cqi, 1.55rem)/1 var(--font-mono);
+  }
+  .reel-unit {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+  .fact .reel-clock small {
+    margin: 0 0.12em 0 0;
+    color: var(--text);
+    font: 600 var(--fs-2)/1 var(--font-ui);
+  }
+  .reel-wheels {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 5px;
+    background: #090e16;
+    box-shadow: inset 0 1px 2px #000, 0 1px 0 var(--brass-lo);
+  }
+  .reel-wheels i {
+    min-width: 0.77em;
+    padding: 0.23em 0.06em 0.04em;
+    border-radius: 2px;
+    color: #ffdea6;
+    background: linear-gradient(#151922, #424044 46%, #16151a 50%, #313038 53%, #13171b);
+    box-shadow: inset 0 1px 0 #726456;
+    text-align: center;
+    font-style: normal;
   }
   .sg-record {
     color: var(--muted);
@@ -178,6 +222,104 @@
     grid-column: 2;
     color: var(--muted);
     font-size: var(--fs-2);
+  }
+  /* The stamp album. Five plates in one row on a desk, beside their descriptions on a phone. */
+  .doors.postage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--s-5);
+    border-block: 1px solid var(--line);
+  }
+  .postage .door {
+    position: relative;
+    grid-template-columns: 66px minmax(0, 1fr) 12px;
+    grid-template-rows: 1fr auto;
+    align-items: start;
+    gap: 4px var(--s-3);
+    padding: var(--s-4) 4px;
+    border: none;
+    border-bottom: 1px solid var(--line-soft);
+    border-radius: 0;
+    background: none;
+    overflow-wrap: anywhere;
+  }
+  .postage .door strong {
+    align-self: end;
+    font-size: 1.18rem;
+  }
+  .postage .door span {
+    line-height: 1.38;
+    text-wrap: pretty;
+  }
+  .postage .door::after {
+    content: "";
+    grid-area: 1 / 3 / 3;
+    align-self: center;
+    width: 8px;
+    height: 8px;
+    color: var(--brass);
+    border-top: 1.5px solid;
+    border-right: 1.5px solid;
+    transform: rotate(45deg);
+  }
+  .door-print {
+    display: block;
+    grid-area: 1 / 1 / 3;
+    place-self: center;
+    width: 60px;
+    height: auto;
+    fill: var(--brass);
+    stroke: none;
+    filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.34));
+    transform: rotate(-5deg);
+    transition: transform var(--t-2) var(--ease);
+  }
+  .door:nth-child(even) .door-print {
+    transform: rotate(4deg);
+  }
+  .door[data-route="academy"] .door-print {
+    transform: rotate(-1deg);
+  }
+  .postage .door:is(:hover, :focus-visible) strong {
+    color: var(--brass);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .postage .door:is(:hover, :focus-visible) .door-print {
+      transform: translateY(-3px) rotate(0) scale(1.06);
+    }
+  }
+  @media (max-width: 660px) {
+    .doors.postage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (min-width: 960px) {
+    .doors.postage {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+      gap: var(--s-4);
+    }
+    .postage .door {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      justify-items: center;
+      text-align: center;
+      padding-block: var(--s-5);
+      border-bottom: none;
+    }
+    .postage .door-print {
+      grid-area: auto;
+      width: 82px;
+      margin-bottom: var(--s-2);
+    }
+    .postage .door span {
+      grid-column: 1;
+      max-width: 28ch;
+      text-wrap: balance;
+    }
+    .postage .door::after {
+      display: none;
+    }
   }
   .jump {
     position: sticky;

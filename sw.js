@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "44230c462361";
+const VERSION = "72ea0b30adc3";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -19,6 +19,8 @@ const FILES = [
   "./css/components.css",
   "./css/diary.css",
   "./css/doors.css",
+  "./css/evening-post.css",
+  "./css/filters.css",
   "./css/fonts.css",
   "./css/giga.css",
   "./css/journeys.css",
@@ -73,6 +75,9 @@ const FILES = [
   "./js/lazy.js",
   "./js/main.js",
   "./js/print/code.js",
+  "./js/print/destinations.js",
+  "./js/print/horse-portrait.js",
+  "./js/print/illustrated.js",
   "./js/print/paper.js",
   "./js/print/pictures.js",
   "./js/print/shapes.js",
@@ -87,6 +92,7 @@ const FILES = [
   "./js/state/diary.js",
   "./js/state/draw.js",
   "./js/state/facts.js",
+  "./js/state/filters.js",
   "./js/state/group.js",
   "./js/state/horses.js",
   "./js/state/letters.js",
@@ -118,6 +124,7 @@ const FILES = [
   "./js/ui/light.js",
   "./js/ui/marks.js",
   "./js/ui/outfits.js",
+  "./js/ui/postage.js",
   "./js/ui/sounds.js",
   "./js/ui/stars.js",
   "./js/ui/toast.js",
@@ -131,6 +138,7 @@ const FILES = [
   "./js/views/diary.js",
   "./js/views/dock.js",
   "./js/views/evening.js",
+  "./js/views/filters.js",
   "./js/views/group.js",
   "./js/views/horses.js",
   "./js/views/journeys.js",

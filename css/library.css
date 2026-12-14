@@ -492,6 +492,12 @@
     width: 50%;
     fill: var(--line);
   }
+  .wall-art .illustrated-film {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
   .wall-art img {
     position: absolute;
     inset: 0;

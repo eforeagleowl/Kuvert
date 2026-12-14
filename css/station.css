@@ -70,6 +70,7 @@
     background: none;
     -webkit-tap-highlight-color: transparent;
   }
+  .dala[data-wear] .conductor { display: none; }
   .st-horse-art {
     display: block;
     width: 44px;

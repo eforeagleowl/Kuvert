@@ -225,7 +225,8 @@ export class Store extends EventTarget {
     const st = structuredClone(DEFAULT_SETTINGS),
       now = Date.now();
     st.moodFilter = typeof ps.moodFilter === "string" && ps.moodFilter && MOODS.includes(ps.moodFilter) ? ps.moodFilter : "";
-    st.subscriptionOnly = !!ps.subscriptionOnly;
+    st.shelfOnly = ps.shelfOnly === true;
+    st.subscriptionOnly = !st.shelfOnly && !!ps.subscriptionOnly;
     // Keep a passed deadline expired rather than silently rolling it forward a day.
     if (validTime(ps.finishTime) && Number.isFinite(ps.finishDeadline)) {
       st.finishTime = ps.finishTime;
@@ -249,7 +250,7 @@ export class Store extends EventTarget {
           providers: d.providers.filter((x) => Number.isSafeInteger(x.id) && x.id > 0 && typeof x.name === "string").map((x) => ({ id: x.id, name: x.name.slice(0, 150) })),
         };
     this.caches = { availability: av, providerDirectories: dirs };
-    st.runtimeLimit = ps.runtimeLimit === -120 ? -120 : [90, 120].includes(ps.runtimeLimit) ? 120 : 0;
+    st.runtimeLimit = [-120, 90, 120].includes(ps.runtimeLimit) ? ps.runtimeLimit : 0;
     st.timeMode = st.finishTime || ps.timeMode === "finish" ? "finish" : String(st.runtimeLimit);
     if (st.timeMode === "finish") st.runtimeLimit = 0;
     st.country = /^[A-Z]{2}$/.test(ps.country) ? ps.country : "US";
@@ -827,19 +828,19 @@ export class Store extends EventTarget {
     this.set({ finishTime, finishDeadline: finishTime ? finishDeadlineFor(finishTime, this.now()) : null, timeMode: finishTime ? "finish" : "0", runtimeLimit: 0 });
   }
   setTimeMode(value) {
-    if (!["0", "120", "-120", "finish"].includes(value)) value = "0";
+    if (!["0", "90", "120", "-120", "finish"].includes(value)) value = "0";
     const changes = { timeMode: value, runtimeLimit: value === "finish" ? 0 : Number(value) };
     if (value !== "finish") Object.assign(changes, { finishTime: "", finishDeadline: null });
     this.set(changes);
   }
   clearDrawFilters() {
-    this.set({ finishTime: "", finishDeadline: null, timeMode: "0", runtimeLimit: 0, moodFilter: "", subscriptionOnly: false, drawSelection: false, statusFilter: null, decadeFilter: null, query: "" });
+    this.set({ finishTime: "", finishDeadline: null, timeMode: "0", runtimeLimit: 0, moodFilter: "", subscriptionOnly: false, shelfOnly: false, drawSelection: false, statusFilter: null, decadeFilter: null, query: "" });
   }
   removePreference(kind) {
     const s = {};
     if (kind === "time") Object.assign(s, { runtimeLimit: 0, timeMode: "0", finishTime: "", finishDeadline: null });
     if (kind === "mood") s.moodFilter = "";
-    if (kind === "services") s.subscriptionOnly = false;
+    if (kind === "services") Object.assign(s, { subscriptionOnly: false, shelfOnly: false });
     if (kind === "decade") s.decadeFilter = null;
     if (kind === "award") s.statusFilter = null;
     if (kind === "search") s.query = "";

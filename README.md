@@ -30,8 +30,17 @@ TMDB.</sub>
   with a frame per film. The dala horse keeps the Swedish calendar and dresses for it: a kerchief at
   Easter, a student's cap on Valborg, a crown of candles on Lucia, and a paper crown on the day your first
   film here comes round. On an evening you watched something in an earlier year, Tonight remembers it.
-- **Tonight's filters.** Draw only films that fit the time you have, suit a mood, are on your streaming
-  services, or are discs on your shelf.
+- **Tonight's filters.** Choose **Adjust** for a mood, time limit or source. Try a film of 90 minutes or less
+  from your shelf, then save those filters for this list. The info button beside the dial explains
+  the count without giving away titles. A series gets one ticket for its first unwatched film.
+  If nothing fits, you can see how many tickets come back by relaxing one filter.
+- **Evening post.** A saved ticket stays sealed under a *Sparad* label. The envelope carries a new
+  Swedish stamp each month. Open **Library → Watched films → Swedish postage** to see the months
+  you've collected. A dated watch in any year counts, and changing its date updates the album.
+  Choose **Illustrated** in Watched films for original block prints on the stamps and tickets.
+  Finish a list to save its dala horse portrait as a PNG from Stats.
+- **Your pace.** Choose Cinematic, Quick or Instant under **Settings → Sound and touch → Envelope reveal**.
+  Reduced motion always gives you Instant. This browser remembers the speed, artwork choice and saved filters.
 - **The station.** A split-flap departure board makes the same draw: the board flips, a chime rings, and
   your ticket prints and gets stamped. Switch to *Ankomster* (arrivals) to see the films you've watched
   lately, with your stars on the flaps. Galan leaves from Union Station, Los Angeles, in Art Deco black

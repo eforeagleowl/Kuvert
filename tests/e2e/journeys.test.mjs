@@ -75,7 +75,7 @@ test('a film watched in one list is watched in every list that has it, and Galan
  const facts=await page.evaluate(()=>{const{store,catalog}=window.kuvert.app;return{films:catalog.films.length,runtimes:catalog.films.filter(f=>store.p.runtimes[f.id]).length,moods:catalog.films.filter(f=>store.moodsFor(f.id).length).length};});
  assert.deepEqual(facts,{films:621,runtimes:621,moods:621});
  await page.evaluate(()=>window.kuvert.app.store.setTimeMode('120'));
- await page.waitForFunction(()=>/films fit tonight’s filters/.test(document.getElementById('eligibleCount').textContent));
+ await page.waitForFunction(()=>/tickets fit tonight’s filters/.test(document.getElementById('eligibleCount').textContent));
  assert.ok(Number((await page.textContent('#eligibleCount')).match(/^\d+/)[0])>250,await page.textContent('#eligibleCount'));
  assert.equal(await page.isHidden('#metadataTools'),true,'no films waiting for details');
  await page.evaluate(()=>{const{store,stage}=window.kuvert.app;store.setTimeMode('0');store.pick('1929-alibi');stage.syncPick();});

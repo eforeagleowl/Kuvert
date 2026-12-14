@@ -8,6 +8,35 @@ import { newContext, openPage, started, problems } from "./helpers.mjs";
 const toast = (page, like) => page.waitForFunction((source) => new RegExp(source).test(document.getElementById("toastText").textContent), like.source).then(() => page.textContent("#toastText"));
 const shown = (page, name) => page.waitForFunction((n) => document.documentElement.dataset.page === n && !document.getElementById("page-" + n).hidden, name);
 const frame = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+test("Stats gives the projector's runtime as one phrase, and the board answers to the keyboard", async () => {
+  const context = await newContext({ viewport: { width: 360, height: 780 } });
+  const page = await openPage(context, "/");
+  await page.evaluate(async () => {
+    const { store, catalog, router } = window.kuvert.app;
+    store.markSeen(catalog.films[0].id, true);
+    await router.show("stats");
+  });
+  await shown(page, "stats");
+  const board = page.locator("#ledBoard");
+  assert.equal(await board.getAttribute("role"), "img", "the animation isn't offered with reduced motion");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => window.kuvert.app.stats.render());
+  assert.equal(await board.getAttribute("role"), "button");
+  await board.press("Space");
+  assert.ok(await board.locator(".flash").count() > 0);
+  const clock = page.locator(".reel-clock");
+  assert.equal(await clock.getAttribute("aria-hidden"), "true");
+  const runtime = await page.evaluate(() => {
+    const { store, catalog } = window.kuvert.app;
+    return store.p.runtimes[catalog.films[0].id];
+  });
+  assert.equal(await page.textContent("#statsMetrics .sr-only"), Math.floor(runtime / 60) + " h " + runtime % 60 + " min");
+  assert.deepEqual(await clock.locator(".reel-wheels").allTextContents(), [Math.floor(runtime / 60), runtime % 60].map((n) => String(n).padStart(2, "0")));
+  assert.deepEqual(await problems(page), []);
+  await context.close();
+});
+
 /** A plaque of Your Academy, as it reads. */
 const plaque = (page, c) =>
   page.evaluate((c) => {
@@ -25,8 +54,13 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   await shown(page, "stats");
   assert.ok(!fetched.has("/js/views/academy.js") && !fetched.has("/js/state/academy.js"));
   assert.equal(await page.getAttribute("#css-doors", "media"), "not all");
-  // The doors are drawn by Stats' own sheet, the horse on the shelf's door included: a solid mark, in brass.
-  assert.deepEqual(await page.evaluate(() => ((cs) => [cs.fill, cs.stroke])(getComputedStyle(document.querySelector("#doorHorses svg")))), ["rgb(227, 195, 110)", "none"]);
+  // A postage stamp on each door, decorative so it adds nothing to the link's spoken name.
+  assert.deepEqual(await page.$$eval('.doors .door-print[aria-hidden="true"]', (art) => art.map((s) => s.parentNode.dataset.route)), ["diary", "paper", "academy", "map", "horses"]);
+  assert.ok(await page.evaluate(async () => {
+    const { HORSE } = await import("./js/print/shapes.js");
+    const coat = getComputedStyle(document.documentElement).getPropertyValue("--velvet").trim();
+    return [...document.querySelectorAll("#doorHorses svg path")].some((p) => p.getAttribute("d") === HORSE.body && p.getAttribute("fill") === coat);
+  }));
   await page.click("#doorAcademy");
   await shown(page, "academy");
   assert.ok(fetched.has("/js/views/academy.js"));
@@ -300,7 +334,7 @@ test("a shelf of horses: one for every list, in its own colours, and the top she
   const here = await page.evaluate(() => window.kuvert.app.store.p.seen.size);
   assert.ok(here >= 1 && here <= 5, "watched on this list: " + here);
   assert.deepEqual(cards, [
-    ["horsesTop", "noir", "shelf-horse retired", "Six nights of noir's horse, retired", "Six nights of noir | Retired 6 Jun 2026 | Its pattern is your stars: 6 of them | Open this list"],
+    ["horsesTop", "noir", "shelf-horse retired", "Six nights of noir's horse, retired", "Six nights of noir | Retired 6 Jun 2026 | Its pattern is your stars: 6 of them | Open this list | Horse portrait"],
     ["horsesStable", "kurosawa", "shelf-horse", "Summer of Kurosawa's horse: harness", "Summer of Kurosawa | 1 of 4 · harness | Open this list"],
     // (A film of the other lists that this list has too came along as watched: one record across lists.)
     ["horsesStable", "builtin", "shelf-horse open", "Kuvert's horse: red coat", "Kuvert | " + here + " of 275 · red coat | The list that is open"],
@@ -317,6 +351,19 @@ test("a shelf of horses: one for every list, in its own colours, and the top she
   assert.equal(paint.kuvert[0], paint.kuvert[1]);
   assert.notEqual(paint.noir[0], paint.kuvert[0]);
   assert.deepEqual([paint.marks, paint.others], [6, 0]);
+  // Only a finished horse sits for a portrait. The proof belongs to that horse, even on another list.
+  assert.equal(await page.locator(".portrait-open").count(), 1);
+  await page.click('[data-key="portrait-noir"]');
+  const dialog = page.getByRole("dialog", { name: "Horse portrait · Six nights of noir" });
+  assert.equal(await dialog.isVisible(), true);
+  assert.match(await dialog.locator("svg").getAttribute("aria-label"), /6 FILMS WATCHED.*6 Jun 2026/);
+  const [png] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Save PNG" }).click()]);
+  assert.equal(png.suggestedFilename(), "kuvert-six-nights-of-noir-horse.png");
+  const bytes = readFileSync(await png.path());
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [2160, 2700]);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "portrait-noir");
   // A horse opens its list.
   await Promise.all([page.waitForEvent("load"), page.click('[data-key="shelf-open-noir"]')]);
   await started(page, { list: "noir" });

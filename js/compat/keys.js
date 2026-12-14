@@ -10,6 +10,9 @@ export const KEYS = Object.freeze({
   activeList: "kuvert:activeList", // "builtin" or an imported list's id
   sync: "kuvert:sync", // { token, gistId, last: { [file]: { at, signature, remote } } }
   sounds: "kuvert:sounds", // "on" | "off"
+  reveal: "kuvert:reveal", // the speed of the envelope on this device
+  illustrated: "kuvert:illustrated", // use the illustrated edition on tickets and in the album
+  filterPresets: (listId) => "kuvert:filter-presets:" + listId,
   welcomed: "kuvert:welcomed", // "1" once the welcome card is dismissed
   mode: "kuvert:mode", // "seagal" while SEAGAL mode is on, "giga" while GIGA is
   giga: (k) => "kuvert:giga:" + k, // GIGA's own record (rerolls refused)

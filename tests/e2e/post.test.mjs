@@ -164,7 +164,7 @@ test("an envelope that comes by post is taken in as an envelope of its own, and 
   await page.waitForSelector("#watchedPanel:not([hidden])");
   await page.click("#wpDone");
   await page.waitForFunction(() => !window.kuvert.app.stage.open && !window.kuvert.app.stage.busy);
-  assert.match(await page.textContent("#eligibleCount"), /4 films left/);
+  assert.match(await page.textContent("#eligibleCount"), /4 tickets left/);
 
   // On the Envelopes page it is among what has come by post, and leads back to Kuvert's own list.
   await page.evaluate(() => window.kuvert.app.router.show("journeys"));

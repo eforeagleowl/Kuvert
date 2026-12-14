@@ -70,7 +70,7 @@ test("a letter to yourself: sealed on the diary's page, handed over on Tonight w
   assert.deepEqual(await page.$$eval("#letterBody p", (ps) => ps.map((p) => p.textContent)), ["Dear me,", "By now you have seen five of them. Was Casablanca as good as everyone says?", "Don't skip the long ones."]);
   assert.equal(await page.evaluate(() => document.activeElement.id), "letterClose");
   // On paper, in ink: readable.
-  assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.getElementById("letterDialog")).backgroundColor, getComputedStyle(document.getElementById("letterBody")).color]), ["rgb(243, 235, 217)", "rgb(23, 38, 58)"]);
+  assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.getElementById("letterDialog")).backgroundColor, getComputedStyle(document.getElementById("letterBody")).color]), ["rgb(243, 232, 207)", "rgb(25, 44, 59)"]);
   await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(() => document.getElementById("letterDialog").open), false);
   await page.waitForSelector("#letterReady", { state: "hidden" });

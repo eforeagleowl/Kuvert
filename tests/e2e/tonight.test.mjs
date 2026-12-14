@@ -42,11 +42,11 @@ test("on a phone, a returning visitor sees the envelope and its button, and the 
   assert.ok((await box("#drawBtn")).bottom <= tabs.top, "the draw button clears the tab bar");
   // English under the Swedish, and with it how many films are left: the line that used to say so under the
   // button is there for screen readers, and the year dial counts them too until it has a year to show.
-  assert.match(await page.textContent("#drawBtn"), /^Öppna kuvertetOpen the envelope · \d+ left$/);
-  assert.match(await page.textContent("#eligibleCount"), /^\d+ films left in the envelope$/);
+  assert.match(await page.textContent("#drawBtn"), /^Öppna kuvertetOpen the envelope · \d+ tickets$/);
+  assert.match(await page.textContent("#eligibleCount"), /^\d+ tickets left in the envelope$/);
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("eligibleCount")).position), "absolute", "said once on the screen");
   const left = await page.evaluate(() => window.kuvert.app.store.units().length);
-  assert.deepEqual(await page.evaluate(() => [document.querySelector(".nixie-label").textContent, document.getElementById("nixieTubes").getAttribute("aria-label"), [...document.querySelectorAll("#nixieTubes .digit.on")].map((d) => d.textContent).join("")]), ["Kvar", left + " films left in the envelope", String(left)]);
+  assert.deepEqual(await page.evaluate(() => [document.querySelector(".nixie-label").textContent, document.getElementById("nixieTubes").getAttribute("aria-label"), [...document.querySelectorAll("#nixieTubes .digit.on")].map((d) => d.textContent).join("")]), ["Kvar", left + " tickets left in the envelope", String(left)]);
   // Under the button, two doors of a kind: the station and the rematch.
   const doors = await page.$$eval(".sidedoors > :not([hidden])", (els) => els.map((el) => ({ id: el.id, words: el.textContent.trim(), top: Math.round(el.getBoundingClientRect().top), height: Math.round(el.getBoundingClientRect().height) })));
   assert.deepEqual(doors.map((d) => [d.id, d.words]), [["toStation", "StationenThe departure board"], ["rematchLink", "ReturmatchA winner and a film it beat"]]);
@@ -73,7 +73,7 @@ test("on a laptop, a returning visitor sees the envelope and its button without 
     const env = await box("#envelope");
     assert.ok(env.top >= (await box(".appbar")).bottom && env.width >= 320, "the envelope, whole, under the app bar (" + size + ")");
     assert.ok((await box("#drawBtn")).bottom <= viewport.height, "the draw button, which says how many films are left (" + size + ")");
-    assert.match(await page.textContent("#drawSub"), /^Open the envelope · \d+ left$/);
+    assert.match(await page.textContent("#drawSub"), /^Open the envelope · \d+ tickets$/);
     assert.equal(await page.evaluate(() => scrollY), 0);
     await page.click("#drawBtn");
     await opened(page);

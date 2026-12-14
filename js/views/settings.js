@@ -239,6 +239,8 @@ export class Settings {
         location.reload();
       });
     }
+    $("revealSpeed").value = app.stage.reveal;
+    on("revealSpeed", (e) => app.stage.setReveal(e.target.value), "change");
     $("paperSounds").checked = soundsOn(storage);
     on(
       "paperSounds",

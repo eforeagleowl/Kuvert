@@ -15,15 +15,15 @@
     color-scheme: dark;
 
     /* The palette: Kuvert blue. */
-    --night: #102136;
+    --night: #102438;
     --deep: #081320;
     --glow: #203b58;
     --navy: #18334f;
-    --brass: #e3c36e;
-    --velvet: #9a3e39;
+    --brass: #e8c580;
+    --velvet: #ad3829;
     --blue: #245b8f;
-    --paper: #f3ebd9;
-    --ink: #17263a;
+    --paper: #f3e8cf;
+    --ink: #192c3b;
     --text: #e1e6eb;
 
     /* Mixed from the palette. */
@@ -48,7 +48,7 @@
     --stamp: color-mix(in oklab, var(--velvet) 88%, var(--ink));
     --nixie: #ff8a3c;
     --good: #9fd0a8;
-    --danger: #e3877c;
+    --danger: #f19a8e;
 
     /* Type: Playfair Display for the big words, Familjen Grotesk for everything read, Courier Prime for print. */
     --font-display: "Playfair Display", "Noto Sans Symbols 2", Georgia, "Times New Roman", serif;

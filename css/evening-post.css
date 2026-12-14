@@ -1,0 +1,180 @@
+/* Evening post. The two alternate skins keep their own stationery. */
+@layer tonight {
+  .saved-corner, .air-edge, #monthStamp, .postal-date { display: none; }
+  #ticketInfo { display: none; }
+  :root:not([data-mode]) .stage[data-state=closed] #ticketInfo {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    margin: 0 -8px 0 -6px;
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: 0;
+    color: var(--brass);
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  #ticketInfo .icon { width: 18px; height: 18px; }
+  :root:not([data-mode]) {
+    --postal-ink: #275373;
+    --falun: #ad3829;
+    --postage: #fcf2d8;
+    --pine: #315c4b;
+    --water: #497d91;
+    --mist: #d8e3df;
+    --sunset: #e57845;
+  }
+
+  /* Keep the dial's footprint stable before boot and let the envelope take centre stage. */
+  :root:not([data-mode]) .marquee-title { --marquee-size: clamp(2.2rem, 6vw, 4.2rem); letter-spacing: .115em; }
+  :root:not([data-mode]) .marquee { align-items: center; padding-top: clamp(0px, 1.2vh, 18px); }
+  :root:not([data-mode]) .marquee .hast { width: clamp(44px, 6vw, 68px); }
+  :root:not([data-mode]) .stage[data-state=closed] .nixie {
+    gap: 9px;
+    padding: 5px 8px 5px 10px;
+    margin-bottom: 23px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 1px #b597623d, inset 0 1px 6px #0009, 0 4px 14px #07132252;
+  }
+  :root:not([data-mode]) .stage[data-state=closed] .nixie-tubes { gap: 4px; min-width: 132px; min-height: 46px; }
+  :root:not([data-mode]) .stage[data-state=closed] .tube { width: 30px; height: 46px; border-radius: 12px 12px 5px 5px; }
+  :root:not([data-mode]) .stage[data-state=closed] .tube::before { height: 28px; width: 3px; }
+  :root:not([data-mode]) .stage[data-state=closed] .digit { font-size: 34px; padding-top: 2px; }
+  :root:not([data-mode]) .stage[data-state=closed] .nixie-label { font-size: 10px; letter-spacing: .13em; }
+  /* The stage measures its destination immediately. Do not tween tube dimensions. */
+  :root:not([data-mode]) .stage .nixie-tubes { transition-property: none; }
+  :root:not([data-mode]) .stage .nixie-label { transition-property: color; }
+  :root:not([data-mode]) .stage .tube { transition-property: --lit; }
+
+  /* Two strips, one on the flap so it lifts with the wax, one on the pocket. */
+  :root:not([data-mode]) .stage[data-state=closed] .air-edge {
+    position: absolute;
+    display: block;
+    z-index: 3;
+    inset: auto 0 0;
+    height: calc(var(--w) * .014);
+    border-radius: 0 0 6px 6px;
+    background: repeating-linear-gradient(124deg, var(--postal-ink) 0 1.15em, transparent 1.15em 2.4em, var(--falun) 2.4em 3.55em, transparent 3.55em 4.8em);
+    font-size: calc(var(--w) / 34);
+    opacity: .86;
+  }
+  :root:not([data-mode]) .stage[data-state=closed] .env-flap .air-edge { inset: 0 0 auto; border-radius: 6px 6px 0 0; }
+  :root:not([data-mode]) .stage[data-state=closed] #monthStamp {
+    display: block;
+    position: absolute;
+    right: 5%;
+    top: 8%;
+    width: 17%;
+    transform: rotate(5deg);
+    filter: drop-shadow(1px 2px 1px #42290e33);
+  }
+  .postage-sheet { display: block; width: 100%; height: auto; }
+  :root:not([data-mode]) .stage[data-state=closed] .mark-crown { right: 25%; top: 14%; }
+  :root:not([data-mode]) .stage[data-state=closed] .mark-express { top: 45%; left: 65%; }
+  :root:not([data-mode]) .stage[data-state=closed] .edition {
+    right: 46%;
+    bottom: 11%;
+    font-size: clamp(10px, var(--w) / 33, 15px);
+  }
+  :root:not([data-mode]) .stage[data-state=closed] .edition strong { font-size: min(1.58em, 100cqi / (var(--name-len, 6) * .86)); }
+  :root:not([data-mode]) .stage[data-state=closed] .postmark { width: calc(var(--w) * .153); bottom: 10%; font-size: calc(var(--w) * .032); }
+  :root:not([data-mode]) .stage[data-state=closed] .postmark svg { width: 1.7em; height: 1.45em; }
+  :root:not([data-mode]) .stage[data-state=closed] .postal-date {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    right: 26%;
+    bottom: 11%;
+    padding: .25em .5em .12em;
+    color: color-mix(in oklab, var(--falun) 73%, var(--ink));
+    border: .1em solid;
+    font: 700 calc(var(--w) / 32) / 1.15 var(--font-mono);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    transform: rotate(-6deg);
+  }
+  :root:not([data-mode]) .stage[data-kept] .saved-corner {
+    display: block;
+    position: absolute;
+    left: 6%;
+    top: -18px;
+    padding: 4px 14px 12px;
+    color: var(--falun);
+    background: var(--postage);
+    border-left: 5px solid var(--falun);
+    box-shadow: 0 -3px 12px #07152226;
+    font: 700 12px/1 var(--font-mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    transform: rotate(-5deg);
+  }
+  :root:not([data-mode]) .btn-draw {
+    width: 100%;
+    min-height: 62px;
+    text-align: left;
+    border-radius: 8px;
+    padding: 8px 52px 8px clamp(16px, 3vw, 26px);
+    background: var(--brass);
+    box-shadow: 0 2px 0 var(--brass-lo);
+    font-size: clamp(1.26rem, 4vw, 1.52rem);
+    letter-spacing: .01em;
+  }
+  :root:not([data-mode]) .btn-draw::after {
+    content: "→";
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font: 400 26px / 1 var(--font-ui);
+  }
+  :root:not([data-mode]) .btn-draw small { color: var(--ink); line-height: 1.15; letter-spacing: .015em; }
+  :root:not([data-mode]) .sidedoor:not(:hover) { border-color: transparent; background: transparent; }
+  :root:not([data-mode]) .sidedoor { justify-content: center; border-radius: 6px; }
+  :root:not([data-mode]) .pref-bar .chip-quiet { padding-inline: 0; border: 0; background: transparent; color: var(--muted); }
+  :root:not([data-mode]) .draw-bar { margin-top: 0; }
+  @media (max-height: 680px) {
+    :root:not([data-mode]) .marquee { padding-top: 0; }
+    :root:not([data-mode]) .stage[data-state=closed] .nixie { margin-bottom: 14px; }
+  }
+
+  /* Pull the room into shadow for the reveal. The film brings back the light. */
+  .stage[data-reveal=quick] .env-flap { transition-duration: .12s; }
+  .stage[data-reveal=instant] :is(.env-flap, .seal, .nixie, .ticket, .t-poster img) { transition: none; animation: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-mode]) .stage[data-reveal=cinematic]::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 44%, transparent, #030d1fc9);
+      opacity: 0;
+      transition: opacity .7s ease;
+      pointer-events: none;
+    }
+    :root:not([data-mode]) .stage[data-reveal=cinematic].cracked::before { opacity: 1; }
+    .stage[data-reveal=cinematic].flap-open #pickTitle { animation: wet-ink .75s ease-out both; }
+    @keyframes wet-ink { from { opacity: .36; transform: translateY(5px); } }
+  }
+  .t-poster:has(> .illustrated-film) > :not(.illustrated-film) { display: none; }
+  .t-poster > .illustrated-film { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Seasonal inks are local to the stationery. A list's own palette still paints the room. */
+  .stage[data-season=spring] { --postal-ink: #315c4b; --postage: #f9efd3; }
+  .stage[data-season=summer] { --postal-ink: #286481; --postage: #fff7e1; }
+  .stage[data-season=autumn] { --postal-ink: #754129; --postage: #ffe3af; }
+  .stage[data-season=winter] { --postal-ink: #285372; --postage: #edf2ef; }
+  .stage[data-season=jul] { --postal-ink: #245347; --postage: #fff1d3; }
+  :root:not([data-mode]) .stage[data-season] .env-flap::before {
+    --paper: color-mix(in oklab, var(--postage) 60%, #f3e8cf);
+  }
+}
+@layer pages {
+  .month-book { margin-top: var(--s-4); border-top: 1px solid var(--line); }
+  .month-book summary { padding-block: var(--s-4); color: var(--paper); cursor: pointer; }
+  .month-book #postageTotal { float: right; color: var(--brass); font-family: var(--font-mono); }
+  #postageAlbum { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 92px),1fr)); gap: 12px; margin-top: var(--s-4); }
+  #postageAlbum figure { display: grid; justify-items: center; margin: 0; gap: 6px; }
+  #postageAlbum figcaption { text-transform: capitalize; font-size: var(--fs-2); }
+  #postageAlbum .postage-sheet { max-width: 106px; }
+  #postageAlbum .waiting .postage-sheet { filter: grayscale(1); opacity: .38; }
+  @media (max-width: 500px) { #postageAlbum { grid-template-columns: repeat(3,1fr); } }
+}

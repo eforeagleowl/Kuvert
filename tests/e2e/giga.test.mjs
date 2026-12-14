@@ -69,6 +69,10 @@ test("GIGA's rules: no drawing again and no setting aside, no intermission, whol
   // The stub: a tap on the left half of the third star is three stars, and its word is one word.
   await page.waitForSelector("#watchedPanel:not([hidden])");
   assert.equal(await page.textContent("#wpHeading"), "Verdict.");
+  // The first film watched earns a milestone, stamped on the stub in the same black ink as the rest (the
+  // blue it is inked in elsewhere comes out a grey too faint for its small words here).
+  await page.waitForSelector("#milestoneInkName", { state: "visible" });
+  assert.deepEqual(await page.evaluate(() => [document.getElementById("milestoneInkName").textContent, getComputedStyle(document.getElementById("milestoneInkName")).color]), ["The first ticket", "rgb(10, 10, 10)"]);
   const third = await page.locator("#ticketStars .star").nth(2).boundingBox();
   await page.mouse.click(third.x + third.width * 0.25, third.y + third.height / 2);
   assert.equal(await page.evaluate((id) => window.kuvert.app.store.p.reviews[id].rating, film), 3);

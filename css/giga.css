@@ -176,6 +176,13 @@
     border-radius: 0;
     filter: grayscale(1) contrast(1.15);
   }
+  /* A milestone stamped on the stub, in the same black ink as the rest (the blue it is inked in elsewhere
+     comes out grey here, too faint for its small words). */
+  html[data-mode="giga"] .milestone-ink {
+    border-color: #0a0a0a;
+    color: #0a0a0a;
+    mix-blend-mode: normal;
+  }
   html[data-mode="giga"] .stamp-sedd {
     border-color: #0a0a0a;
     color: #0a0a0a;

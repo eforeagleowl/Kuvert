@@ -2,6 +2,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newContext, openPage, started, problems, withoutShippedPosters } from "./helpers.mjs";
 
+test("a page's heading does not take focus back from a control reached before the next frame", async (t) => {
+  const context = await newContext();
+  t.after(() => context.close());
+  const page = await openPage(context, "/");
+  const focused = await page.evaluate(async () => {
+    await window.kuvert.app.router.show("station");
+    document.getElementById("stScreen").focus();
+    await new Promise(requestAnimationFrame);
+    return document.activeElement.id;
+  });
+  assert.equal(focused, "stScreen");
+  assert.deepEqual(await problems(page), []);
+});
+
 test("keeping a ticket and marking it straight from the envelope uses its evening, even after midnight", async (t) => {
   const context = await newContext({ viewport: { width: 320, height: 680 } });
   t.after(() => context.close());

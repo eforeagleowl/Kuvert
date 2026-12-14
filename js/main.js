@@ -355,6 +355,11 @@ function place(name, { focus = true, push = true } = {}) {
     if (name === "station") app.station.show();
     render();
     if (from) window.scrollTo({ top: 0 });
+    if (focus && from) requestAnimationFrame(() => {
+      // A fast keyboard action can reach a control before the first frame, including Leave in full screen.
+      if (page !== name || $("page-" + name).contains(document.activeElement) || document.querySelector("dialog[open]")) return;
+      $(name === "tonight" ? "drawBtn" : name + "Heading")?.focus({ preventScroll: true });
+    });
   };
   const shown = (from ? transition(swap, [dir]) : Promise.resolve(swap())).then(() => {
     if (name === "stats") app.stats.enter();
@@ -363,10 +368,6 @@ function place(name, { focus = true, push = true } = {}) {
     // The Envelopes page offers a film club only where a club service answers: asked once, on the way in.
     if (name === "journeys") checkClub();
   });
-  if (focus && from) {
-    const heading = name === "tonight" ? null : name + "Heading";
-    requestAnimationFrame(() => (heading ? $(heading) : $("drawBtn"))?.focus({ preventScroll: true }));
-  }
   return shown;
 }
 document.addEventListener("click", (e) => {

@@ -5,7 +5,11 @@ import assert from "node:assert/strict";
 import { newContext, openPage, problems } from "./helpers.mjs";
 
 const ready = (page) => page.waitForFunction(() => window.kuvert.app.station.fontsReady && document.documentElement.dataset.page === "station" && !window.kuvert.app.station.busy);
-const up = (page) => page.waitForFunction(() => "screen" in document.documentElement.dataset && !window.kuvert.app.station.busy && window.kuvert.app.station.layout);
+// Up, all the way: the screen is marked the moment it starts going up, and the board is laid out again at
+// its new size (and the focus put on Leave) only once the browser has answered the request for the whole
+// screen (js/station/bigscreen.js, enter), which on a slow machine takes a moment.
+const up = (page) =>
+  page.waitForFunction(() => "screen" in document.documentElement.dataset && !window.kuvert.app.station.busy && window.kuvert.app.station.layout && document.activeElement?.id === "stScreenLeave");
 const strip = (page) => page.evaluate(() => ["stTonightSv", "stTonightEn", "stTonightTitle", "stTonightWhen"].map((id) => document.getElementById(id).textContent));
 /** The clock moves to `time`, and the station takes its next look at it. */
 const at = async (page, time) => {

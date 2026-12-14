@@ -48,6 +48,8 @@ for (const [name, type] of Object.entries({ chromium, firefox, webkit })) {
       assert.ok(wide.scroll <= wide.width, "nothing pushes the page sideways: " + JSON.stringify(wide));
       await page.evaluate(() => window.kuvert.app.router.show("stats"));
       await page.click("#openPassport");
+      // (Its code may still be on the way: it opens once it is here, and Escape is for an open passport.)
+      await page.waitForSelector("#passportDialog[open]");
       await page.keyboard.press("Escape");
       // Escape closes it at once; its fade-out takes a moment longer.
       assert.equal(await page.evaluate(() => document.getElementById("passportDialog").open), false);

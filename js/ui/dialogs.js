@@ -381,12 +381,12 @@ export class Dialogs {
       this.lightOpener?.focus();
     });
   }
-  lightbox(el) {
-    if (!el.dataset.big) return;
+  lightbox(el, src = el.dataset.big, description = el.alt) {
+    if (!src) return;
     this.lightOpener = el.closest("button") || el;
     $("lightImg").crossOrigin = "anonymous";
-    $("lightImg").src = el.dataset.big;
-    $("lightImg").alt = el.alt;
+    $("lightImg").src = src;
+    $("lightImg").alt = description;
     $("lightbox").showModal();
     $("closeLight").focus();
   }

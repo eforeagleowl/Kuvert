@@ -6,6 +6,13 @@ import { MORE_SV } from "./sv-more.js";
 export const SV = {
   ...JOURNEYS_SV,
   ...MORE_SV,
+  "Show poster": "Visa affisch",
+  "Show artwork": "Visa motiv",
+  "Loading poster…": "Hämtar affischen…",
+  "The poster couldn’t load. Try again when you’re online.": "Affischen kunde inte hämtas. Försök igen när du är uppkopplad.",
+  "Enlarge artwork for {title}": "Förstora motivet för {title}",
+  "Enlarge poster for {title}": "Förstora affischen för {title}",
+  "Kuvert illustration for {title}": "Kuverts illustration för {title}",
   "90 min or less": "Högst 90 min",
   "Allow up to 2 hours": "Tillåt upp till 2 timmar",
   "Try any length": "Prova valfri längd",

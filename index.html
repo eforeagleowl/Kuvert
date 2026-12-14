@@ -90,6 +90,7 @@
 <link rel="modulepreload" href="js/storage/safekeeping.js">
 <link rel="modulepreload" href="js/tmdb/client.js">
 <link rel="modulepreload" href="js/views/stage.js">
+<link rel="modulepreload" href="js/views/ticket-art.js">
 <link rel="modulepreload" href="js/ui/light.js">
 <link rel="modulepreload" href="js/ui/engraving.js">
 <link rel="modulepreload" href="js/ui/marks.js">
@@ -288,6 +289,11 @@
             <div class="t-poster" id="posterWell">
               <svg class="poster-mark" viewBox="0 0 100 90" aria-hidden="true"><use href="#dala-mark"/></svg>
               <img id="poster" alt="" hidden>
+              <button id="zoomArtwork" type="button" aria-haspopup="dialog" hidden></button>
+              <button id="switchArtwork" type="button" aria-controls="posterWell" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>
+                <span></span>
+              </button>
             </div>
             <span class="milestone-ink" id="milestoneInk" hidden><b lang="sv" data-sg="Commendation">Milstolpe</b><span id="milestoneInkName"></span></span>
             <div class="t-main">

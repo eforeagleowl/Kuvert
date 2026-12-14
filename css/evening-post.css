@@ -157,8 +157,67 @@
     .stage[data-reveal=cinematic].flap-open #pickTitle { animation: wet-ink .75s ease-out both; }
     @keyframes wet-ink { from { opacity: .36; transform: translateY(5px); } }
   }
-  .t-poster:has(> .illustrated-film) > :not(.illustrated-film) { display: none; }
-  .t-poster > .illustrated-film { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .t-poster[data-print] :is(.poster-mark, .film-card-title, .film-card-year),
+  .t-poster:not([data-print]) > .illustrated-film { display: none; }
+  .t-poster > .illustrated-film, #zoomArtwork {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  #zoomArtwork {
+    z-index: 1;
+    background: transparent;
+    border: 0;
+    cursor: zoom-in;
+  }
+  #zoomArtwork:focus-visible { outline: 3px solid white; outline-offset: -5px; box-shadow: inset 0 0 0 7px var(--ink); }
+  /* The switch sits on the ticket paper below the picture, never over the illustration. */
+  .t-poster:has(#switchArtwork:not([hidden])) {
+    overflow: visible;
+    margin-bottom: 50px;
+  }
+  .t-poster img { border-radius: inherit; }
+  #switchArtwork {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 44px;
+    border-radius: var(--r-1);
+    border: 1px solid var(--paper-line);
+    padding: 4px;
+    background: color-mix(in oklab, var(--paper) 50%, transparent);
+    color: var(--ink);
+    font: 600 var(--fs-2)/1.15 var(--font-ui);
+  }
+  #switchArtwork:hover { border-color: currentColor; }
+  #switchArtwork:focus-visible { outline-color: var(--ink); }
+  #switchArtwork[aria-busy=true] { cursor: progress; }
+  @container ticket (width < 530px) {
+    #switchArtwork .icon { display: none; }
+  }
+  /* On the wide desk it hangs below the frame against the room's dark wall. */
+  @media (min-width: 1200px) {
+    #switchArtwork {
+      width: max-content;
+      padding-inline: 19px;
+      top: calc(100% + 24px);
+      border-radius: var(--r-pill);
+      border-color: var(--brass-lo);
+      color: var(--paper);
+      background: var(--well);
+      font-size: var(--fs-3);
+    }
+    #switchArtwork .icon { color: var(--brass); }
+    #switchArtwork:focus-visible { outline-color: var(--brass); }
+  }
   /* Seasonal inks are local to the stationery. A list's own palette still paints the room. */
   .stage[data-season=spring] { --postal-ink: #315c4b; --postage: #f9efd3; }
   .stage[data-season=summer] { --postal-ink: #286481; --postage: #fff7e1; }

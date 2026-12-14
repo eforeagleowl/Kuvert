@@ -1,6 +1,28 @@
 import { s } from "../ui/dom.js";
 import { seedOf, sequence } from "../ui/engraving.js";
 import { KEYS } from "../compat/keys.js";
+import { casablanca, grandBudapest, parasite, titanic } from "./editions/architecture.js";
+import { colorPurple, forrestGump, laLaLand, soundOfMusic } from "./editions/landscapes.js";
+import { godfather, oppenheimer, pulpFiction, silence } from "./editions/symbols.js";
+
+// These prints belong to one film across all lists and translations. Match the
+// canonical ID only: the broad subject rules below also match sequels and remakes.
+const prints = new Map([
+  ["1942-casablanca", casablanca],
+  ["1965-the-sound-of-music", soundOfMusic],
+  ["1972-the-godfather", godfather],
+  ["1985-the-color-purple", colorPurple],
+  ["1991-the-silence-of-the-lambs", silence],
+  ["1994-forrest-gump", forrestGump],
+  ["1994-pulp-fiction", pulpFiction],
+  ["1997-titanic", titanic],
+  ["2014-the-grand-budapest-hotel", grandBudapest],
+  ["2016-la-la-land", laLaLand],
+  ["2019-parasite", parasite],
+  ["2023-oppenheimer", oppenheimer],
+]);
+
+export const hasPrint = (film) => prints.has(film.id);
 
 // The illustrated edition. Each film gets the same little print on every list, in either language.
 // A few films have their own blocks. For the rest we vary the ink, skyline and cuts from the film id,
@@ -316,19 +338,20 @@ const blocks = { flight, rose, sea, liner, lamp, steps, moth, chess, peaks, orbi
 const backgrounds = ["road", "peaks", "city"];
 export function illustratedFilm(film) {
   const id = film.id || `${film.y}-${film.orig || film.t}`;
+  const print = prints.get(id);
   const next = sequence(seedOf(id));
   const pick = (lo, hi) => lo + Math.floor(next() * (hi - lo + 1));
   const slug = (name) => name.toLowerCase().replace(/^\d{4}-/, "").replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
   const title = slug(film.orig || film.t || "");
   const name = slug(id);
-  const key = subjects.find(([re]) => re.test(name) || re.test(title))?.[1] || backgrounds[pick(0, backgrounds.length - 1)];
+  const key = print ? id : subjects.find(([re]) => re.test(name) || re.test(title))?.[1] || backgrounds[pick(0, backgrounds.length - 1)];
   const palette = inks[pick(0, inks.length - 1)];
   // The paper shows through in a different place on every impression.
   const grain = repeat(175, () => `M${pick(2, 236)} ${pick(1, 358)}l${pick(1, 4)} -1`);
   return s(
     "svg",
     { class: "illustrated-film", "aria-hidden": "true", focusable: "false", width: "100%", height: "100%", viewBox: "0 0 240 360", preserveAspectRatio: "xMidYMid slice", "data-block": key },
-    blocks[key](pick, palette, film.tri === "lotr" || name.includes("lord-of-the-rings")),
+    print ? print() : blocks[key](pick, palette, film.tri === "lotr" || name.includes("lord-of-the-rings")),
     line(paper, 1.5, grain, .27),
     line(paper, 1.4, "M7 7H233V353H7Z", .64),
   );

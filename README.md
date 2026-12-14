@@ -13,8 +13,8 @@ to your home screen, and it works offline after your first visit.
   <img src="docs/pictures/stats.jpg" width="24%" alt="Stats: 44 films in 25 weeks, a kurbits garland, and a board with one light for every film">
 </p>
 
-<sub>The posters in these pictures are stand-ins drawn for them; in the app you see the films' own, from
-TMDB.</sub>
+<sub>The screenshots use stand-in posters. In the app you can see Kuvert's original illustrations
+and the films' posters from TMDB.</sub>
 
 ## What it does
 
@@ -40,6 +40,10 @@ TMDB.</sub>
   you've collected. A dated watch in any year counts, and changing its date updates the album.
   Choose **Illustrated** in Watched films for original block prints on the stamps and tickets.
   Finish a list to save its dala horse portrait as a PNG from Stats.
+- **Illustrated premieres.** Twelve films, including *Casablanca* and *The Color Purple*, open with
+  their own Kuvert illustrations. Tap the picture to enlarge it. Choose **Show poster** to load
+  the TMDB image when available, then **Show artwork** to return to the print. The choice lasts
+  for this ticket only. The other films follow the artwork setting in **Library → Watched films**.
 - **Your pace.** Choose Cinematic, Quick or Instant under **Settings → Sound and touch → Envelope reveal**.
   Reduced motion always gives you Instant. This browser remembers the speed, artwork choice and saved filters.
 - **The station.** A split-flap departure board makes the same draw: the board flips, a chime rings, and

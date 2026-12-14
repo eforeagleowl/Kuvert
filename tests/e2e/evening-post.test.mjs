@@ -89,11 +89,11 @@ test("an illustrated ticket lights the room and prints on a shareable canvas off
   await context.addInitScript(() => localStorage.setItem("kuvert:illustrated", "1"));
   const page = await openPage(context, "/");
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1942-casablanca"));
-  await page.waitForSelector("html[data-lit] #posterWell .illustrated-film[data-block=flight]");
+  await page.waitForSelector('html[data-lit] #posterWell .illustrated-film[data-block="1942-casablanca"]');
   const result = await page.evaluate(async () => {
     const { share, stage, store } = window.kuvert.app;
     const img = await (await share.ready()).ticketCanvas(stage.shown);
-    return [!!stage.printLight, img.toDataURL().startsWith("data:image/png"), store.p.seen.size];
+    return [!!stage.artwork.printLight, img.toDataURL().startsWith("data:image/png"), store.p.seen.size];
   });
   assert.deepEqual(result, [true, true, 0]);
   assert.deepEqual(await problems(page), []);

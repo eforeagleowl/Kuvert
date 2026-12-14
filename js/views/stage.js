@@ -4,7 +4,7 @@
 // the ticket rises out of the envelope, which settles under it as a pocket. Tap anywhere to skip ahead.
 // The same ticket turns into your stub when you mark the film watched: SEDD is stamped on, and you rate it.
 import { $, h, s, reduceMotion, setText } from "../ui/dom.js";
-import { posterLight } from "../ui/light.js";
+import { TicketArt } from "./ticket-art.js";
 import { engraving, stockOf } from "../ui/engraving.js";
 import { envelopeMark } from "../ui/marks.js";
 import { StarSlider } from "../ui/stars.js";
@@ -44,7 +44,10 @@ export class Stage {
     let speed;
     try { speed = app.storage?.getItem(KEYS.reveal); } catch {}
     this.setReveal(speed, false);
-    window.addEventListener("kuvert:illustrated", () => this.paintEdition(this.shown));
+    this.artwork = new TicketArt(app);
+    window.addEventListener("kuvert:illustrated", () => {
+      if (this.shown) this.showInfo(this.shown);
+    });
     $("ticketInfo").addEventListener("click", (event) => {
       event.stopPropagation();
       if (this.busy || this.open) return;
@@ -117,9 +120,6 @@ export class Stage {
     on("editMoods", () => this.shown && this.app.dialogs.editMoods(this.shown.id));
     on("finaleStats", () => this.app.router.show("stats"));
     on("finaleClose", () => this.close());
-    on("poster", () => this.app.dialogs.lightbox($("poster")));
-    // The poster lights the room once it has loaded, and stops if it can't be shown.
-    for (const type of ["load", "error"]) $("poster").addEventListener(type, () => this.light());
     on("backdropBtn", () => this.app.dialogs.lightbox($("backdrop")));
     $("wpShould").addEventListener("change", (e) => this.shown && this.store.setSnub(this.shown.id, e.target.value));
     // Tap anywhere on the stage (or press a key) to skip the rest of a draw's animation.
@@ -1077,37 +1077,17 @@ export class Stage {
     el.textContent = line;
     el.hidden = this.mode === "watched" && this.fresh;
   }
-  // The edition is a device preference. Stale imports must never place the last film on a new ticket.
-  async paintEdition(f) {
-    const well = $("posterWell");
-    well.querySelector(".illustrated-film")?.remove();
-    this.printLight = null;
-    this.light();
-    if (!f || this.app.seagal || this.app.giga || f.kind === "album") return;
-    try {
-      const { illustratedFilm, isIllustrated, printImage } = await import("../print/illustrated.js");
-      if (!isIllustrated() || this.shown !== f || well.querySelector(".illustrated-film")) return;
-      const art = illustratedFilm(f);
-      well.append(art);
-      const image = await printImage(art);
-      if (art.isConnected) {
-        this.printLight = image;
-        this.light();
-      }
-    } catch {
-      // The regular poster and its offline fallback are already in place.
-    }
-  }
   async showInfo(f) {
-    this.paintEdition(f);
+    const well = $("posterWell");
+    well.querySelectorAll(".film-card-title,.film-card-year").forEach(el => el.remove());
+    const art = this.artwork.open(f);
     const req = ++this.infoReq,
       { details, seagal } = this.app;
     this.infoController?.abort();
     this.infoController = new AbortController();
     const signal = this.infoController.signal;
-    for (const id of ["poster", "backdropBtn", "pickTag", "pickCredits", "pickMoney", "pickProv", "lbxBtn", "changeMatch", "retryInfo", "matchChoices", "tmdbHint"]) $(id).hidden = true;
+    for (const id of ["backdropBtn", "pickTag", "pickCredits", "pickMoney", "pickProv", "lbxBtn", "changeMatch", "retryInfo", "matchChoices", "tmdbHint"]) $(id).hidden = true;
     this.paintFields({ length: "", director: "", genre: "", cert: "", album: "", fika: "" });
-    this.light();
     $("matchChoices").replaceChildren();
     $("infoStatus").textContent = "";
     this.ticket.classList.remove("loading", "no-details");
@@ -1116,7 +1096,7 @@ export class Stage {
     this.paintPremise(f, req);
     if (!f) return;
     // What Kuvert knows about the film (js/state/facts.js) may still be on its way just after the start.
-    await this.app.facts;
+    await Promise.all([this.app.facts, art]);
     if (req !== this.infoReq) return;
     if (f.kind === "album") {
       // An album on the list: nothing to look up on TMDB.
@@ -1126,17 +1106,15 @@ export class Stage {
       return;
     }
     const basic = this.app.journeys && metadataFor(f.id);
-    const well = $("posterWell");
-    well.querySelectorAll(".film-card-title,.film-card-year").forEach(el => el.remove());
     well.append(h("span", {class:"film-card-title",text:f.t,attrs:{"aria-hidden":"true"}}),h("span",{class:"film-card-year",text:String(f.y),attrs:{"aria-hidden":"true"}}));
     this.fitCard();
     const runtime = this.store.p.runtimes[f.id];
     this.paintFields({ length: runtime ? runtime + " min" : "", director: basic?.director || "" });
+    const poster = this.store.posterPath(f.id);
+    if (this.artwork.print || !details.connected) this.artwork.setSource(poster);
     if (!details.connected) {
       // The list's own poster still shows; the rest needs a TMDB key, which Film details mentions quietly.
-      const poster = this.store.posterPath(f.id);
-      if (poster) this.image($("poster"), poster, "w342", t("{title} poster", { title: f.t }));
-      else this.ticket.classList.add("no-details");
+      if (!poster && !this.artwork.print) this.ticket.classList.add("no-details");
       $("tmdbHint").hidden = false;
       return;
     }
@@ -1154,7 +1132,7 @@ export class Stage {
         return;
       }
       $("infoStatus").textContent = "";
-      this.image($("poster"), d.poster_path, "w342", t("{title} poster", { title: f.t }));
+      this.artwork.setSource(d.poster_path || this.store.posterPath(f.id));
       $("backdropBtn").hidden = !d.backdrop_path;
       this.image($("backdrop"), d.backdrop_path, "w780", t("{title} backdrop", { title: f.t }));
       const country = this.store.settings.country;
@@ -1202,18 +1180,6 @@ export class Stage {
       $("infoStatus").textContent = e.name === "AbortError" ? t("Movie details timed out. Try again.") : t(e.message);
       $("retryInfo").hidden = false;
     }
-  }
-  /**
-   * The poster lights the room: while its ticket is out, two of its colours glow from the corners of the
-   * screen and around the ticket (css/tonight.css). No poster, or one the page may not read, leaves the
-   * room as it was.
-   */
-  light() {
-    const colours = this.app.seagal ? null : posterLight(this.printLight || $("poster")),
-      root = document.documentElement;
-    root.toggleAttribute("data-lit", !!colours);
-    // Without a poster the two colours go back to none, and the light fades out with them.
-    for (const [i, name] of ["--light-a", "--light-b"].entries()) colours ? root.style.setProperty(name, colours[i]) : root.style.removeProperty(name);
   }
   /**
    * The ticket's paper stock, by the film's decade, and its engraving: a band of woven lines under the

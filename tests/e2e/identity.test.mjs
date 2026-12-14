@@ -41,7 +41,7 @@ test("the poster lights the room while its ticket is out, and a film with no pos
   await page.evaluate(() => window.kuvert.app.router.show("tonight"));
   await page.waitForFunction(() => getComputedStyle(document.getElementById("roomLight")).opacity === "1");
   // A film whose poster can't be shown: the light goes with the last one.
-  await page.evaluate(() => window.kuvert.app.stage.openFilm("1942-casablanca"));
+  await page.evaluate(() => window.kuvert.app.stage.openFilm("1995-heat"));
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-lit"));
   assert.deepEqual([(await light()).a, (await light()).b], ["", ""]);
   // Closing the envelope puts the room back as it was.

@@ -551,13 +551,16 @@
     border: 1px solid var(--line);
   }
   .lightbox {
-    width: auto;
+    width: fit-content;
     max-width: 94vw;
+    max-height: 94dvh;
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--s-3);
     background: var(--deep);
   }
   .lightbox img {
-    max-height: 80dvh;
+    margin-inline: auto;
+    max-height: calc(94dvh - 90px);
     border-radius: var(--r-1);
   }
   /* On a phone it is a sheet from edge to edge like every dialog, with the picture in the middle of it. */
@@ -565,9 +568,6 @@
     .lightbox {
       width: 100%;
       max-width: none;
-    }
-    .lightbox img {
-      margin-inline: auto;
     }
   }
 

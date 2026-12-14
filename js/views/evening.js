@@ -5,7 +5,7 @@
 import { $, h, icon } from "../ui/dom.js";
 import { MOODS } from "../data/catalogue.js";
 import { KEYS } from "../compat/keys.js";
-import { clockLabel, defaultWatchDate, drawnDayLabel, isLateNight } from "../state/dates.js";
+import { clockLabel, dayShort, defaultWatchDate, drawnDayLabel, isLateNight } from "../state/dates.js";
 import { baseDrawFilms, getUnits, missingForDraw, remainingMinutes, preferenceChips, hasActiveFilters } from "../state/draw.js";
 import { Filters } from "./filters.js";
 import { allWatched, starText } from "../state/stats.js";
@@ -67,6 +67,7 @@ export class Evening {
     );
     $("putBack").addEventListener("click", answer(() => app.stage.putBack()));
     $("watchedIt").addEventListener("click", answer(() => app.stage.watchedIt()));
+    $("watchedTonight").addEventListener("click", () => app.stage.watchedIt());
     $("putBackTonight").addEventListener("click", () => app.stage.putBack());
     $("openSkipped").addEventListener("click", () => {
       const id = [...store.p.skipped].find((x) => !store.p.seen.has(x));
@@ -231,7 +232,10 @@ export class Evening {
     const resume = !!cur && !p.seen.has(cur.id) && !stage.open && !stage.busy,
       stale = resume && !!p.drawnOn && p.drawnOn < defaultWatchDate();
     $("resumePick").hidden = !stale;
-    $("putBackTonight").hidden = !resume || stale;
+    $("savedActions").hidden = $("putBackTonight").hidden = !resume || stale || this.app.giga;
+    $("watchedTonight").hidden = $("savedActions").hidden || seagal || cur?.kind === "album";
+    if (!$("watchedTonight").hidden)
+      $("watchedTonight").textContent = t("Watched it on {day}", { day: dayShort(p.drawnOn || defaultWatchDate()) });
     if (stale) {
       const day = drawnDayLabel(p.drawnOn);
       $("resumeLabel").textContent = seagal ? "A mission assigned " + day + " is still open · neutralized, or still a go tonight?" : t("A ticket drawn {day} is still sealed · watched it, or still on for tonight?", { day });

@@ -478,7 +478,7 @@ test("the ticket's buttons stand in the order of the evening, one main button fo
     })),
   );
   assert.deepEqual(groups, [
-    { role: "group", name: "IkvällTonight", has: ["watchLink", "showAt", "showCal", "shareBtn", "lightsDown"], main: ["lightsDown"] },
+    { role: "group", name: "IkvällTonight", has: ["watchLink", "showAt", "showCal", "shareBtn", "saveForTonight", "lightsDown"], main: ["lightsDown"] },
     { role: "group", name: "EfteråtAfterwards", has: ["markBtn"], main: ["markBtn"] },
     { role: "group", name: "Inte den härNot this one", has: ["againBtn", "skipBtn", "seenBefore"], main: [] },
   ]);

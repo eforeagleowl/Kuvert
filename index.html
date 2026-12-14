@@ -368,6 +368,7 @@
                   <button class="link" id="showCal" type="button">Add to calendar</button>
                 </span>
                 <button class="link t-plain" id="shareBtn" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+                <button class="link" id="saveForTonight" type="button" hidden>Keep this ticket</button>
               </div>
               <div class="t-act-main"><button class="btn btn-ink" id="lightsDown" type="button" hidden>Lights down</button></div>
             </div>
@@ -452,7 +453,10 @@
            dial shows it, and this line is for screen readers; it is on the page when there is more to say: tonight's
            filters, a group night (js/views/evening.js). -->
       <p class="eligible sr-only" id="eligibleCount" role="status"></p>
-      <button class="link put-back" id="putBackTonight" type="button" data-sg="Return the file to the folder" hidden>Put it back in the draw</button>
+      <div class="saved-actions" id="savedActions" hidden>
+        <button class="link put-back" id="watchedTonight" type="button" hidden></button>
+        <button class="link put-back" id="putBackTonight" type="button" data-sg="Return the file to the folder" hidden>Put it back in the draw</button>
+      </div>
       <!-- Two doors, side by side: the station draws the same film a different way, and the rematch draws a winner
            with a film it beat (js/views/rematch.js). Both are here from the first paint, so neither moves when
            the app arrives; where the app will have only the station's (the depot, a list with no winners and

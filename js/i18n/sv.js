@@ -58,6 +58,8 @@ export const SV = {
   "Not collected yet": "Inte samlat än",
   "Open the envelope · {tickets}": "{tickets} kvar",
   "Resume your ticket": "Öppna din sparade biljett",
+  "Keep this ticket": "Spara biljetten",
+  "Watched it on {day}": "Såg den {day}",
   // The page's own text (index.html).
   "Skip to content": "Hoppa till innehållet",
   ", back to Tonight": ", tillbaka till Ikväll",

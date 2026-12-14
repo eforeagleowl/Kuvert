@@ -34,7 +34,8 @@ TMDB.</sub>
   from your shelf, then save those filters for this list. The info button beside the dial explains
   the count without giving away titles. A series gets one ticket for its first unwatched film.
   If nothing fits, you can see how many tickets come back by relaxing one filter.
-- **Evening post.** A saved ticket stays sealed under a *Sparad* label. The envelope carries a new
+- **Evening post.** Choose **Keep this ticket** to seal it under a *Sparad* label. You can reopen
+  it or mark it watched straight from the envelope. The envelope carries a new
   Swedish stamp each month. Open **Library → Watched films → Swedish postage** to see the months
   you've collected. A dated watch in any year counts, and changing its date updates the album.
   Choose **Illustrated** in Watched films for original block prints on the stamps and tickets.

@@ -133,6 +133,8 @@
   :root:not([data-mode]) .sidedoor { justify-content: center; border-radius: 6px; }
   :root:not([data-mode]) .pref-bar .chip-quiet { padding-inline: 0; border: 0; background: transparent; color: var(--muted); }
   :root:not([data-mode]) .draw-bar { margin-top: 0; }
+  .saved-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s-5); }
+  .saved-actions .link { min-height: 44px; }
   @media (max-height: 680px) {
     :root:not([data-mode]) .marquee { padding-top: 0; }
     :root:not([data-mode]) .stage[data-state=closed] .nixie { margin-bottom: 14px; }

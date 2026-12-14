@@ -51,8 +51,8 @@ for (const [name, type] of Object.entries({ chromium, firefox, webkit })) {
       // (Its code may still be on the way: it opens once it is here, and Escape is for an open passport.)
       await page.waitForSelector("#passportDialog[open]");
       await page.keyboard.press("Escape");
-      // Escape closes it at once; its fade-out takes a moment longer.
-      assert.equal(await page.evaluate(() => document.getElementById("passportDialog").open), false);
+      // WebKit may dispatch cancel just after keyup. Check closure separately from the fade-out.
+      await page.waitForSelector("#passportDialog:not([open])", { state: "attached", timeout: 2000 });
       await page.waitForSelector("#passportDialog", { state: "hidden" });
       await page.evaluate(() => window.kuvert.app.router.show("settings"));
       const download = page.waitForEvent("download");

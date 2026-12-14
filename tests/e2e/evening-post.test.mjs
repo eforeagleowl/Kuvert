@@ -2,6 +2,25 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newContext, openPage, started, problems, withoutShippedPosters } from "./helpers.mjs";
 
+test("keeping a ticket and marking it straight from the envelope uses its evening, even after midnight", async (t) => {
+  const context = await newContext({ viewport: { width: 320, height: 680 } });
+  t.after(() => context.close());
+  const page = await openPage(context, "/");
+  await page.clock.setFixedTime(new Date("2026-12-15T01:15:00"));
+  await page.evaluate(() => window.kuvert.app.stage.openFilm("1942-casablanca"));
+  await page.click("#saveForTonight");
+  await page.waitForSelector("#watchedTonight");
+  assert.equal(await page.textContent("#watchedTonight"), "Watched it on 14 Dec");
+  assert.ok(!(await page.innerText("#page-tonight")).includes("Casablanca"));
+  await page.click("#watchedTonight");
+  await page.waitForSelector("#watchedPanel");
+  assert.deepEqual(await page.evaluate(() => {
+    const { seen, dates } = window.kuvert.app.store.p;
+    return [seen.size, dates["1942-casablanca"], document.body.scrollWidth <= innerWidth];
+  }), [1, "2026-12-14", true]);
+  assert.deepEqual(await problems(page), []);
+});
+
 test("the counter opens its arithmetic by keyboard and reveal speed survives a reload", async (t) => {
   const context = await newContext({ viewport: { width: 320, height: 680 } });
   t.after(() => context.close());
@@ -37,6 +56,7 @@ test("the stamp album follows dated watches across years and updates when a date
   });
   await page.click("#watchedArchive > summary");
   await page.click("#monthBook summary");
+  await page.waitForSelector("#postageAlbum svg.postage-sheet");
   assert.equal(await page.locator("#postageAlbum svg.postage-sheet").count(), 12);
   assert.equal(await page.textContent("#postageTotal"), "2 / 12");
   await page.evaluate(() => {

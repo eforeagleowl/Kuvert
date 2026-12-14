@@ -89,6 +89,7 @@ export class Stage {
     on("drawBtn", () => this.drawOrFinale());
     on("envelopeOpen", () => this.drawOrFinale());
     on("ticketClose", () => this.close());
+    on("saveForTonight", () => this.close());
     on("againBtn", () => this.draw());
     on("markBtn", () => this.markWatched());
     on("skipBtn", () => this.app.gigaRefuse?.() ?? this.app.seagalSkip?.() ?? this.skip());
@@ -1320,6 +1321,7 @@ export class Stage {
     skip.textContent = cur && p.skipped.has(cur.id) ? this.sg("Set aside", "Cowardice") : p.skipped.size ? this.sg("Watch skipped film first", "Finish your last act of cowardice") : this.sg("Set aside", "Cowardice");
     skip.title = p.skipped.size ? t("Finish your skipped film before skipping another.") : "";
     const onTicket = !!cur && this.shown?.id === cur.id && this.mode === "tonight" && !this.finale && !p.seen.has(cur.id);
+    $("saveForTonight").hidden = !onTicket || seagal || this.app.giga || cur.kind === "album";
     $("seenBefore").hidden = !onTicket || cur.kind === "album";
     $("watchLink").hidden = !onTicket || cur.kind === "album";
     // The evening's own controls (a start time, lights down) are on the ticket from the moment it is out;

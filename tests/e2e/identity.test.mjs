@@ -31,6 +31,8 @@ test("the poster lights the room while its ticket is out, and a film with no pos
   assert.deepEqual(await light(), { lit: false, a: "", b: "", shown: "0" }, "dark before any ticket");
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
   await opened(page);
+  await page.click("#switchArtwork");
+  await page.waitForSelector("#poster");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-lit"));
   await page.waitForFunction(() => getComputedStyle(document.getElementById("roomLight")).opacity === "1");
   const on = await light();
@@ -46,6 +48,8 @@ test("the poster lights the room while its ticket is out, and a film with no pos
   assert.deepEqual([(await light()).a, (await light()).b], ["", ""]);
   // Closing the envelope puts the room back as it was.
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
+  await page.click("#switchArtwork");
+  await page.waitForSelector("#poster");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-lit"));
   await page.click("#ticketClose");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("roomLight")).opacity === "0");

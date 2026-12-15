@@ -1,19 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FILMS } from "../../js/data/catalogue.js";
 import { newContext, openPage, problems, redBluePoster, servePosters, withFreshPosters, withoutShippedPosters } from "./helpers.mjs";
 
+const winners = FILMS.filter((film) => film.s === "W").map((film) => film.id);
 const premiere = [
-  "1942-casablanca", "1965-the-sound-of-music", "1972-the-godfather", "1985-the-color-purple",
-  "1991-the-silence-of-the-lambs", "1994-forrest-gump", "1994-pulp-fiction", "1997-titanic",
-  "2014-the-grand-budapest-hotel", "2016-la-la-land", "2019-parasite", "2023-oppenheimer",
-];
+  ...winners, "1985-the-color-purple", "1994-pulp-fiction", "2014-the-grand-budapest-hotel", "2016-la-la-land",
+].sort();
 const open = async (page, id) => {
   await page.evaluate((id) => window.kuvert.app.stage.openFilm(id), id);
   await page.waitForSelector(`#posterWell[data-print] [data-block="${id}"]`);
   await page.waitForSelector("#zoomArtwork");
 };
 
-test("twelve individual prints open offline without a poster, including watched tickets", async (t) => {
+test("every Best Picture winner and four more films have distinct prints offline, including watched tickets", async (t) => {
   const context = await newContext({ viewport: { width: 320, height: 720 } });
   t.after(() => context.close());
   await withoutShippedPosters(context);
@@ -22,6 +22,7 @@ test("twelve individual prints open offline without a poster, including watched 
     const { hasPrint } = await import("./js/print/illustrated.js");
     return window.kuvert.app.catalog.films.filter(hasPrint).map((f) => f.id).sort();
   });
+  assert.equal(winners.length, 98);
   assert.deepEqual(ids, premiere);
   await page.evaluate(() => window.kuvert.app.store.markSeen("1997-titanic", true, { date: "2026-01-01" }));
   const prints = new Set();

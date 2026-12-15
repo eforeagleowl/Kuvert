@@ -164,12 +164,15 @@ test("with no TMDB key, the list's own posters show on the wall, in the rows and
     await page.click("#drawBtn");
     await page.waitForFunction(() => window.kuvert.app.stage.open && !window.kuvert.app.stage.busy);
     assert.equal(await page.evaluate(() => window.kuvert.app.store.p.current), onTicket);
+    assert.equal(await page.isVisible("#posterWell[data-print]"), true);
     if (fresh) {
+      await page.click("#switchArtwork");
       await page.waitForFunction(() => document.getElementById("poster").naturalWidth > 0);
       assert.match(await page.getAttribute("#poster", "src"), /\/t\/p\/w342\/list8\.jpg\?cors=1$/);
       assert.equal(await page.textContent("#infoStatus"), "", "the ticket doesn't ask for a TMDB key");
     } else {
       assert.equal(await page.isVisible("#poster"), false);
+      assert.equal(await page.isVisible("#switchArtwork"), false);
       assert.equal(await page.textContent("#infoStatus"), "");
       assert.equal(await page.evaluate(() => document.getElementById("tmdbHint").hidden), false, "Film details says where the rest comes from");
     }

@@ -40,8 +40,9 @@ and the films' posters from TMDB.</sub>
   you've collected. A dated watch in any year counts, and changing its date updates the album.
   Choose **Illustrated** in Watched films for original block prints on the stamps and tickets.
   Finish a list to save its dala horse portrait as a PNG from Stats.
-- **Illustrated premieres.** Twelve films, including *Casablanca* and *The Color Purple*, open with
-  their own Kuvert illustrations. Tap the picture to enlarge it. Choose **Show poster** to load
+- **Illustrated premieres.** All 98 Best Picture winners in the collection open with their own Kuvert
+  illustrations, as do *The Color Purple*, *Pulp Fiction*, *The Grand Budapest Hotel* and *La La Land*.
+  Tap the picture to enlarge it. Choose **Show poster** to load
   the TMDB image when available, then **Show artwork** to return to the print. The choice lasts
   for this ticket only. The other films follow the artwork setting in **Library → Watched films**.
 - **Your pace.** Choose Cinematic, Quick or Instant under **Settings → Sound and touch → Envelope reveal**.

@@ -75,10 +75,10 @@ test("the ticket picture is printed like the ticket: its decade's paper, the fil
   await withFreshPosters(context);
   const posters = await servePosters(context, await redBluePoster());
   const page = await openPage(context, "/");
-  // Rocky's poster can be had (red on the left, blue on the right); no other film's can.
-  const rockyPoster = await page.evaluate(() => window.kuvert.app.store.posterPath("1976-rocky"));
-  assert.match(rockyPoster, /^\/.+\.jpg$/, "Kuvert's poster for Rocky is in use");
-  posters.add(rockyPoster);
+  // Dog Day Afternoon's poster can be had (red on the left, blue on the right); no other film's can.
+  const dogDayPoster = await page.evaluate(() => window.kuvert.app.store.posterPath("1975-dog-day-afternoon"));
+  assert.match(dogDayPoster, /^\/.+\.jpg$/, "Kuvert's poster for Dog Day Afternoon is in use");
+  posters.add(dogDayPoster);
   const colours = await page.evaluate(() => {
     const root = getComputedStyle(document.documentElement),
       stock = (decade, win = false) => {
@@ -106,7 +106,7 @@ test("the ticket picture is printed like the ticket: its decade's paper, the fil
   const jaws = await draw(page, "ticket", "1975-jaws", POINTS, BAND),
     taxi = await draw(page, "ticket", "1976-taxi-driver", POINTS, BAND),
     casablanca = await draw(page, "ticket", "1942-casablanca", POINTS, BAND),
-    rocky = await draw(page, "ticket", "1976-rocky", POINTS, BAND);
+    dogDay = await draw(page, "ticket", "1975-dog-day-afternoon", POINTS, BAND);
   assert.deepEqual(jaws.size, [1080, 1350]);
   // A nominee of the seventies: the decade's paper, and the decade's colour at the head and the foot.
   assert.ok(near(jaws.at.band, hex(colours.seventies[1])) && near(jaws.at.foot, hex(colours.seventies[1])), "the seventies' band: " + JSON.stringify(jaws.at));
@@ -118,13 +118,13 @@ test("the ticket picture is printed like the ticket: its decade's paper, the fil
   assert.ok(!near(casablanca.at.paper, jaws.at.paper, 8), "two decades, two papers");
   // The engraving: a band of woven lines a dozen rows deep where a plain ticket has one dashed rule, and
   // no two films with the same one, on the same paper in the same ink.
-  for (const [name, ticket] of Object.entries({ jaws, taxi, casablanca, rocky })) assert.ok(ticket.strip.rows >= 12, name + "'s band: " + ticket.strip.rows + " rows of ink");
+  for (const [name, ticket] of Object.entries({ jaws, taxi, casablanca, dogDay })) assert.ok(ticket.strip.rows >= 12, name + "'s band: " + ticket.strip.rows + " rows of ink");
   assert.deepEqual(taxi.at.band, jaws.at.band);
   assert.notEqual(taxi.strip.sum, jaws.strip.sum, "each film has its own engraving");
   // The poster lights the room: red from the upper left, blue from the lower right. No poster, no light.
   const lift = (lit, dark, channel) => lit[channel] - dark[channel];
-  assert.ok(lift(rocky.at.upperLeft, jaws.at.upperLeft, 0) > 40 && lift(rocky.at.upperLeft, jaws.at.upperLeft, 2) < 20, "red from the upper left: " + rocky.at.upperLeft + " against " + jaws.at.upperLeft);
-  assert.ok(lift(rocky.at.lowerRight, jaws.at.lowerRight, 2) > 30 && lift(rocky.at.lowerRight, jaws.at.lowerRight, 0) < 20, "blue from the lower right: " + rocky.at.lowerRight + " against " + jaws.at.lowerRight);
+  assert.ok(lift(dogDay.at.upperLeft, jaws.at.upperLeft, 0) > 40 && lift(dogDay.at.upperLeft, jaws.at.upperLeft, 2) < 20, "red from the upper left: " + dogDay.at.upperLeft + " against " + jaws.at.upperLeft);
+  assert.ok(lift(dogDay.at.lowerRight, jaws.at.lowerRight, 2) > 30 && lift(dogDay.at.lowerRight, jaws.at.lowerRight, 0) < 20, "blue from the lower right: " + dogDay.at.lowerRight + " against " + jaws.at.lowerRight);
   assert.deepEqual(taxi.at.upperLeft, jaws.at.upperLeft, "the room is the same for every film without a poster");
   assert.deepEqual(await problems(page), []);
   await context.close();

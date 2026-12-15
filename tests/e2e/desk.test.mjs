@@ -99,6 +99,7 @@ test("on a wide screen the poster hangs beside the ticket, and the film, its fac
   assert.ok(Math.abs(middle(sealedAt) - 640) <= 1, "sealed, the envelope is in the middle");
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
   await opened(page);
+  await page.click("#switchArtwork");
   await page.waitForFunction(() => document.getElementById("poster").complete && document.getElementById("poster").naturalWidth > 0);
   await calm(page);
   const [poster, ticket, envelope, dial] = [await box(page, "#posterWell"), await box(page, "#ticket"), await box(page, "#envelope"), await box(page, "#nixie")];
@@ -162,6 +163,8 @@ test("on a wide screen the poster hangs beside the ticket, and the film, its fac
   more.add(await small.evaluate(() => window.kuvert.app.store.posterPath("1976-rocky")));
   await small.evaluate(() => window.kuvert.app.stage.openFilm("1976-rocky"));
   await opened(small);
+  await small.click("#switchArtwork");
+  await small.waitForSelector("#poster");
   await calm(small);
   const [inPoster, paper, strip] = [await box(small, "#posterWell"), await box(small, "#ticket .paper"), await box(small, "#envelope")];
   assert.ok(inPoster.left >= paper.left && inPoster.right < paper.left + paper.width / 2, "in the ticket");

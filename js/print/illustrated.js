@@ -4,10 +4,18 @@ import { KEYS } from "../compat/keys.js";
 import { casablanca, grandBudapest, parasite, titanic } from "./editions/architecture.js";
 import { colorPurple, forrestGump, laLaLand, soundOfMusic } from "./editions/landscapes.js";
 import { godfather, oppenheimer, pulpFiction, silence } from "./editions/symbols.js";
+import { early } from "./editions/early.js";
+import { midcentury } from "./editions/midcentury.js";
+import { modern } from "./editions/modern.js";
+import { recent } from "./editions/recent.js";
 
 // These prints belong to one film across all lists and translations. Match the
 // canonical ID only: the broad subject rules below also match sequels and remakes.
 const prints = new Map([
+  ...Object.entries(early),
+  ...Object.entries(midcentury),
+  ...Object.entries(modern),
+  ...Object.entries(recent),
   ["1942-casablanca", casablanca],
   ["1965-the-sound-of-music", soundOfMusic],
   ["1972-the-godfather", godfather],
@@ -25,7 +33,7 @@ const prints = new Map([
 export const hasPrint = (film) => prints.has(film.id);
 
 // The illustrated edition. Each film gets the same little print on every list, in either language.
-// A few films have their own blocks. For the rest we vary the ink, skyline and cuts from the film id,
+// All Best Picture winners have their own blocks. For the rest we vary the ink, skyline and cuts from the film id,
 // just as we do for the engraving. No fonts, poster request, shared SVG ids or outside references.
 let temporary;
 export function isIllustrated() {

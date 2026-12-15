@@ -45,7 +45,7 @@ test("the same print in either language, and a print for a film Kuvert has never
   const result = await page.evaluate(async () => {
     const { illustratedFilm } = await import("./js/print/illustrated.js");
     const films = [
-      ["1927-wings", "flight"], ["1974-the-godfather-part-ii", "rose"], ["1975-jaws", "sea"], ["1958-gigi", "lamp"],
+      ["2004-the-aviator", "flight"], ["1992-scent-of-a-woman", "rose"], ["1975-jaws", "sea"], ["1972-cabaret", "lamp"],
       ["2010-inception", "steps"], ["2010-black-swan", "moth"], ["1957-the-seventh-seal", "chess"],
       ["2001-the-lord-of-the-rings-the-fellowship-of-the-ring", "peaks"], ["1977-star-wars", "orbit"], ["2021-dune", "road"], ["1976-taxi-driver", "city"],
     ];

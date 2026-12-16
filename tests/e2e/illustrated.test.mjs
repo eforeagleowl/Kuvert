@@ -44,6 +44,7 @@ test("the same print in either language, and a print for a film Kuvert has never
   const page = await openPage(context, "/");
   const result = await page.evaluate(async () => {
     const { illustratedFilm } = await import("./js/print/illustrated.js");
+    // Imported films may have a different id. They still get an appropriate subject.
     const films = [
       ["2004-the-aviator", "flight"], ["1992-scent-of-a-woman", "rose"], ["1975-jaws", "sea"], ["1972-cabaret", "lamp"],
       ["2010-inception", "steps"], ["2010-black-swan", "moth"], ["1957-the-seventh-seal", "chess"],
@@ -53,7 +54,7 @@ test("the same print in either language, and a print for a film Kuvert has never
     const film = { id: "1975-jaws", t: "Jaws" };
     return {
       same: print(film) === print({ ...film, t: "Hajen", orig: "Jaws" }),
-      missing: films.filter(([id, subject]) => illustratedFilm({ id }).dataset.block !== subject),
+      missing: films.filter(([id, subject]) => illustratedFilm({ id: "import-" + id, t: id.slice(5) }).dataset.block !== subject),
       custom: print({ id: "my-film", t: "My film" }) !== print({ id: "another-film", t: "Another" }),
     };
   });

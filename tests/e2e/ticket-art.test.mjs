@@ -3,17 +3,14 @@ import assert from "node:assert/strict";
 import { FILMS } from "../../js/data/catalogue.js";
 import { newContext, openPage, problems, redBluePoster, servePosters, withFreshPosters, withoutShippedPosters } from "./helpers.mjs";
 
-const winners = FILMS.filter((film) => film.s === "W").map((film) => film.id);
-const premiere = [
-  ...winners, "1985-the-color-purple", "1994-pulp-fiction", "2014-the-grand-budapest-hotel", "2016-la-la-land",
-].sort();
+const collection = FILMS.map((film) => film.id).sort();
 const open = async (page, id) => {
   await page.evaluate((id) => window.kuvert.app.stage.openFilm(id), id);
   await page.waitForSelector(`#posterWell[data-print] [data-block="${id}"]`);
   await page.waitForSelector("#zoomArtwork");
 };
 
-test("every Best Picture winner and four more films have distinct prints offline, including watched tickets", async (t) => {
+test("the entire main collection has distinct prints offline, including watched tickets", async (t) => {
   const context = await newContext({ viewport: { width: 320, height: 720 } });
   t.after(() => context.close());
   await withoutShippedPosters(context);
@@ -22,11 +19,11 @@ test("every Best Picture winner and four more films have distinct prints offline
     const { hasPrint } = await import("./js/print/illustrated.js");
     return window.kuvert.app.catalog.films.filter(hasPrint).map((f) => f.id).sort();
   });
-  assert.equal(winners.length, 98);
-  assert.deepEqual(ids, premiere);
+  assert.equal(ids.length, 275);
+  assert.deepEqual(ids, collection);
   await page.evaluate(() => window.kuvert.app.store.markSeen("1997-titanic", true, { date: "2026-01-01" }));
   const prints = new Set();
-  for (const id of premiere) {
+  for (const id of collection) {
     await open(page, id);
     assert.equal(await page.isVisible("#switchArtwork"), false);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -34,7 +31,7 @@ test("every Best Picture winner and four more films have distinct prints offline
     prints.add(await page.locator("#posterWell .illustrated-film").evaluate((svg) =>
       [...svg.children].slice(0, -2).map((el) => el.outerHTML).join("")));
   }
-  assert.equal(prints.size, premiere.length);
+  assert.equal(prints.size, collection.length);
   assert.deepEqual(await problems(page), []);
 });
 

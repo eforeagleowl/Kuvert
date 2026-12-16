@@ -36,7 +36,7 @@ const draw = (page, kind, arg, points = {}, extra = null) =>
       const { computeMilestones } = await import("./js/state/stats.js");
       const canvas =
         kind === "ticket"
-          ? await share.ticketCanvas(catalog.byId.get(arg))
+          ? await share.ticketCanvas(typeof arg === "string" ? catalog.byId.get(arg) : arg)
           : kind === "ranking"
             ? await share.rankingCanvas()
             : kind === "milestone"
@@ -105,8 +105,11 @@ test("the ticket picture is printed like the ticket: its decade's paper, the fil
   const BAND = [CARD.x + 56, CARD.y + 112, CARD.w - 112, 28];
   const jaws = await draw(page, "ticket", "1975-jaws", POINTS, BAND),
     taxi = await draw(page, "ticket", "1976-taxi-driver", POINTS, BAND),
-    casablanca = await draw(page, "ticket", "1942-casablanca", POINTS, BAND),
-    dogDay = await draw(page, "ticket", "1975-dog-day-afternoon", POINTS, BAND);
+    casablanca = await draw(page, "ticket", "1942-casablanca", POINTS, BAND);
+  await page.evaluate(() => window.kuvert.app.stage.openFilm("1975-dog-day-afternoon"));
+  await page.click("#switchArtwork");
+  await page.waitForSelector("#poster");
+  const dogDay = await draw(page, "ticket", "1975-dog-day-afternoon", POINTS, BAND);
   assert.deepEqual(jaws.size, [1080, 1350]);
   // A nominee of the seventies: the decade's paper, and the decade's colour at the head and the foot.
   assert.ok(near(jaws.at.band, hex(colours.seventies[1])) && near(jaws.at.foot, hex(colours.seventies[1])), "the seventies' band: " + JSON.stringify(jaws.at));
@@ -121,11 +124,14 @@ test("the ticket picture is printed like the ticket: its decade's paper, the fil
   for (const [name, ticket] of Object.entries({ jaws, taxi, casablanca, dogDay })) assert.ok(ticket.strip.rows >= 12, name + "'s band: " + ticket.strip.rows + " rows of ink");
   assert.deepEqual(taxi.at.band, jaws.at.band);
   assert.notEqual(taxi.strip.sum, jaws.strip.sum, "each film has its own engraving");
-  // The poster lights the room: red from the upper left, blue from the lower right. No poster, no light.
+  // Compare the chosen poster to two custom films without artwork or a poster.
+  const unlit = await draw(page, "ticket", { id: "untitled", t: "Untitled", y: 1975 }, POINTS);
+  const another = await draw(page, "ticket", { id: "home-movie", t: "Home Movie", y: 1976 }, POINTS);
+  assert.notDeepEqual(jaws.at.upperLeft, unlit.at.upperLeft, "the print lights the room too");
   const lift = (lit, dark, channel) => lit[channel] - dark[channel];
-  assert.ok(lift(dogDay.at.upperLeft, jaws.at.upperLeft, 0) > 40 && lift(dogDay.at.upperLeft, jaws.at.upperLeft, 2) < 20, "red from the upper left: " + dogDay.at.upperLeft + " against " + jaws.at.upperLeft);
-  assert.ok(lift(dogDay.at.lowerRight, jaws.at.lowerRight, 2) > 30 && lift(dogDay.at.lowerRight, jaws.at.lowerRight, 0) < 20, "blue from the lower right: " + dogDay.at.lowerRight + " against " + jaws.at.lowerRight);
-  assert.deepEqual(taxi.at.upperLeft, jaws.at.upperLeft, "the room is the same for every film without a poster");
+  assert.ok(lift(dogDay.at.upperLeft, unlit.at.upperLeft, 0) > 40 && lift(dogDay.at.upperLeft, unlit.at.upperLeft, 2) < 20, "red from the upper left: " + dogDay.at.upperLeft + " against " + unlit.at.upperLeft);
+  assert.ok(lift(dogDay.at.lowerRight, unlit.at.lowerRight, 2) > 30 && lift(dogDay.at.lowerRight, unlit.at.lowerRight, 0) < 20, "blue from the lower right: " + dogDay.at.lowerRight + " against " + unlit.at.lowerRight);
+  assert.deepEqual(another.at.upperLeft, unlit.at.upperLeft, "the room is the same for every film without a poster");
   assert.deepEqual(await problems(page), []);
   await context.close();
 });

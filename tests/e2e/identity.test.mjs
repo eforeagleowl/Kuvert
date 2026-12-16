@@ -42,8 +42,12 @@ test("the poster lights the room while its ticket is out, and a film with no pos
   await page.waitForFunction(() => getComputedStyle(document.getElementById("roomLight")).opacity === "0");
   await page.evaluate(() => window.kuvert.app.router.show("tonight"));
   await page.waitForFunction(() => getComputedStyle(document.getElementById("roomLight")).opacity === "1");
-  // A film whose poster can't be shown: the light goes with the last one.
+  // Without a poster, Heat has its own light. An unknown film has neither source.
   await page.evaluate(() => window.kuvert.app.stage.openFilm("1995-heat"));
+  await page.waitForSelector('html[data-lit] #posterWell [data-block="1995-heat"]');
+  await page.waitForSelector("#zoomArtwork");
+  assert.notDeepEqual(await light(), on);
+  await page.evaluate(() => window.kuvert.app.stage.showInfo({ id: "home-movie", t: "Home Movie", y: 1995 }));
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-lit"));
   assert.deepEqual([(await light()).a, (await light()).b], ["", ""]);
   // Closing the envelope puts the room back as it was.

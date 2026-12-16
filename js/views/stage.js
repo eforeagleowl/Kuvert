@@ -1096,7 +1096,7 @@ export class Stage {
     this.paintPremise(f, req);
     if (!f) return;
     // What Kuvert knows about the film (js/state/facts.js) may still be on its way just after the start.
-    await Promise.all([this.app.facts, art]);
+    await this.app.facts;
     if (req !== this.infoReq) return;
     if (f.kind === "album") {
       // An album on the list: nothing to look up on TMDB.
@@ -1106,10 +1106,14 @@ export class Stage {
       return;
     }
     const basic = this.app.journeys && metadataFor(f.id);
-    well.append(h("span", {class:"film-card-title",text:f.t,attrs:{"aria-hidden":"true"}}),h("span",{class:"film-card-year",text:String(f.y),attrs:{"aria-hidden":"true"}}));
-    this.fitCard();
     const runtime = this.store.p.runtimes[f.id];
     this.paintFields({ length: runtime ? runtime + " min" : "", director: basic?.director || "" });
+    // Show local facts immediately, even on a first visit while the prints are
+    // downloading. Only the current ticket may update the artwork or start TMDB.
+    await art;
+    if (req !== this.infoReq) return;
+    well.append(h("span", {class:"film-card-title",text:f.t,attrs:{"aria-hidden":"true"}}),h("span",{class:"film-card-year",text:String(f.y),attrs:{"aria-hidden":"true"}}));
+    this.fitCard();
     const poster = this.store.posterPath(f.id);
     if (this.artwork.print || !details.connected) this.artwork.setSource(poster);
     if (!details.connected) {

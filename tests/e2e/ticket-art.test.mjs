@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FILMS } from "../../js/data/catalogue.js";
-import { newContext, openPage, problems, redBluePoster, servePosters, withFreshPosters, withoutShippedPosters } from "./helpers.mjs";
+import { facts, newContext, openPage, problems, redBluePoster, servePosters, withFreshPosters, withoutShippedPosters } from "./helpers.mjs";
 
 const collection = FILMS.map((film) => film.id).sort();
 const open = async (page, id) => {
@@ -32,6 +32,33 @@ test("the entire main collection has distinct prints offline, including watched 
       [...svg.children].slice(0, -2).map((el) => el.outerHTML).join("")));
   }
   assert.equal(prints.size, collection.length);
+  assert.deepEqual(await problems(page), []);
+});
+
+test("film details appear while prints load and only the last ticket receives its artwork", async (t) => {
+  const context = await newContext();
+  t.after(() => context.close());
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await context.route("**/js/print/illustrated.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const page = await openPage(context, "/", { cold: true });
+  try {
+    await page.evaluate(() => window.kuvert.app.facts);
+    await page.evaluate(() => window.kuvert.app.stage.openFilm("1975-jaws"));
+    await page.waitForFunction(() => !window.kuvert.app.stage.busy && window.kuvert.app.stage.open);
+    assert.equal((await facts(page)).director, "Steven Spielberg");
+    await page.evaluate(() => window.kuvert.app.stage.openFilm("2014-whiplash"));
+    const ticket = await facts(page);
+    assert.deepEqual([ticket.length, ticket.director], ["106 min", "Damien Chazelle"]);
+    assert.equal(await page.isVisible("#posterWell .illustrated-film"), false);
+  } finally {
+    release();
+  }
+  await page.waitForSelector('#posterWell [data-block="2014-whiplash"]');
+  assert.equal(await page.locator("#posterWell .illustrated-film").count(), 1);
   assert.deepEqual(await problems(page), []);
 });
 

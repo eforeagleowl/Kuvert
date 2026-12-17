@@ -50,6 +50,11 @@ and the films' posters from TMDB.</sub>
   Swipe across the artwork or use the arrow keys to browse just the films in your results.
   **Pick for tonight** puts the film on your ticket. Opening a watched film’s stub leaves
   tonight’s pick in place. Each list remembers its view separately from the watched album.
+- **Collector’s album.** Open **Library → Collector’s album** to leaf through *Frimärksalbum*.
+  Every film has a place by decade. Watching a film brings its stamp into colour, a watch date
+  adds a postmark and five stars give it a gold border. Open a stamp to rate the film, change
+  its date or see its ticket. Save the current sheet as a PNG or print it on A4 or US Letter.
+  The name on the cover stays in this browser unless you choose to include it on a sheet.
 - **Your pace.** Choose Cinematic, Quick or Instant under **Settings → Sound and touch → Envelope reveal**.
   Reduced motion always gives you Instant. This browser remembers the speed, artwork choice and saved filters.
 - **The station.** A split-flap departure board makes the same draw: the board flips, a chime rings, and

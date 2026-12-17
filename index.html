@@ -53,6 +53,7 @@
 <!-- After the Envelopes' sheet: the printer takes its page margins from whichever sheet says so last, and a
      sheet of tickets has none (css/paper.css). -->
 <link rel="stylesheet" href="css/paper.css" media="not all" id="css-paper">
+<link rel="stylesheet" href="css/album.css" media="not all" id="css-album">
 <link rel="stylesheet" href="css/acts.css" media="not all" id="css-acts">
 <link rel="stylesheet" href="css/doors.css" media="not all" id="css-doors">
 <link rel="stylesheet" href="css/after.css">
@@ -633,6 +634,10 @@
     <header class="page-head">
       <p class="kicker" lang="sv">Samlingen</p>
       <h1 class="page-title" id="libraryHeading" tabindex="-1" data-sg="Dossier">The collection</h1>
+      <a class="album-door" id="albumDoor" href="#album" data-route="album" hidden>
+        <svg class="crowns" viewBox="0 0 24 20" aria-hidden="true"><use href="#crowns"/></svg>
+        <span>Collector’s album</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
       <p class="page-lede" id="leftline"></p>
       <p class="backfill-start"><button class="link" id="backfillStart" type="button" data-sg="Log earlier operations">Seen some before Kuvert? Tick them off</button></p>
     </header>
@@ -694,6 +699,48 @@
         </details>
       </div>
     </details>
+  </section>
+
+  <!-- ============================================================ COLLECTOR'S ALBUM -->
+  <section class="page" id="page-album" aria-labelledby="albumHeading" hidden>
+    <div id="kva">
+      <div class="ka-window">
+        <div id="ka-shell">
+          <div class="ka-head">
+            <a class="ka-brand" href="#library" data-route="library" aria-label="Library" title="Back to Library"><svg aria-hidden="true"><use href="#ka-back"/></svg><span>Library</span></a>
+            <h1 class="ka-head-title" id="albumHeading" tabindex="-1">Collector’s album</h1>
+            <button type="button" id="ka-awards"><svg aria-hidden="true"><use href="#ka-crowns"/></svg><span id="ka-tally"></span><svg aria-hidden="true"><use href="#ka-chevron"/></svg></button>
+            <button type="button" id="ka-share" aria-haspopup="dialog" aria-label="Share or print this sheet" title="Share or print this sheet" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg></button>
+          </div>
+          <div class="ka-center">
+            <div id="ka-pages" hidden></div>
+            <div id="ka-binding">
+              <div class="ka-cover-lines">
+                <svg class="ka-three" aria-hidden="true"><use href="#ka-crowns"/></svg>
+                <span class="ka-imprint" lang="sv">KUVERT</span>
+                <h2 lang="sv">Frimärksalbum</h2>
+                <span class="ka-edition" lang="sv" id="ka-edition"></span>
+                <svg class="ka-cover-art" viewBox="0 0 260 200" aria-hidden="true"><use href="#ka-covermark"/></svg>
+                <label class="ka-name"><span lang="la">Ex libris</span><input id="ka-owner" type="text" maxlength="28" autocomplete="off" placeholder="Your name" aria-label="Album owner"></label>
+              </div>
+            </div>
+          </div>
+          <div class="ka-foot">
+            <button type="button" id="ka-cover" class="ka-side" hidden><svg aria-hidden="true"><use href="#ka-book"/></svg><span>Cover</span></button>
+            <div id="ka-guide" hidden>
+              <button type="button" id="ka-prev" class="ka-arrow" aria-label="Previous page"><svg aria-hidden="true"><use href="#ka-chevron"/></svg></button>
+              <label class="ka-pick">
+                <span id="ka-year"></span><svg aria-hidden="true"><use href="#ka-chevron"/></svg>
+                <select id="ka-decade" aria-label="Jump to decade"></select>
+              </label>
+              <button type="button" id="ka-next" class="ka-arrow" aria-label="Next page"><svg aria-hidden="true"><use href="#ka-chevron"/></svg></button>
+            </div>
+            <button type="button" id="ka-open" class="ka-primary">Open album <svg aria-hidden="true"><use href="#ka-chevron"/></svg></button>
+            <button type="button" id="ka-layout" class="ka-side" hidden></button>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ============================================================ STATS -->

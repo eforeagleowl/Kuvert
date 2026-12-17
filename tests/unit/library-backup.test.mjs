@@ -107,12 +107,15 @@ test("replace removes omitted custom lists while retaining secrets and supports 
   const target = library(), source = new MemoryStorage();
   const replacement = storeFor(source);
   replacement.markSeen("1976-rocky", true);
+  target.storage.setItem(KEYS.album("winter"), JSON.stringify({ owner: "Åsa" }));
+  assert.ok(!JSON.stringify(exportLibrary(target.storage, { now })).includes("Åsa"));
   const snapshot = exportLibrary(source, { now });
   const before = new Map(target.storage.map);
   const result = restoreLibrary(target.storage, snapshot, { mode: "replace" });
   assert.equal(result.summary.removedLists, 1);
   assert.equal(target.storage.getItem(KEYS.list("winter")), null);
   assert.equal(target.storage.getItem(KEYS.group("winter")), null);
+  assert.equal(target.storage.getItem(KEYS.album("winter")), null);
   assert.equal(target.storage.getItem(KEYS.lang), null);
   assert.equal(target.storage.getItem(KEYS.tmdb), "private-movie-token");
   assert.equal(target.storage.getItem("kuvert:club:v1"), before.get("kuvert:club:v1"));

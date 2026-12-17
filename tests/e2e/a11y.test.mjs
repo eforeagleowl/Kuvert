@@ -131,6 +131,16 @@ for (const [lang, mode, width] of [
         await page.waitForSelector("#printViewer[open]");
         await check("the print viewer", "#printViewer");
         await page.click("#printClose");
+        await page.evaluate(() => window.kuvert.app.router.show("album"));
+        await check("album cover", "#kva");
+        await page.click("#ka-open");
+        await page.selectOption("#ka-decade", "1940");
+        await check("album pages", "#kva");
+        await page.locator(".ka-film").first().click();
+        await check("film stamp", "#ka-detail");
+        await page.click("#ka-dismiss");
+        await page.click("#ka-awards");
+        await check("milestones", "#kva");
       }
       // A letter, opened and read.
       if (name === "diary" && mode !== "seagal") {

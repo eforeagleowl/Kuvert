@@ -1,6 +1,32 @@
 /* The Library page. Linked from the start without being applied; turned on when the page first opens (js/lazy.js). */
 @layer pages {
   /* ---------------------------------------------------------------- library */
+  .album-door {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    width: fit-content;
+    padding: 6px 14px 6px 10px;
+    border: 1px solid var(--brass-lo);
+    border-radius: var(--r-1);
+    color: var(--brass);
+    background: var(--well);
+    font-size: var(--fs-3);
+    font-weight: 550;
+    text-decoration: none;
+  }
+  .album-door:hover { background: var(--surface-2); }
+  .album-door .icon { transform: rotate(-90deg); }
+  .album-door .crowns { width: 21px; height: 18px; }
+  @media (min-width: 740px) {
+    .page-library .page-head { grid-template-columns: 1fr auto; }
+    .page-library .page-head > :not(.album-door) { grid-column: 1; }
+    .page-library .album-door { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+  }
+  @media (max-width: 739px) {
+    .album-door { order: 1; margin-top: var(--s-1); }
+  }
   .toolbar {
     position: sticky;
     top: calc(62px + env(safe-area-inset-top, 0px));

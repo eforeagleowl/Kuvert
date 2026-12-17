@@ -356,7 +356,11 @@ function planRestore(storage, snapshot, mode, liveStore = null) {
     const joined = joinDiaries(storage.getItem(KEYS.diary(entry.id)), incoming.diaries?.[entry.id]);
     if (joined !== null && joined !== storage.getItem(KEYS.diary(entry.id))) writes.set(KEYS.diary(entry.id), joined);
   }
-  if (mode === "replace") for (const entry of local.lists) if (!complete.lists.some((x) => x.id === entry.id)) writes.set(KEYS.diary(entry.id), null);
+  if (mode === "replace") for (const entry of local.lists) {
+    if (complete.lists.some((x) => x.id === entry.id)) continue;
+    writes.set(KEYS.diary(entry.id), null);
+    writes.set(KEYS.album(entry.id), null);
+  }
   const summary = {
     mode, lists: complete.lists.length, newLists: complete.lists.filter((x) => !before.has(x.id)).length,
     removedLists: mode === "replace" ? local.lists.filter((x) => !complete.lists.some((y) => y.id === x.id)).length : 0,

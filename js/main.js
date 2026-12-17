@@ -42,11 +42,11 @@ import { later, sheet } from "./lazy.js";
 import { postage } from "./ui/postage.js";
 
 const arrivalHash = location.hash;
-const PAGES = ["tonight", "station", "journeys", "club", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
+const PAGES = ["tonight", "station", "journeys", "club", "library", "album", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
 /** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
-const NEEDS = { station: ["station"], journeys: ["journeys", "post"], club: ["journeys", "club"], library: ["library"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
+const NEEDS = { station: ["station"], journeys: ["journeys", "post"], club: ["journeys", "club"], library: ["library"], album: ["album"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
 /** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, and to Stats the pages behind its doors. */
-const TAB = { station: "tonight", club: "journeys", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
+const TAB = { station: "tonight", club: "journeys", album: "library", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
 
 function safeStorage() {
   try {
@@ -68,6 +68,8 @@ document.documentElement.dataset.translated = "";
 const storage = safeStorage();
 const seagal = document.documentElement.dataset.mode === "seagal";
 const giga = document.documentElement.dataset.mode === "giga";
+if (seagal || giga) PAGES.splice(PAGES.indexOf("album"), 1);
+else $("albumDoor").hidden = false;
 // Before the list is read: an envelope or an award list installed here may have a newer version. Only
 // someone who has installed a list has anything to bring up to date.
 let installed = {};
@@ -191,6 +193,7 @@ part("dialogs", async () => new (await import("./ui/dialogs.js")).Dialogs(app), 
 part("share", async () => new (await import("./share/images.js")).Share(app), ["ticket", "ranking", "year", "milestone", "deliver"]);
 // The pages that list films show their facts, so they wait for those too.
 part("library", async () => (await app.facts, new (await import("./views/library.js")).Library(app)), ["render", "setBackfill", "syncPosters", "stopPosters", "retryPosters"], ["css-library"]);
+if (!seagal && !giga) part("album", async () => new (await import("./views/album.js")).Album(app), ["render", "leave"], ["css-album"]);
 // Stats shows films with the Library's own thumbnails, so it brings the Library along.
 part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"], ["css-stats"]);
 part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile", "switchList"], ["css-settings"]);
@@ -353,6 +356,7 @@ function place(name, { focus = true, push = true } = {}) {
       else a.removeAttribute("aria-current");
     if (from === "station") app.station.hide();
     if (from === "library" && $("printViewer").open) $("printViewer").close("navigate");
+    if (from === "album") app.album.leave();
     if (name === "station") app.station.show();
     render();
     if (from) window.scrollTo({ top: 0 });
@@ -495,6 +499,7 @@ function render() {
   }
   if (page === "club" && !app.club.client.room) app.club.render();
   if (page === "library") app.library.render();
+  if (page === "album") app.album.render();
   if (page === "stats") app.stats.render();
   if (page === "diary") {
     app.diaryPage.render();

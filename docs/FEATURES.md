@@ -258,6 +258,18 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   or use the arrows to browse the filtered results in order. **Pick for tonight** selects a film.
   **Open ticket** shows a watched film's stub and preserves the current pick. The ring by the caption
   marks a film watched. Dated watches add a postmark. The watched album keeps its own artwork setting.
+- **Collector’s album** (`#album`) opens a Swedish stamp album for the active list. The cover inscription,
+  bookmark and single-page preference stay in this browser, separately for each list. The first opening
+  goes to the latest watch, or the first decade for a new collection. Use the decade menu, swipe or
+  press the arrow keys to turn pages. A phone shows one page at a time.
+  - Each page holds up to six films in ticket order. An unwatched film has a faint engraving.
+    A watch fills it in, a date adds a postmark, five stars add gold and winners bear three crowns.
+    Select a stamp to change the watched mark, date or rating, open a ticket or pick a film for tonight.
+  - Select the count by the crowns for milestone stamps and the decade index. Completing a decade adds
+    its gold seal. These follow the same watched marks as Library, including after an undo.
+  - Share or print the visible sheet with its dates and ratings. Private notes stay out of the sheet.
+    The cover name is optional each time. Save a PNG, use device sharing where available or print on A4
+    or US Letter.
 - "Use these filters for tonight's draw" shows once a filter narrows the list (or while it is on).
 - "Use these filters for tonight's draw", Back to tonight.
 - Rows: watched toggle, poster thumbnail when TMDB is connected (lazy, two at a time, stops after three

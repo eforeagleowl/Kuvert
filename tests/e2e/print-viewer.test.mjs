@@ -53,8 +53,10 @@ test("the viewer loops through the filtered prints, restores focus and only pick
   await page.click("#printNext");
   await showing(page, "1971-the-french-connection");
   await page.click("#printPick");
+  // The dialog closes synchronously. Its exit transition can outlast the ticket's first paint.
+  assert.equal(await page.locator("#printViewer").evaluate((dialog) => dialog.open), false);
   await page.waitForSelector('#posterWell [data-block="1971-the-french-connection"]');
-  assert.equal(await page.isVisible("#printViewer"), false);
+  await page.waitForSelector("#printViewer", { state: "hidden", timeout: 3000 });
   assert.equal((await nextProgress(page)).current, "1971-the-french-connection");
   // With a ticket already open, the next pick skips the envelope reveal but still needs focus.
   await page.evaluate(() => window.kuvert.app.router.show("library"));

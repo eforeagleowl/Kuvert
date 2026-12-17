@@ -195,7 +195,8 @@ part("share", async () => new (await import("./share/images.js")).Share(app), ["
 part("library", async () => (await app.facts, new (await import("./views/library.js")).Library(app)), ["render", "setBackfill", "syncPosters", "stopPosters", "retryPosters"], ["css-library"]);
 if (!seagal && !giga) part("album", async () => new (await import("./views/album.js")).Album(app), ["render", "leave"], ["css-album"]);
 // Stats shows films with the Library's own thumbnails, so it brings the Library along.
-part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"], ["css-stats"]);
+part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"],
+  ["css-stats", "css-film-year", "css-film-journal", "css-film-edition"]);
 part("settings", async () => new (await import("./views/settings.js")).Settings(app), ["render", "renderBackup", "open", "openMovieSettings", "openServices", "syncNow", "renderTmdb", "loadCountries", "restoreFile", "switchList"], ["css-settings"]);
 // The diary's page is one of Stats' and wears its styles.
 part("diaryPage", async () => new (await import("./views/diary.js")).DiaryPage(app), ["render"], ["css-stats", "css-diary"]);

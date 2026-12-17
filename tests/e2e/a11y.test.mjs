@@ -142,6 +142,22 @@ for (const [lang, mode, width] of [
         await page.click("#ka-awards");
         await check("milestones", "#kva");
       }
+      if (name === "stats" && !mode) {
+        const select = (key) => page.click('#kv-year [data-key="fy-' + key + '"]');
+        await select("journal");
+        await check("film journal", "#kv-year");
+        await page.locator(".fy-entry").first().click();
+        await check("dated ticket", "#kv-year");
+        await select("calendar");
+        await check("film calendar", "#kv-year");
+        await select("book");
+        await check("yearbook cover", "#kv-year");
+        await select("nextpage");
+        await check("yearbook favorites", "#kv-year");
+        await select("nextpage");
+        await check("yearbook index", "#kv-year");
+        await select("overview");
+      }
       // A letter, opened and read.
       if (name === "diary" && mode !== "seagal") {
         await page.evaluate(() => window.kuvert.app.letters.open("due"));

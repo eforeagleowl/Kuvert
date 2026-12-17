@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "11f19e315b1b";
+const VERSION = "6141337c247d";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -21,6 +21,9 @@ const FILES = [
   "./css/diary.css",
   "./css/doors.css",
   "./css/evening-post.css",
+  "./css/film-edition.css",
+  "./css/film-journal.css",
+  "./css/film-year.css",
   "./css/filters.css",
   "./css/fonts.css",
   "./css/giga.css",
@@ -106,6 +109,7 @@ const FILES = [
   "./js/state/diary.js",
   "./js/state/draw.js",
   "./js/state/facts.js",
+  "./js/state/film-year.js",
   "./js/state/filters.js",
   "./js/state/group.js",
   "./js/state/horses.js",
@@ -156,6 +160,12 @@ const FILES = [
   "./js/views/diary.js",
   "./js/views/dock.js",
   "./js/views/evening.js",
+  "./js/views/film-edition.js",
+  "./js/views/film-journal.js",
+  "./js/views/film-overview.js",
+  "./js/views/film-year-art.js",
+  "./js/views/film-year-ui.js",
+  "./js/views/film-year.js",
   "./js/views/filters.js",
   "./js/views/group.js",
   "./js/views/horses.js",
@@ -176,6 +186,8 @@ const FILES = [
   "./js/views/stats.js",
   "./js/views/ticket-art.js",
   "./assets/crowns.svg",
+  "./assets/film-year-icons.svg",
+  "./assets/film-year.svg",
   "./assets/fonts/anton-400-latin.woff2",
   "./assets/fonts/courier-prime-400-latin-ext.woff2",
   "./assets/fonts/courier-prime-400-latin.woff2",

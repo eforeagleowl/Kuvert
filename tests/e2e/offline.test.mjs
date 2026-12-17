@@ -110,6 +110,16 @@ test("Kuvert starts offline after one visit", async () => {
     // The premise lines are fetched when a ticket asks for them: offline, from the worker's cache.
     await page.waitForSelector("#pickPremise:not([hidden])");
     assert.match(await page.textContent("#pickPremise"), /^\p{Lu}.{40,160}\.$/u);
+    // Annual pages, including the cinema and stamps, must work on their first opening offline.
+    await page.evaluate(() => {
+      const { store, router } = window.kuvert.app;
+      store.markSeen("1942-casablanca", true, { date: "2024-02-29" });
+      return router.show("stats");
+    });
+    await page.waitForFunction(() => document.querySelector("#kv-year .fy-city")?.naturalWidth > 0);
+    await page.waitForSelector('.fy-favs [data-block="1942-casablanca"]');
+    await page.click('[data-key="fy-book"]');
+    await page.waitForSelector(".fy-book .illustrated-film");
     assert.deepEqual(errors, []);
   } finally {
     await close();

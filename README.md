@@ -69,6 +69,10 @@ and the films' posters from TMDB.</sub>
   Stats show your pace, streaks and milestones, and give you your film year as a picture to share: the
   year's films, hours and best five, as postmarked stamps. Every milestone you earn has a picture of its
   own as well. The dala horse gets painted as you go.
+- **My film year.** In **Stats**, pick a year to see when you watched films and which directors,
+  genres and decades came up most. Select a bar to revisit those films in the journal. The calendar
+  opens each evening’s tickets, including double bills. Turn the pages of **Yearbook** to browse
+  your favorites and a year of illustrations. **All time** takes you to the full watchthrough.
 - **Group night.** Add your friends' friend codes (one short line each, saying only which films they've
   watched), and the draw only picks films none of you has seen.
 - **Your own lists.** Import any film list, or bring your history in from Letterboxd.

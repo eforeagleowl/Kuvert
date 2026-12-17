@@ -287,6 +287,24 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
 
 ## Stats ("Your watchthrough")
 
+### My film year (Mitt filmliv)
+
+- The overview uses dated watches in the active list. Switch between years with dated films. In January
+  it offers the previous year when available. Watches without dates stay in the all-time totals and can
+  be dated from **Add watch dates**. The existing date editor and Undo handle those changes.
+- Switch between films and hours by month. Viewing time sums known runtimes. The average uses rated
+  films only. The most frequent weekday is based on film count. Choose directors, genres, release decades
+  or weekdays to see up to five leading groups. Director and genre counts use available local credits
+  and tags. A film can count in several groups. Select a month or a group to browse its films.
+- **Journal** lists those watches by date. **Calendar** starts the week on Monday and opens a list
+  for a day with several films. Select a film for its illustrated stamp, date and rating. Its watched
+  ticket leaves tonight's pick in place. The separate diary still records all actions across the list.
+- **Yearbook** opens on an illustrated cover. Its favorite pages hold five titles each, followed by an
+  index of all twelve months. Until a film earns five stars, the annual pages feature the top rated films
+  or the most recent watches if none are rated. These views and their artwork work offline.
+
+### All time
+
 - Headline sentence: pace ("27 films in 12 weeks, about 2 a week"), finish estimate month.
 - Reel: one mark per film in year order, watched and tonight's ticket highlighted.
 - A kurbits garland (Dalarna folk painting) under the heading: eleven flowers, each painted in four steps

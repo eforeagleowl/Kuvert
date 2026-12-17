@@ -1,0 +1,230 @@
+/* Mitt filmliv, the annual pages at the top of Stats. The binding stays dark,
+   with light paper for the charts and dates in either of Kuvert's colour schemes. */
+@layer pages {
+  #kv-year {
+    --night: #10273b; --ink: #162f40; --paper: #f7eed8; --print: #a43e2e;
+    --brass: #e8bd76; --quiet: #595e57; --moss: #356057; --hair: #cdbd9f;
+    --display: var(--font-display); --type: var(--font-mono);
+    --gutter: clamp(14px, 4cqi, 40px);
+    background: var(--paper); color: var(--ink); font: 450 15px/1.35 var(--font-ui);
+    margin-bottom: var(--s-7); border-radius: 12px; overflow: hidden; color-scheme: light;
+    isolation: isolate; container: year / inline-size;
+  }
+  #kv-year :is(h2,h3,p,ol,li,dl,dd,dt) { margin: 0; padding: 0; color: inherit; }
+  #kv-year :is(h2,h3) { font: 580 28px/1.08 var(--display); letter-spacing: -.032em; text-wrap: balance; overflow-wrap: anywhere; }
+  #kv-year svg { display: block; overflow: hidden; flex: none; }
+  #kv-year button, #kv-year select { font: inherit; letter-spacing: inherit; line-height: 1.22; color: inherit; border: 0; background: none; box-shadow: none; margin: 0; padding: 0; min-width: 0; min-height: 0; text-align: inherit; }
+  #kv-year :is(button,select):disabled { opacity: .38; }
+
+  /* Navigation and year selection */
+  #kv-year .fy-top { display: flex; align-items: center; background: var(--night); color: #faefd9; padding: 0 var(--gutter); gap: 3cqi; min-height: 64px; }
+  #kv-year nav { display: flex; align-self: stretch; gap: clamp(15px,3cqi,36px); margin-right: auto; }
+  #kv-year nav button { position: relative; display: flex; align-items: center; gap: 7px; font-size: 15px; color: #d8dedf; font-weight: 510; min-height: 44px; }
+  #kv-year nav button svg { width: 18px; height: 18px; }
+  #kv-year nav button[aria-current], #kv-year nav button:hover { color: var(--brass); }
+  #kv-year nav button[aria-current]::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; background: currentColor; height: 3px; }
+  #kv-year .fy-choice { position: relative; display: inline-flex; align-items: center; flex: none; }
+  #kv-year .fy-choice svg { position: absolute; right: 6px; width: 17px; height: 17px; pointer-events: none; color: currentColor; }
+  #kv-year .fy-choice select { appearance: none; padding: 9px 26px 9px 8px; font-size: 14px; font-weight: 600; display: block; }
+  #kv-year .fy-choice option { color: var(--ink); background: var(--paper); }
+  #kv-year .fy-choice select:hover { text-decoration: underline; text-underline-offset: .22em; }
+  #kv-year .fy-year select { box-shadow: inset 0 0 0 1px #daceaf60; border-radius: 6px; font-size: 16px; padding: 8px 32px 8px 14px; font-weight: 580; }
+  #kv-year .fy-year svg { right: 9px; color: var(--brass); }
+
+  /* Stockholm skyline and the year in numbers */
+  #kv-year .fy-body { position: relative; background: var(--paper); isolation: isolate; }
+  #kv-year .fy-body::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--paper-texture); mix-blend-mode: multiply; opacity: .15; z-index: 3; }
+  #kv-year .fy-hero { display: flex; align-items: center; position: relative; min-height: clamp(124px,17.4cqi,179px); padding: 16px var(--gutter); overflow: hidden; border-bottom: 1px solid var(--hair); }
+  #kv-year .fy-hero .fy-city { position: absolute; bottom: 0; right: 0; width: 65.5%; max-width: none; height: auto; z-index: -1; }
+  #kv-year .fy-kicker { display: flex; align-items: center; gap: 9px; font: 700 12px/1.2 var(--type); letter-spacing: .125em; text-transform: uppercase; color: var(--print); }
+  #kv-year .fy-kicker svg { width: 19px; height: 15px; }
+  #kv-year h2.fy-title { font-size: clamp(36px,6.1cqi,64px); line-height: 1.09; letter-spacing: -.046em; margin: 7px 0 5px; font-weight: 560; }
+  #kv-year .fy-stats { display: grid; grid-template-columns: repeat(4,1fr); padding: 22px 0; margin: 0 var(--gutter); border-bottom: 1px solid var(--hair); }
+  #kv-year .fy-metric { display: grid; grid-template-columns: auto 1fr; column-gap: clamp(7px,1.35cqi,14px); align-items: center; align-content: center; justify-content: center; min-width: 0; }
+  #kv-year .fy-metric:not(:first-child) { border-left: 1px solid var(--hair); padding-left: clamp(10px,2.35cqi,24px); }
+  #kv-year .fy-metric svg { grid-row: 1/3; width: clamp(26px,3.9cqi,40px); height: auto; aspect-ratio: 1; color: var(--print); }
+  #kv-year .fy-metric strong { font: 590 clamp(24px,3.4cqi,36px)/1.08 var(--display); letter-spacing: -.03em; white-space: nowrap; }
+  #kv-year .fy-metric strong small { font: 520 .6em/1 var(--font-ui); margin-left: 2px; letter-spacing: 0; }
+  #kv-year .fy-metric span { font-size: 14px; color: var(--quiet); margin-top: 4px; white-space: nowrap; }
+
+  /* Films or hours by month and the five most common groups */
+  #kv-year .fy-charts { display: grid; grid-template-columns: 1.25fr 1fr; margin: 26px var(--gutter) 21px; }
+  #kv-year .fy-charts > section { min-width: 0; padding-right: 3.3cqi; }
+  #kv-year .fy-charts > section+section { border-left: 1px solid var(--hair); padding-right: 0; padding-left: 3.3cqi; }
+  #kv-year .fy-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #kv-year .fy-controls { min-height: 38px; margin-bottom: 8px; flex-wrap: wrap; }
+  #kv-year .fy-charts h3 { font-size: clamp(21px,2.8cqi,29px); }
+  #kv-year .fy-segment { display: inline-flex; gap: 1px; border-radius: 6px; padding: 3px; background: #e7dcc4; }
+  #kv-year .fy-segment button { padding: 5px 11px; font-size: 13px; border-radius: 4px; font-weight: 560; }
+  #kv-year .fy-segment button[aria-pressed=true] { background: var(--ink); color: #fff4da; }
+  #kv-year .fy-segment button:hover { text-decoration: underline; text-underline-offset: 2px; }
+  #kv-year .fy-which { color: var(--print); }
+  #kv-year .fy-months { display: grid; grid-template-columns: repeat(12,1fr); position: relative; height: 165px; isolation: isolate; }
+  #kv-year .fy-months::before { content: ""; position: absolute; z-index: -1; inset: 23px 0 23px; border-bottom: 1px solid var(--hair); }
+  #kv-year .fy-months button { display: flex; align-items: center; flex-direction: column; justify-content: flex-end; gap: 6px; font: 700 13px/1 var(--type); border-radius: 4px; }
+  #kv-year .fy-value { font: 590 14px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+  #kv-year .fy-bar { display: block; height: var(--size); width: 63%; max-width: 27px; background: var(--moss); border-radius: 2px 2px 0 0; }
+  #kv-year .fy-high { color: var(--print); }
+  #kv-year .fy-high .fy-bar { background: var(--print); }
+  #kv-year .fy-high .fy-value { font-weight: 700; }
+  #kv-year .fy-months button:hover, #kv-year .fy-ranks button:hover { background: #dcc99d62; }
+  #kv-year .fy-months button:hover .fy-bar { background: var(--night); }
+  #kv-year .fy-months button .fy-month-label { font: 500 13px/1 var(--font-ui); padding-top: 4px; }
+  #kv-year .fy-months .fy-high .fy-month-label { font-weight: 700; }
+  #kv-year .fy-ranks { display: grid; grid-auto-rows: minmax(33px,auto); align-content: start; min-height: 165px; }
+  #kv-year .fy-ranks button { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr) max-content 15px; align-items: center; gap: 11px; padding: 4px 0; font-size: 15px; font-weight: 510; text-align: left; min-height: 33px; }
+  #kv-year .fy-ranks b { font-variant-numeric: tabular-nums; font-weight: 610; text-align: right; }
+  #kv-year .fy-line { height: 10px; background: #dfd1b6; display: block; border-radius: 2px; }
+  #kv-year .fy-line i { display: block; height: 100%; background: #b67831; width: var(--size); border-radius: 2px; }
+  #kv-year .fy-ranks svg { width: 16px; height: 16px; color: var(--quiet); }
+  #kv-year .fy-ranks button:hover svg { transform: translateX(2px); }
+  #kv-year .fy-insight { margin-top: 15px; font-size: 14px; line-height: 1.28; color: var(--quiet); }
+  #kv-year .fy-insight b { font-weight: 600; color: var(--ink); }
+
+  /* Illustrated favorites and the yearbook shelf */
+  #kv-year .fy-favs { overflow: clip; background: var(--night); color: #fff0d8; padding: 23px var(--gutter) 27px; box-shadow: inset 0 1px #31475b; }
+  #kv-year .fy-favs h3 { display: flex; gap: 11px; align-items: center; font-size: clamp(23px,2.9cqi,30px); }
+  #kv-year .fy-stars { color: #a26226; letter-spacing: .075em; white-space: nowrap; font-weight: 600; }
+  #kv-year .fy-favs .fy-stars { color: var(--brass); font-size: 15px; letter-spacing: .18em; }
+  #kv-year .fy-textlink { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 540; min-height: 34px; color: var(--print); }
+  #kv-year .fy-textlink svg { height: 17px; width: 17px; }
+  #kv-year .fy-textlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+  #kv-year .fy-favs .fy-textlink { color: var(--brass); }
+  #kv-year .fy-shelf { display: grid; grid-template-columns: repeat(var(--n,5),minmax(0,1fr)); align-items: start; gap: 21px clamp(10px,3.5cqi,36px); margin-top: 22px; }
+  #kv-year .fy-poster { display: flex; align-items: center; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.2; text-align: center; font-weight: 540; }
+  #kv-year .fy-poster:hover .fy-mount { transform: rotate(-2deg) translateY(-4px); }
+  #kv-year .fy-poster:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+  #kv-year .fy-mount { display: block; position: relative; width: 100%; max-width: 162px; container: mount / inline-size; transition: transform .18s ease; filter: drop-shadow(0 3px 3px #06192544); }
+  #kv-year .fy-stamp { display: block; background: #f8edd1; color: var(--night); padding: 7cqi 7cqi 4cqi; mask-image: radial-gradient(circle at 50% 0,transparent 1.55cqi,#000 1.8cqi),radial-gradient(circle at 50% 100%,transparent 1.55cqi,#000 1.8cqi),radial-gradient(circle at 0 50%,transparent 1.55cqi,#000 1.8cqi),radial-gradient(circle at 100% 50%,transparent 1.55cqi,#000 1.8cqi); mask-size: 7.692% 100%,7.692% 100%,100% 5.263%,100% 5.263%; mask-composite: intersect; }
+  #kv-year .fy-denom { display: flex; justify-content: space-between; align-items: center; font: 700 8cqi/1.5 var(--font-ui); letter-spacing: .12em; }
+  #kv-year .fy-denom b { font: 670 13cqi/1.1 var(--display); }
+  #kv-year .fy-mount .ka-cancel { position: absolute; top: -6%; right: -11%; width: 74%; height: auto; color: #162c38; opacity: .86; transform: rotate(-15deg); font-family: var(--type); font-weight: 700; }
+
+  /* Common controls for the calendar, journal and ticket */
+  #kv-year .fy-steps { display: flex; align-items: center; gap: 10px; }
+  #kv-year .fy-step { display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--hair); width: 40px; height: 40px; }
+  #kv-year .fy-step:not(:disabled):hover { background: #ddc9a262; }
+  #kv-year .fy-step svg { width: 21px; height: 21px; }
+  #kv-year .fy-rev { transform: rotate(180deg); }
+  #kv-year .fy-sub { display: block; font-size: 14px; color: var(--quiet); margin-top: 6px; line-height: 1.32; }
+  #kv-year .fy-rating { font-size: 15px; font-weight: 550; white-space: nowrap; }
+
+  /* One film, with its original watch date */
+  #kv-year .fy-inspect { display: flex; flex-direction: column; justify-content: center; min-height: 530px; padding: clamp(17px,4cqi,42px) var(--gutter); color: var(--ink); }
+  #kv-year .fy-ticket { display: grid; grid-template-columns: minmax(0,36%) 1fr; position: relative; align-items: center; gap: 5cqi; width: min(100%,750px); margin: 0 auto; padding: 3.2cqi; background: #fff5dc; box-shadow: 0 3px 10px #3327181a; border: 1px solid #beac86; }
+  #kv-year .fy-ticket .fy-mount { max-width: 240px; }
+  #kv-year .fy-ticket h2 { font-size: clamp(30px,4.4cqi,50px); margin: 12px 0; }
+  #kv-year .fy-ticket .fy-entry-meta { font-size: 16px; line-height: 1.5; color: var(--quiet); }
+  #kv-year .fy-ticket .fy-rating { display: block; border-top: 1px dashed #ab9975; margin-top: 19px; padding-top: 17px; font-size: 20px; }
+  #kv-year .fy-ticket .fy-textlink { margin-top: 11px; }
+  #kv-year .fy-inspect > .fy-row { width: min(100%,750px); margin: 0 auto 16px; }
+  #kv-year .fy-close { min-height: 40px; }
+
+  /* Compact layouts */
+  @container year (max-width:840px) {
+    #kv-year nav button svg { display: none; }
+    #kv-year .fy-metric strong { font-size: clamp(22px,3.6cqi,30px); }
+    #kv-year .fy-metric span { font-size: 13px; }
+    #kv-year .fy-metric svg { width: 3.6cqi; }
+    #kv-year .fy-ranks button { font-size: 14px; gap: 6px; grid-template-columns: minmax(0,1.5fr) minmax(0,.75fr) max-content 14px; }
+    #kv-year .fy-insight { font-size: 13px; }
+    #kv-year .fy-poster { font-size: 14px; }
+  }
+  @container year (max-width:680px) {
+    #kv-year .fy-top { display: grid; grid-template-columns: 1fr auto; gap: 0; min-height: 0; padding-top: 9px; }
+    #kv-year nav { grid-column: 1/-1; grid-row: 2; justify-content: space-between; margin: 0; gap: 4px; }
+    #kv-year nav button { font-size: 14px; }
+    #kv-year .fy-year select { padding: 7px 32px 7px 12px; }
+    #kv-year .fy-hero .fy-city { width: 72%; }
+    #kv-year .fy-hero { align-items: flex-start; min-height: 27.5cqi; padding-top: 4cqi; }
+    #kv-year h2.fy-title { font-size: 6.8cqi; }
+    #kv-year .fy-stats { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 20px; padding-block: 20px; }
+    #kv-year .fy-metric svg { width: clamp(24px,6cqi,33px); }
+    #kv-year .fy-metric { column-gap: 10px; }
+    #kv-year .fy-metric:not(:first-child) { border: 0; padding: 0; }
+    #kv-year .fy-metric:nth-child(even) { padding-left: 4cqi; border-left: 1px solid var(--hair); }
+    #kv-year .fy-metric strong { font-size: clamp(23px,5cqi,30px); }
+    #kv-year .fy-metric span { margin-top: 2px; }
+    #kv-year .fy-charts { display: block; margin-block: 19px; }
+    #kv-year .fy-charts > section { padding-right: 0; }
+    #kv-year .fy-charts > section+section { border-left: 0; padding-left: 0; border-top: 1px solid var(--hair); margin-top: 16px; padding-top: 15px; }
+    #kv-year .fy-charts h3 { font-size: 24px; }
+    #kv-year .fy-months { height: 143px; }
+    #kv-year .fy-ranks button { grid-template-columns: minmax(0,1.45fr) minmax(0,1fr) max-content 14px; gap: 8px; }
+    #kv-year .fy-insight { margin-top: 12px; }
+    #kv-year .fy-shelf { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    #kv-year .fy-ticket .fy-entry-meta { font-size: 14px; }
+  }
+  @container year (max-width:495px) {
+    #kv-year .fy-hero { min-height: 41cqi; padding-top: 5.6cqi; }
+    #kv-year h2.fy-title { font-size: 9.1cqi; margin-top: 5px; }
+    #kv-year .fy-hero .fy-city { width: 81%; right: -6%; }
+    #kv-year .fy-kicker { font-size: 11px; gap: 6px; }
+    #kv-year .fy-kicker svg { width: 15px; height: 13px; }
+    #kv-year .fy-favs .fy-stars { display: none; }
+    #kv-year .fy-months button .fy-month-label { font-size: 11px; }
+    #kv-year .fy-value { font-size: 12px; }
+    #kv-year .fy-poster { font-size: 13px; }
+    #kv-year .fy-steps { gap: 6px; }
+    #kv-year .fy-ticket { grid-template-columns: 1fr; justify-items: center; padding: 24px 15px 19px; text-align: center; }
+    #kv-year .fy-ticket .fy-kicker { justify-content: center; }
+    #kv-year .fy-ticket .fy-mount { width: 55%; max-width: 165px; }
+    #kv-year .fy-ticket h2 { font-size: 27px; }
+    #kv-year .fy-ticket .fy-rating { margin-top: 10px; padding-top: 10px; }
+    #kv-year .fy-inspect > .fy-row { gap: 5px; }
+    #kv-year .fy-inspect .fy-steps { font-size: 13px; }
+  }
+  @media (pointer:coarse) {
+    #kv-year :is(.fy-textlink,.fy-step,.fy-ranks button,.fy-choice select) { min-height: 44px; }
+    #kv-year .fy-step { min-width: 44px; }
+    #kv-year .fy-segment button { min-height: 40px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #kv-year .fy-mount { transition: none; }
+  }
+  #kv-year .fy-mount .ka-cancel text { stroke: #fcf2d6; stroke-width: 1.4px; paint-order: stroke; stroke-opacity: .7; }
+  #kv-year .fy-body :focus-visible { outline-color: var(--print); }
+  #kv-year :is(.fy-top, .fy-favs, .fy-book-wrap) :focus-visible { outline-color: var(--brass); }
+  #kv-year .fy-all { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--brass); min-height: 44px; }
+  #kv-year .fy-all svg { width: 17px; height: 17px; }
+  #kv-year .fy-all:hover { text-decoration: underline; }
+  #kv-year .fy-top:has(> .fy-all:only-child) { justify-content: flex-end; min-height: 48px; }
+  #kv-year .fy-year { justify-self: end; }
+  #kv-year .fy-empty { padding: 24px var(--gutter); }
+  #kv-year .fy-empty p { font-size: 16px; }
+  #kv-year .fy-unknown { margin: 0 var(--gutter); padding-block: 14px; border-top: 1px solid var(--hair); }
+  #kv-year .fy-unknown summary { color: var(--print); font-weight: 600; }
+  #kv-year .fy-unknown .fy-row { border-bottom: 1px solid var(--hair); padding-block: 5px; }
+  #kv-year .fy-unknown button { flex: none; }
+  #kv-year .fy-ranks button span:first-child { overflow-wrap: anywhere; }
+  #kv-year .fy-ticket .title-orig { color: var(--quiet); opacity: 1; }
+  #kv-year .fy-ticket .fy-entry-meta { overflow-wrap: anywhere; }
+  #kv-year .fy-favs .fy-row { flex-wrap: wrap; }
+  #kv-year .fy-more { text-align: center; margin-top: 14px; }
+  #kv-year .fy-stamp .illustrated-film { aspect-ratio: .77; height: auto; width: 100%; }
+  #kv-year .fy-insight:empty { display: none; }
+  #kv-year .fy-meta { display: flex; flex-wrap: wrap; column-gap: 14px; }
+  #kv-year .fy-meta button { text-decoration: underline; text-underline-offset: 3px; }
+  #kv-year .fy-high .fy-month-label { text-decoration: underline; text-underline-offset: 3px; }
+  #kv-year .fy-chart-note { color: var(--quiet); font-size: 13px; margin: -6px var(--gutter) 14px; }
+  @container year (max-width: 680px) {
+    #kv-year .fy-year { grid-column: 2; grid-row: 1; }
+    #kv-year .fy-top { row-gap: 3px; }
+    #kv-year .fy-choice select { font-size: 16px; }
+    #kv-year .fy-top .fy-year select { padding-block: 10px; }
+    #kv-year .fy-metric strong small { font-size: .53em; }
+    #kv-year .fy-controls { gap: 0; }
+    #kv-year .fy-charts .fy-which select { font-size: 14px; }
+    #kv-year .fy-metric span { white-space: normal; }
+  }
+  @media (max-width: 600px) {
+    #kv-year { margin-inline: 0; border-radius: 6px; }
+  }
+  @container year (max-width: 370px) {
+    #kv-year .fy-charts h3 { font-size: 21px; }
+    #kv-year .fy-metric { column-gap: 6px; }
+    #kv-year .fy-metric strong { font-size: 21px; }
+    #kv-year nav button { font-size: 13px; }
+    #kv-year .fy-metric:nth-child(even) { padding-left: 9px; }
+  }
+}

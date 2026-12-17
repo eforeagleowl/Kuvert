@@ -10,6 +10,7 @@ import { titleParts } from "../i18n/titles.js";
 import { toSvg, inks } from "../print/shop.js";
 import { destination } from "../print/destinations.js";
 import { yearOnOffer } from "../state/year.js";
+import { FilmYear } from "./film-year.js";
 import { plural, starText, statsData, paceData, paceText, computeMilestones, rankedFilms, unrankedFilms, watchDayCounts, eveningFacts, watchedFilms, ratingOf, punchCard, CLIPS, decadeStrips } from "../state/stats.js";
 
 // A 5×7 dot font for the LED board.
@@ -48,6 +49,7 @@ export class Stats {
     // door isn't needed or one of the two hidden modes keeps the original signs.
     this.postage = !app.seagal && !app.giga;
     if (this.postage) {
+      this.filmYear = new FilmYear(app);
       const doors = document.querySelector("#page-stats .doors"), c = inks();
       doors.classList.add("postage");
       for (const door of doors.querySelectorAll(".door")) {
@@ -125,6 +127,7 @@ export class Stats {
     const { store, catalog } = this.app,
       p = store.p;
     const d = statsData(p, catalog);
+    this.filmYear?.render();
     this.headline(d);
     this.garland(d);
     this.led();

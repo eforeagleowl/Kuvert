@@ -107,12 +107,11 @@ export function albumArt() {
         s("rect", { x: 5.5, y: 2.5, width: 13, height: 19, rx: 2, fill: "none", stroke: "currentColor", "stroke-width": 1.6 }),
         line("M10 18.5h4", 1.6, { "stroke-linecap": "round" }),
       ),
-      s("path", { id: "ka-arc", d: "M10 37A27 27 0 0 1 64 37" }),
     ),
   );
 }
 
-function cancellation(date) {
+export function cancellation(date) {
   const [year, month, day] = date.split("-");
   return s(
     "svg",

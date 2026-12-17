@@ -2348,7 +2348,7 @@
     inset: -12px -8px;
   }
   .slips-next:hover {
-    background: color-mix(in oklab, var(--stamp) 86%, white);
+    background: color-mix(in oklab, var(--stamp) 80%, var(--ink));
   }
   .prefs {
     display: grid;

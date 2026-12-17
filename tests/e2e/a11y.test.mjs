@@ -281,6 +281,12 @@ for (const [lang, mode, width, now, notes] of [
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#slips > .slip")].filter((slip) => slip.getClientRects().length).map((slip) => slip.id)), [id], "one note is out");
       assert.equal(await page.isVisible("#slipsNext"), true, "and the tab for the rest is on it");
       found.push(...(await audit(page, "#slips")).map((f) => `${id} · ${f}`));
+      if (id === "letterReady") {
+        // Check the tab even when the last click happened to leave the pointer elsewhere.
+        await page.hover("#slipsNext");
+        found.push(...(await audit(page, "#slipsNext")).map((f) => `next note on hover · ${f}`));
+        await page.mouse.move(0, 0);
+      }
       had.push(id);
     };
     for (const id of await waiting()) await turn(id);

@@ -59,10 +59,16 @@
   #kv-year .fy-segment button[aria-pressed=true] { background: var(--ink); color: #fff4da; }
   #kv-year .fy-segment button:hover { text-decoration: underline; text-underline-offset: 2px; }
   #kv-year .fy-which { color: var(--print); }
-  #kv-year .fy-months { display: grid; grid-template-columns: repeat(12,1fr); position: relative; height: 165px; isolation: isolate; }
+  #kv-year .fy-months { display: grid; grid-template-columns: repeat(12,1fr); position: relative; height: 165px; isolation: isolate; container: months / inline-size; }
   #kv-year .fy-months::before { content: ""; position: absolute; z-index: -1; inset: 23px 0 23px; border-bottom: 1px solid var(--hair); }
   #kv-year .fy-months button { display: flex; align-items: center; flex-direction: column; justify-content: flex-end; gap: 6px; font: 700 13px/1 var(--type); border-radius: 4px; }
   #kv-year .fy-value { font: 590 14px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+  #kv-year .fy-rounded { display: none; }
+  @container months (max-width: 455px) {
+    #kv-year .fy-precise { display: none; }
+    #kv-year .fy-rounded { display: block; }
+    #kv-year .fy-value { font-size: clamp(10px, 3.9cqi, 12px); }
+  }
   #kv-year .fy-bar { display: block; height: var(--size); width: 63%; max-width: 27px; background: var(--moss); border-radius: 2px 2px 0 0; }
   #kv-year .fy-high { color: var(--print); }
   #kv-year .fy-high .fy-bar { background: var(--print); }
@@ -163,7 +169,6 @@
     #kv-year .fy-kicker svg { width: 15px; height: 13px; }
     #kv-year .fy-favs .fy-stars { display: none; }
     #kv-year .fy-months button .fy-month-label { font-size: 11px; }
-    #kv-year .fy-value { font-size: 12px; }
     #kv-year .fy-poster { font-size: 13px; }
     #kv-year .fy-steps { gap: 6px; }
     #kv-year .fy-ticket { grid-template-columns: 1fr; justify-items: center; padding: 24px 15px 19px; text-align: center; }

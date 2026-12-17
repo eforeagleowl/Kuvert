@@ -107,6 +107,30 @@ test("a Swedish phone can browse every film in a double bill and turn yearbook p
   assert.deepEqual(await problems(page), []);
 });
 
+test("adjacent three-digit hour totals fit on a phone and keep their precise durations", async (t) => {
+  const page = await history(t, true);
+  await page.evaluate(() => {
+    const { catalog, store } = window.kuvert.app;
+    const films = catalog.films.filter((f) => !store.p.seen.has(f.id)).slice(0, 12);
+    films.forEach((f, i) => {
+      store.markSeen(f.id, true, { date: i < 6 ? "2024-03-01" : "2024-04-01" });
+      store.p.runtimes[f.id] = 1205;
+    });
+    window.kuvert.app.render();
+  });
+  await page.click(control("unit-1"));
+  const march = page.locator(control("month-2"));
+  assert.equal(await march.locator(".fy-value:visible").textContent(), "121");
+  assert.match(await march.getAttribute("title"), /120 tim 30 min/);
+  const left = await march.locator(".fy-value:visible").boundingBox();
+  const right = await page.locator(control("month-3") + " .fy-value:visible").boundingBox();
+  assert.ok(left.x + left.width < right.x);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await march.locator(".fy-precise").waitFor();
+  assert.equal(await march.locator(".fy-value:visible").textContent(), "120,5");
+  assert.deepEqual(await problems(page), []);
+});
+
 test("undated watches stay in all-time totals and can be dated directly in Stats", async (t) => {
   const context = await newContext();
   t.after(() => context.close());

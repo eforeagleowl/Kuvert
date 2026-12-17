@@ -47,9 +47,13 @@ function byMonth(view) {
   const chart = entries.map(({ films, minutes, value }, i) => {
     const unknown = hours && films.length && !minutes;
     const shown = unknown ? "—" : hours ? decimal(minutes / 60) : films.length;
+    // A narrow column can fit three digits. Keep the exact duration in the
+    // button description and journal even when the bar uses whole hours.
+    const compact = hours && shown.length > 3;
     const label = long.format(months[i]) + " · " + plural(films.length, "film") + (minutes ? " · " + time(minutes) : "");
     const btn = buttonFY("month-" + i, value === peak ? "fy-high" : "", () => view.openMonth(i),
-      h("span", { class: "fy-value", text: shown }),
+      h("span", { class: compact ? "fy-value fy-precise" : "fy-value", text: shown }),
+      compact && h("span", { class: "fy-value fy-rounded", text: Math.round(minutes / 60) }),
       h("i", { class: "fy-bar", style: { "--size": 71 * value / peak + "%" } }),
       h("span", { class: "fy-month-label", text: short.format(months[i]).replace(/\.$/, "").slice(0, 3) }),
       h("span", { class: "sr-only", text: " · " + label }));

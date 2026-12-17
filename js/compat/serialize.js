@@ -1,6 +1,7 @@
 // Writing saves in the exact shape the original app writes (key order included), so a backup, a code or
 // a browser save made here reads the same in either app. Only `stamps` is new, and old copies ignore it.
 import { checksum } from "./codes.js";
+import { validListView } from "./validate.js";
 
 /**
  * Personal progress for one list. Sets hold film ids.
@@ -104,7 +105,7 @@ export function browserSave(p, ctx, { settings, lastBackup = null, availability 
       selectedServices: settings.selectedServices,
       wallSort: settings.wallSort,
       // Newer than the original app: only written once chosen, so an untouched save stays as it was.
-      ...(settings.listView === "posters" ? { listView: "posters" } : {}),
+      ...(validListView(settings.listView) && settings.listView !== "list" ? { listView: settings.listView } : {}),
     },
     matches: p.matches,
     runtimes: p.runtimes,

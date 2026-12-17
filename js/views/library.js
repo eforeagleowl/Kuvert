@@ -1,6 +1,7 @@
 // The collection: every film, filters and a forgiving search, decade coverage, the shelf, skipped and
 // recent views, and the watched archive with its poster wall.
-import { $, h, check, mark, emptyState, keepFocus } from "../ui/dom.js";
+import { $, h, check, icon, mark, emptyState, keepFocus } from "../ui/dom.js";
+import { PrintViewer } from "./print-viewer.js";
 import { strikeTurn } from "../ui/engraving.js";
 import { illustratedFilm, isIllustrated, setIllustrated } from "../print/illustrated.js";
 import { imageUrl } from "../tmdb/client.js";
@@ -59,7 +60,8 @@ export class Library {
     $("search").addEventListener("focus", () => this.app.learnPremises?.(), { once: true });
     $("drawSelection").checked = store.settings.drawSelection;
     $("drawSelection").addEventListener("change", (e) => store.set({ drawSelection: e.target.checked }));
-    // The list as rows or as posters: remembered with the other Library settings.
+    // The list view belongs to this list, independent of the album and ticket edition.
+    this.viewer = new PrintViewer(app);
     $("listView").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-view]");
       if (b) store.set({ listView: b.dataset.view });
@@ -286,12 +288,19 @@ export class Library {
     $("drawSelection").checked = st.drawSelection;
     // The switch only means something once a filter narrows the list (or while it is on).
     $("drawSelectionRow").hidden = !(st.drawSelection || st.query.trim() || st.statusFilter || st.decadeFilter !== null);
-    // Rows or posters, where there are posters to show.
+    // Prints are local. Even a list without a single TMDB match can have an illustrated view.
     const canPoster = !isArchive && (this.app.details.connected || catalog.hasPosters);
+    const canPrint = !isArchive && this.hasEditions;
     this.asPosters = canPoster && st.listView === "posters";
-    $("listView").hidden = !canPoster;
-    for (const b of $("listView").querySelectorAll("button")) b.setAttribute("aria-pressed", String((b.dataset.view === "posters") === this.asPosters));
-    $("scopeRow").hidden = $("drawSelectionRow").hidden && !canPoster;
+    this.asPrints = canPrint && st.listView === "illustrated";
+    $("listView").hidden = !canPoster && !canPrint;
+    for (const b of $("listView").querySelectorAll("button")) {
+      const view = b.dataset.view;
+      b.hidden = (view === "posters" && !canPoster) || (view === "illustrated" && !canPrint);
+      b.setAttribute("aria-pressed", String(view === (this.asPrints ? "illustrated" : this.asPosters ? "posters" : "list")));
+    }
+    $("scopeRow").hidden = $("drawSelectionRow").hidden && $("listView").hidden;
+    this.viewer.refreshWatch();
 
     // Decades and what's left.
     const byDec = new Map();
@@ -346,7 +355,10 @@ export class Library {
       st = store.settings,
       q = st.query.trim();
     $("list").hidden = isArchive;
-    $("list").classList.toggle("as-posters", !isArchive && this.asPosters);
+    $("list").classList.toggle("as-posters", this.asPosters);
+    $("list").classList.toggle("as-prints", this.asPrints);
+    $("printCount").hidden = !this.asPrints;
+    this.printObserver?.disconnect();
     if (isArchive) return;
     const rows = catalog.films
       .filter((f) => {
@@ -357,6 +369,7 @@ export class Library {
         return true;
       })
       .sort(byYear);
+    if (this.asPrints) $("printCount").textContent = plural(rows.length, "film");
     if (!rows.length) {
       $("list").replaceChildren(
         q
@@ -387,36 +400,68 @@ export class Library {
         ["film-row", about ? "film-about" : "", p.seen.has(f.id) ? "done" : ""].filter(Boolean).join(" "),
       );
     };
-    // The same film as a poster: the poster opens it, the ring in its corner ticks it off.
+    // Keep the same order in the viewer as on the page, including premise-only search results.
+    const byTitle = q ? rows.filter((f) => catalog.matchesTitle(f, q)) : rows,
+      byAbout = q ? rows.filter((f) => !catalog.matchesTitle(f, q)) : [],
+      prints = this.asPrints ? [...byTitle, ...byAbout] : null;
     const tile = (f) => {
-      const path = store.posterPath(f.id),
-        shelf = catalog.shelfOf(f);
-      const art = h("span", { class: "wall-art p-art", dataset: { film: f.id }, attrs: { "aria-hidden": "true" } }, mark("dala-mark", "poster-mark"));
-      if (path) art.append(this.tileImage(path));
-      else if (path === undefined) this.watchThumb(art);
+      const shelf = catalog.shelfOf(f);
+      const art = h("span", { class: prints ? "wall-art" : "wall-art p-art", dataset: { film: f.id }, attrs: { "aria-hidden": "true" } });
+      if (prints) {
+        this.watchPrint(art, f);
+        if (p.seen.has(f.id) && p.dates[f.id]) {
+          const cancel = h("span", { class: "stamp-cancel" });
+          strike(cancel, p.dates[f.id], f.id);
+          art.append(cancel);
+        }
+      } else {
+        const path = store.posterPath(f.id);
+        art.append(mark("dala-mark", "poster-mark"));
+        if (path) art.append(this.tileImage(path));
+        else if (path === undefined) this.watchThumb(art);
+      }
       return h(
         "li",
         { class: "p-film" + (p.seen.has(f.id) ? " done" : "") },
         h(
           "button",
-          { class: "p-open", type: "button", dataset: { key: "title-" + f.id }, on: { click: () => this.app.stage.openFilm(f.id) } },
+          {
+            class: "p-open",
+            type: "button",
+            dataset: { key: "title-" + f.id },
+            attrs: { "aria-haspopup": prints ? "dialog" : null },
+            on: { click: () => prints ? this.viewer.open(prints, f) : this.app.stage.openFilm(f.id) },
+          },
           art,
           h("span", { class: "wall-caption" }, ...titleParts(f)),
           " ",
-          h("span", { class: "wall-year", text: f.y + (shelf ? " · " + t(shelf.chip) : "") }),
+          h("span", { class: "wall-year" }, String(f.y), shelf ? [" · ", prints && shelf.winner ? icon("star") : null, t(shelf.chip)] : null),
         ),
         this.tick(f),
       );
     };
-    const one = this.asPosters ? (f) => tile(f) : line;
-    // A search lists the titles it found first, then the films it found by what they are about, each with its line.
-    const byTitle = q ? rows.filter((f) => catalog.matchesTitle(f, q)) : rows,
-      byAbout = q ? rows.filter((f) => !catalog.matchesTitle(f, q)) : [];
+    const one = this.asPosters || prints ? tile : line;
     $("list").replaceChildren(
       ...byTitle.map((f) => one(f)),
       ...(byAbout.length ? [h("li", { class: "about-head", text: t("About “{q}”", { q }) })] : []),
       ...byAbout.map((f) => one(f, true)),
     );
+  }
+
+  // Build each SVG only when its space on the sheet approaches the viewport.
+  watchPrint(art, f) {
+    if (!("IntersectionObserver" in window)) return art.prepend(illustratedFilm(f));
+    this.printObserver ??= new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting || !target.isConnected) continue;
+          this.printObserver.unobserve(target);
+          target.prepend(illustratedFilm(this.app.catalog.byId.get(target.dataset.film)));
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    this.printObserver.observe(art);
   }
 
   renderArchive(isArchive, missingIds) {

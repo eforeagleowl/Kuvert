@@ -656,7 +656,7 @@ test("on a phone the ranking's arrows step aside for the title, and stay there f
 
 test("the Library shows the list as rows or as posters, and remembers which", async () => {
   const context = await newContext();
-  // The switch is only there while the list has posters to show.
+  // Posters is only offered while the list has posters to show.
   await withFreshPosters(context);
   const page = await openPage(context, "/");
   await page.evaluate(() => window.kuvert.app.router.show("library"));

@@ -680,13 +680,19 @@ export class Stage {
   openFilm(id) {
     const f = this.app.catalog.byId.get(id);
     if (!f) return;
-    this.app.router.show("tonight", { focus: false });
+    const shown = this.app.router.show("tonight", { focus: false });
     if (this.store.p.seen.has(id)) this.showWatched(f);
     else {
       this.store.pick(id);
       this.displayCurrent({ animate: !this.open });
     }
     this.stageEl.scrollIntoView?.({ behavior: "auto", block: "start" });
+    // If the ticket was already open, the page swap can hide the invoking button after the reveal.
+    shown.then(() => requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (this.app.router.page !== "tonight" || !this.open || this.shown?.id !== id) return;
+      if (active === document.body || active === $("main") || active.closest(".page[hidden]")) this.ticket.focus({ preventScroll: true });
+    }));
   }
   resume() {
     const f = this.store.currentFilm;

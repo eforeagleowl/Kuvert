@@ -142,7 +142,7 @@ test("on phones, no page is wider than the screen", async () => {
   }
 });
 
-test("on a phone every dialog is a sheet from edge to edge of the screen; on a wide screen each stands in the middle", async () => {
+test("dialogs span the phone and center on desktop, with a full-screen print viewer at every size", async () => {
   for (const w of [320, 390, 600, 1280]) {
     const context = await newContext({ viewport: { width: w, height: 844 } });
     const page = await openPage(context, "/");
@@ -165,15 +165,16 @@ test("on a phone every dialog is a sheet from edge to edge of the screen; on a w
         dialog.addEventListener("close", (e) => e.stopImmediatePropagation(), { capture: true, once: true });
         dialog.style.setProperty("transition", "none");
         dialog.showModal();
-        const { left, right } = dialog.getBoundingClientRect();
+        const { left, right, top, bottom } = dialog.getBoundingClientRect();
         dialog.close();
         dialog.style.removeProperty("transition");
-        return [dialog.id, Math.round(left), Math.round(right)];
+        return [dialog.id, Math.round(left), Math.round(right), Math.round(top), Math.round(bottom)];
       }),
     );
     assert.ok(edges.length >= 15, "every dialog is looked at: " + edges.length);
-    for (const [id, left, right] of edges) {
-      if (w <= 600) assert.deepEqual([left, right], [0, w], id + " on a " + w + "px screen");
+    for (const [id, left, right, top, bottom] of edges) {
+      if (id === "printViewer") assert.deepEqual([left, top, right, bottom], [0, 0, w, 844]);
+      else if (w <= 600) assert.deepEqual([left, right], [0, w], id + " on a " + w + "px screen");
       // (Lights down is the whole screen at any width: the middle of it too.)
       else assert.ok((left > 0 || id === "lightsDialog") && Math.abs(left - (w - right)) <= 1, id + " stands in the middle of a " + w + "px screen: " + left + " to " + right);
     }

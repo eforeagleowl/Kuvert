@@ -352,6 +352,7 @@ function place(name, { focus = true, push = true } = {}) {
       if (a.dataset.route === tab && !a.closest(".page")) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     if (from === "station") app.station.hide();
+    if (from === "library" && $("printViewer").open) $("printViewer").close("navigate");
     if (name === "station") app.station.show();
     render();
     if (from) window.scrollTo({ top: 0 });

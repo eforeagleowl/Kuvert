@@ -24,6 +24,9 @@ export function listContext({ films, catalogue, olderCatalogues = [], retired = 
 export function plainObject(v) {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
+export function validListView(value) {
+  return ["list", "posters", "illustrated"].includes(value);
+}
 export function validDate(s) {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(s + "T12:00:00Z");

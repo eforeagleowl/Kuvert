@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "55bcbe97caa0";
+const VERSION = "eac15de682bc";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -160,6 +160,7 @@ const FILES = [
   "./js/views/nixie.js",
   "./js/views/paper.js",
   "./js/views/post.js",
+  "./js/views/print-viewer.js",
   "./js/views/rails.js",
   "./js/views/rematch.js",
   "./js/views/settings.js",

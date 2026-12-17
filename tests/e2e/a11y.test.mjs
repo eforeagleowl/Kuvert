@@ -123,6 +123,15 @@ for (const [lang, mode, width] of [
       if (name === "library") await page.evaluate(() => window.kuvert.app.library.setBackfill(true));
       await page.waitForTimeout(400);
       await check(name);
+      if (name === "library" && !mode) {
+        await page.click('#listView [data-view="illustrated"]');
+        await page.waitForSelector("#list.as-prints .illustrated-film");
+        await check("the illustrated grid", "#list");
+        await page.locator("#list .p-open").first().click();
+        await page.waitForSelector("#printViewer[open]");
+        await check("the print viewer", "#printViewer");
+        await page.click("#printClose");
+      }
       // A letter, opened and read.
       if (name === "diary" && mode !== "seagal") {
         await page.evaluate(() => window.kuvert.app.letters.open("due"));

@@ -660,10 +660,12 @@
     </div>
     <div class="decades" id="decs" aria-label="Coverage by decade"></div>
     <div class="row between scope" id="scopeRow">
+      <span id="printCount" hidden></span>
       <label class="switch" id="drawSelectionRow"><input type="checkbox" id="drawSelection"><span>Use these filters for tonight’s draw</span></label>
       <div class="seg seg-sm list-view" id="listView" role="group" aria-label="Show the list as" hidden>
         <button type="button" data-view="list">List</button>
         <button type="button" data-view="posters">Posters</button>
+        <button type="button" data-view="illustrated">Illustrated</button>
       </div>
     </div>
     <p class="fine" id="archiveHint" hidden></p>
@@ -1215,6 +1217,28 @@
 <p class="sr-only" id="announcement" aria-live="polite"></p>
 
 <!-- ============================================================ DIALOGS -->
+<dialog id="printViewer" aria-labelledby="printTitle">
+  <div class="print-bar">
+    <span class="print-imprint" lang="sv"><svg viewBox="0 0 100 90" aria-hidden="true"><use href="#dala-mark"/></svg>Filmaffischer</span>
+    <button type="button" id="printPrev" aria-label="Previous film"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+    <span id="printPosition"></span>
+    <button type="button" id="printNext" aria-label="Next film"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+    <button type="button" id="printClose" aria-label="Close" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="print-page">
+    <div class="print-art" aria-hidden="true"></div>
+    <div class="print-info">
+      <div aria-live="polite" aria-atomic="true">
+        <p id="printAward"></p>
+        <h2 id="printTitle"></h2>
+        <p id="printFacts"></p>
+      </div>
+      <p id="printPremise"></p>
+      <p id="printSeen"></p>
+      <button type="button" id="printPick" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span></span></button>
+    </div>
+  </div>
+</dialog>
 <dialog class="lightbox" id="lightbox" aria-label="Movie image">
   <button class="btn" id="closeLight" type="button">Close image</button><img id="lightImg" alt="">
 </dialog>

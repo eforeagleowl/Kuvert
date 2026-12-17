@@ -251,9 +251,13 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
 - Forgiving search: accents, punctuation, roman numerals, initials ("lotr", "lotr2", "et"), run-together
   words, years ("zola 1937").
 - Decade coverage buttons (filter by decade), "98 winners, 155 nominees and 22 honorable mentions still to watch."
-- List or Posters (remembered): the same films as rows or as a grid of posters, where the poster opens
-  the film and the ring in its corner ticks it off. Wide screens add the director and the running time
-  to each row. A film found by what it's about shows its premise under the title.
+- The Library remembers the view for each list. **List** shows the director and running time on wide
+  screens and the premise for films found by subject. In **Posters**, open a poster to see the ticket
+  or use the ring in its corner to tick off the film.
+- **Illustrated** shows local prints even when posters are unavailable. Open a print and swipe across it
+  or use the arrows to browse the filtered results in order. **Pick for tonight** selects a film.
+  **Open ticket** shows a watched film's stub and preserves the current pick. The ring by the caption
+  marks a film watched. Dated watches add a postmark. The watched album keeps its own artwork setting.
 - "Use these filters for tonight's draw" shows once a filter narrows the list (or while it is on).
 - "Use these filters for tonight's draw", Back to tonight.
 - Rows: watched toggle, poster thumbnail when TMDB is connected (lazy, two at a time, stops after three

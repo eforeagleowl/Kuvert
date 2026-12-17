@@ -53,6 +53,22 @@ test("full-library export carries every list, personal data and safe preferences
   assert.deepEqual(await readLibraryBackup({ size: text.length, text: async () => text }), snapshot);
 });
 
+test("library restores remember the view for each list and merges keep the local choice", () => {
+  const { storage, built, custom } = library();
+  built.set({ listView: "posters" });
+  custom.set({ listView: "illustrated" });
+  const snapshot = exportLibrary(storage, { now });
+  const target = new MemoryStorage();
+  restoreLibrary(target, snapshot, { mode: "replace" });
+  assert.equal(storeFor(target).settings.listView, "illustrated");
+  target.removeItem(KEYS.activeList);
+  const local = storeFor(target);
+  assert.equal(local.settings.listView, "posters");
+  local.set({ listView: "illustrated" });
+  restoreLibrary(target, snapshot, { mode: "merge" });
+  assert.equal(storeFor(target).settings.listView, "illustrated");
+});
+
 test("restore validates the final list and every preference before making any writes", () => {
   const { storage } = library(), target = new MemoryStorage({ sentinel: "keep" });
   const snapshot = exportLibrary(storage, { now });

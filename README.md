@@ -46,6 +46,10 @@ and the films' posters from TMDB.</sub>
   the TMDB image when available, then **Show artwork** to return to the print. The choice lasts
   for this ticket only. Use **Library → Watched films → Illustrated** to collect the prints
   as stamps and turn on generated artwork for films outside this collection.
+- **Illustrated Library.** Choose **Library → Illustrated** and open a print full screen.
+  Swipe across the artwork or use the arrow keys to browse just the films in your results.
+  **Pick for tonight** puts the film on your ticket. Opening a watched film’s stub leaves
+  tonight’s pick in place. Each list remembers its view separately from the watched album.
 - **Your pace.** Choose Cinematic, Quick or Instant under **Settings → Sound and touch → Envelope reveal**.
   Reduced motion always gives you Instant. This browser remembers the speed, artwork choice and saved filters.
 - **The station.** A split-flap departure board makes the same draw: the board flips, a chime rings, and
@@ -54,7 +58,7 @@ and the films' posters from TMDB.</sub>
   and gold, and SEAGAL from Dark Territory, a rail depot with a green terminal and a radio dispatcher.
 - **Your watchthrough.** Mark films watched (the next day too: "Watched it" dates the film the night you
   drew it), rate them, say whether the winner deserved it, and rank your favorites: your stars put each
-  film in the ranking, and you fine-tune it. The Library holds the whole list, as rows or as posters, and lets
+  film in the ranking, and you fine-tune it. The Library holds the whole list and lets
   you tick off films you'd seen before Kuvert without a date, so they never skew your pace. Its search
   finds a film by its title, its year, a nickname, or a word for what it's about ("boxer", "shark").
   Stats show your pace, streaks and milestones, and give you your film year as a picture to share: the

@@ -36,6 +36,27 @@ test("reads the original app's browser save and writes the same progress back", 
   assert.deepEqual({ ...written, availability: null, providerDirectories: null }, { ...original, availability: null, providerDirectories: null });
 });
 
+test("Library views survive reloads without changing progress codes or writing the default", () => {
+  const store = makeStore();
+  const code = store.code();
+  assert.equal(store.settings.listView, "list");
+  for (const listView of ["illustrated", "posters", "list"]) {
+    store.set({ listView });
+    const saved = store.storage.getItem("kuvert:v4");
+    assert.equal(JSON.parse(saved).settings.listView, listView === "list" ? undefined : listView);
+    assert.equal(makeStore({ "kuvert:v4": saved }).settings.listView, listView);
+    assert.equal(store.code(), code);
+  }
+});
+
+test("an unknown Library view falls back to the list without losing other settings", () => {
+  const saved = JSON.parse(golden.builtin.full.browser);
+  saved.settings.listView = "unknown";
+  const store = makeStore({ "kuvert:v4": JSON.stringify(saved) });
+  assert.equal(store.settings.listView, "list");
+  assert.equal(store.settings.query, saved.settings.query);
+});
+
 test("moves the first app's browser save to kuvert:v4", () => {
   const seen = LOCAL_LEGACY_IDS.slice(0, 7).map((_, i) => i);
   const store = makeStore({ "envelope:v1": JSON.stringify({ seen, dates: { 2: "2024-05-06" } }) });

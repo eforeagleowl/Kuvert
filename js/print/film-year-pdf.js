@@ -59,10 +59,11 @@ export async function yearbookPDF({ data, p, includeNotes = false, plain = false
   const picks = highlights(p, data);
   const city = new Image();
   city.src = new URL("../../assets/film-year.svg", import.meta.url).href;
-  const faces = ["display", "mono", "body"];
+  const faces = ["display", "mono", "body"].map((name) => font(name, 28));
   const face = plain ? "body" : "hand", size = plain ? 18 : 23;
-  if (includeNotes === true && !plain) faces.push("hand");
-  await Promise.all([city.decode(), ...faces.map((face) => document.fonts.load(font(face, 28), "ÅÄÖéč"))]);
+  // Request the handwriting itself before measuring notes, including both cached Latin subsets.
+  if (includeNotes === true && !plain) faces.push("500 28px Caveat");
+  await Promise.all([city.decode(), ...faces.map((family) => document.fonts.load(family, " ÅÄÖéč"))]);
   const pages = [], canvas = document.createElement("canvas");
   canvas.width = W * 2;
   canvas.height = H * 2;

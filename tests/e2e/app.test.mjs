@@ -59,7 +59,9 @@ test("an evening: draw, mark watched, rate, undo", async () => {
   await page.waitForFunction((id) => window.kuvert.app.store.p.seen.has(id), id);
   await page.waitForFunction(() => /^1 of \d+ watched/.test(document.getElementById("tally").textContent));
   assert.match(await page.textContent("#tally"), /^1 of \d+ watched/);
-  assert.ok(await page.isVisible(".stamp-sedd"));
+  const postmark = page.locator(".ks-home .ks-mark");
+  assert.ok(await postmark.isVisible());
+  assert.match(await postmark.textContent(), /SEDD/);
 
   // Keys 1–5 rate the stub that's showing.
   await page.locator("body").press("4");

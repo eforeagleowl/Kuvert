@@ -1,10 +1,9 @@
 import { h } from "../ui/dom.js";
 import { decimal, LOCALE, plural, t } from "../i18n/index.js";
-import { runtimeOf } from "../state/film-year.js";
+import { runtimeOf, highlights, perPage } from "../state/film-year.js";
 import { validDate } from "../state/dates.js";
 import { cityFY, iconFY } from "./film-year-art.js";
 import { buttonFY, favoritesShelf, selectFY } from "./film-year-ui.js";
-import { highlights, perPage } from "./film-edition.js";
 
 const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1));
 const short = new Intl.DateTimeFormat(LOCALE, { month: "short" });

@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "2896a233474a";
+const VERSION = "6de53c47a3d5";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -92,8 +92,10 @@ const FILES = [
   "./js/print/editions/recent.js",
   "./js/print/editions/selections.js",
   "./js/print/editions/symbols.js",
+  "./js/print/film-year-pdf.js",
   "./js/print/horse-portrait.js",
   "./js/print/illustrated.js",
+  "./js/print/pages-pdf.js",
   "./js/print/paper.js",
   "./js/print/pictures.js",
   "./js/print/shapes.js",
@@ -164,6 +166,7 @@ const FILES = [
   "./js/views/film-journal.js",
   "./js/views/film-overview.js",
   "./js/views/film-year-art.js",
+  "./js/views/film-year-download.js",
   "./js/views/film-year-ui.js",
   "./js/views/film-year.js",
   "./js/views/filters.js",
@@ -189,6 +192,8 @@ const FILES = [
   "./assets/film-year-icons.svg",
   "./assets/film-year.svg",
   "./assets/fonts/anton-400-latin.woff2",
+  "./assets/fonts/caveat-latin-500-normal.woff2",
+  "./assets/fonts/caveat-latin-ext-500-normal.woff2",
   "./assets/fonts/courier-prime-400-latin-ext.woff2",
   "./assets/fonts/courier-prime-400-latin.woff2",
   "./assets/fonts/courier-prime-700-latin-ext.woff2",

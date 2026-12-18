@@ -73,6 +73,10 @@ and the films' posters from TMDB.</sub>
   genres and decades came up most. Select a bar to revisit those films in the journal. The calendar
   opens each evening’s tickets, including double bills. Turn the pages of **Yearbook** to browse
   your favorites and a year of illustrations. **All time** takes you to the full watchthrough.
+- **Film memories.** Open a film in **Journal** to jot down a thought or a favorite moment.
+  **My notes** collects what you wrote that year. **Yearbook** gives each favorite moment its own
+  illustrated page. Download a searchable A5 PDF of the year, even offline. Choose whether to include
+  your writing, in handwriting or plain type. The PDF leaves it out by default.
 - **Group night.** Add your friends' friend codes (one short line each, saying only which films they've
   watched), and the draw only picks films none of you has seen.
 - **Your own lists.** Import any film list, or bring your history in from Letterboxd.

@@ -1,7 +1,12 @@
 /* Mitt filmår. Each leaf is sized by the book, including in the narrow phone layout. */
 @layer pages {
   #kv-year .fy-book-wrap {
-    padding: 30px var(--gutter) 18px;
+    display: grid;
+    align-items: center;
+    justify-content: center;
+    grid-template-columns: minmax(0,420px) minmax(220px,280px);
+    gap: 6cqi;
+    padding: 42px var(--gutter) 30px;
     color: #fff0d2;
     background: #182d3d;
     text-align: center;
@@ -140,7 +145,7 @@
     text-transform: uppercase;
     letter-spacing: .1em;
   }
-  #kv-year .fy-book-wrap > .fy-steps {
+  #kv-year .fy-reader > .fy-steps {
     max-width: 420px;
     justify-content: space-between;
     margin: 25px auto 0;
@@ -148,6 +153,61 @@
   }
   #kv-year .fy-book-wrap .fy-step { border-color: #e7c28166; flex: none; }
   #kv-year .fy-book-wrap .fy-step:not(:disabled):hover { background: #efc5821f; }
+  #kv-year .fy-contents { text-align: left; }
+  #kv-year .fy-contents .fy-kicker { color: var(--brass); }
+  #kv-year .fy-contents h3 { font-size: 34px; margin: 12px 0 24px; }
+  #kv-year .fy-chapter {
+    width: 100%;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #f7eed836;
+    gap: 8px;
+    font-weight: 500;
+    font-size: 17px;
+  }
+  #kv-year .fy-chapter svg, #kv-year .fy-download svg { width: 20px; height: 20px; }
+  #kv-year .fy-chapter[aria-current], #kv-year .fy-chapter:hover { color: var(--brass); }
+  #kv-year .fy-chapter[aria-current] svg { width: 9px; height: 9px; background: currentColor; color: var(--brass); border-radius: 50%; margin-right: 5px; }
+  #kv-year .fy-download {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    gap: 11px;
+    color: var(--night);
+    background: var(--brass);
+    font-weight: 630;
+    min-height: 46px;
+    margin-top: 30px;
+    border-radius: 6px;
+  }
+  #kv-year .fy-download:hover { background: #ffda99; }
+  #kv-year .fy-book :focus-visible { outline-color: var(--print); }
+  #kv-year .fy-recollection > svg {
+    width: 62%;
+    aspect-ratio: 1.45;
+    margin: 2cqi auto 4cqi;
+    border: 4px solid #fffaf0;
+    box-shadow: 0 2px 5px #27200f40;
+    transform: rotate(-2.5deg);
+  }
+  #kv-year .fy-recollection h3 { font-size: max(19px,6cqi); }
+  #kv-year .fy-recollection time { display: block; margin-top: 1.5cqi; font-size: 14px; color: var(--quiet); }
+  #kv-year .fy-recollection .fy-ink { margin: 4cqi 0 1cqi; text-align: center; }
+  #kv-year .fy-recollection .fy-meta { justify-content: center; margin: 1cqi 0 3cqi; }
+  #fy-export .fy-consent { display: flex; gap: 12px; align-items: center; padding-top: 10px; }
+  #fy-export .fy-consent input { flex: none; }
+  #fy-export [role="status"]:empty { display: none; }
+  @container year (max-width:680px) {
+    #kv-year .fy-book-wrap { grid-template-columns: minmax(0,420px); padding-top: 24px; gap: 25px; }
+    #kv-year .fy-contents { border-top: 1px solid #f7eed836; padding-top: 15px; }
+    #kv-year .fy-contents .fy-kicker { display: none; }
+    #kv-year .fy-contents h3 { font-size: 25px; margin: 0 0 8px; }
+    #kv-year .fy-chapter { min-height: 44px; font-size: 16px; }
+    #kv-year .fy-download { width: 100%; margin-top: 20px; }
+  }
   @container issue (max-width: 355px) {
     #kv-year .fy-page .fy-mount { width: 74%; }
     #kv-year .fy-filmstrip :is(svg, i) { aspect-ratio: 1; }

@@ -1,7 +1,7 @@
 // The one place progress lives. Views read `store.p` and `store.settings`, and change them only through the
 // actions below. Every action saves, stamps the films it touched (for sync), announces a "change" event,
 // and returns the state from before it so the toast can offer Undo.
-import { validateProgress, validateMoods, restorePosterPaths, validDate, validListView } from "../compat/validate.js";
+import { validateProgress, validateMoods, restorePosterPaths, validDate, validListView, MAX_MOMENT } from "../compat/validate.js";
 import { stateData, browserSave, progressSignature } from "../compat/serialize.js";
 import { encodeCode } from "../compat/codes.js";
 import { KEYS } from "../compat/keys.js";
@@ -9,7 +9,7 @@ import { MOODS } from "../data/catalogue.js";
 import { DEFAULT_SETTINGS, AVAILABILITY_TTL, DIRECTORY_TTL, validTime, finishDeadlineFor, getUnits, pickUnit, nextSeriesPart, moodsFor } from "./draw.js";
 import { defaultWatchDate } from "./dates.js";
 import { earnedIds, computeMilestones, ratingOf, watchedFilms } from "./stats.js";
-import { emptyProgress, keepLocal, replace, bySync } from "./merge.js";
+import { emptyProgress, keepLocal, replace, bySync, updateReview } from "./merge.js";
 import { setFact } from "./diary.js";
 import { t } from "../i18n/index.js";
 
@@ -544,22 +544,20 @@ export class Store extends EventTarget {
   /** Stars for a film. A watched film's first stars also put it in your ranking, by those stars. */
   rate(id, rating) {
     this.reconcileStorage();
-    const note = this.p.reviews[id]?.note || "",
-      was = ratingOf(this.p, id);
-    if (rating || note) this.p.reviews[id] = { note, rating: rating || null };
-    else delete this.p.reviews[id];
+    const was = ratingOf(this.p, id);
+    updateReview(this.p, id, { rating: rating || null });
     const place = !!rating && this.p.seen.has(id) && !this.p.rankings.includes(id);
     if (place) this.p.rankings = insertByStars(this.p, this.p.rankings.filter((x) => this.p.seen.has(x)), id);
     this.touch(id, place && "$ranking");
     this.save("rating");
     return was;
   }
-  /** The note dialog: note, stars, and for winners the verdict and "should have won". */
-  saveReview(id, { note, rating, verdict, snub }) {
+  /** Leave fields the editor didn't supply in place, including a moment when editing the ticket's first line. */
+  saveReview(id, { note, moment, rating, verdict, snub }) {
     const undo = this.snapshot();
-    note = String(note || "").trim().slice(0, 500);
-    if (note || rating) this.p.reviews[id] = { note, rating: rating ?? null };
-    else delete this.p.reviews[id];
+    if (note !== undefined) note = String(note || "").trim().slice(0, 500);
+    if (moment !== undefined) moment = String(moment || "").trim().slice(0, MAX_MOMENT).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+    updateReview(this.p, id, { note, moment, rating });
     if (verdict !== undefined) {
       if (verdict) this.p.verdicts[id] = verdict;
       else delete this.p.verdicts[id];
@@ -771,7 +769,7 @@ export class Store extends EventTarget {
     const undo = this.snapshot();
     let n = 0;
     for (const [id, rating] of changes.ratings || []) {
-      this.p.reviews[id] = { note: this.p.reviews[id]?.note || "", rating };
+      updateReview(this.p, id, { rating });
       this.touch(id);
       n++;
     }

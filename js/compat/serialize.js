@@ -1,5 +1,5 @@
 // Writing saves in the exact shape the original app writes (key order included), so a backup, a code or
-// a browser save made here reads the same in either app. Only `stamps` is new, and old copies ignore it.
+// a browser save made here reads the same in either app. Old copies ignore stamps and favorite moments.
 import { checksum } from "./codes.js";
 import { validListView } from "./validate.js";
 
@@ -7,7 +7,7 @@ import { validListView } from "./validate.js";
  * Personal progress for one list. Sets hold film ids.
  * @typedef {{
  *   seen: Set<string>, dates: Record<string,string>, current: string|null, drawnOn: string|null,
- *   skipped: Set<string>, reviews: Record<string,{note:string,rating:number|null}>, recent: string[],
+ *   skipped: Set<string>, reviews: Record<string,{note:string,rating:number|null,moment?:string}>, recent: string[],
  *   moods: Record<string,string[]>, runtimes: Record<string,number>, rankings: string[],
  *   verdicts: Record<string,string>, lbx: Record<string,{rating:number|null,date:string|null}>,
  *   matches: Record<string,number>, shelf: Set<string>, snubs: Record<string,string>,

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newContext, nextProgress, openPage, problems, withoutShippedPosters } from "./helpers.mjs";
+import { readFile } from "node:fs/promises";
+import { newContext, nextProgress, openPage, problems, started, withoutShippedPosters } from "./helpers.mjs";
 
 const control = (key) => '#kv-year [data-key="fy-' + key + '"]';
 const casablanca = "1942-casablanca";
@@ -103,6 +104,100 @@ test("a Swedish phone can browse every film in a double bill and turn yearbook p
   assert.equal(await page.locator(".fy-entry").count(), 2);
   await page.click(control("all"));
   assert.ok(await page.isVisible("#statsMetrics"));
+  assert.deepEqual(await nextProgress(page), before);
+  assert.deepEqual(await problems(page), []);
+});
+
+test("journal writing survives a reload, filters by year and can be edited from the book", async (t) => {
+  const page = await history(t, true);
+  const click = (key) => page.click(control(key));
+  const text = "Åter på bio.\n<em>Vilken kväll!</em>";
+  const moment = "När alla sjunger.";
+  await click("journal");
+  await click("film-" + casablanca);
+  await click("edit");
+  await page.fill("#reviewNote", text);
+  await page.fill("#reviewMoment", moment);
+  await page.click("#saveReview");
+  await page.waitForSelector(".fy-moment");
+  assert.equal(await page.textContent(".fy-memory > .fy-ink"), text);
+  assert.equal(await page.locator(".fy-memory em").count(), 0);
+  await page.reload();
+  await started(page);
+  await page.selectOption("#fy-year", "2024");
+  await click("journal");
+  await click("notes");
+  assert.equal(await page.locator(".fy-entry").count(), 1);
+  assert.equal(await page.textContent(".fy-highlight"), moment);
+  await click("type");
+  assert.ok(await page.isVisible("#kv-year.fy-typeset"));
+  await click("film-" + casablanca);
+  await click("alternate");
+  assert.equal(await page.locator(".fy-film-day .fy-entry").count(), 2);
+  await click("book");
+  await click("jump-moments");
+  assert.equal(await page.textContent(".fy-recollection .fy-ink"), moment);
+  await click("edit");
+  assert.equal(await page.inputValue("#reviewNote"), text);
+  await page.fill("#reviewMoment", "");
+  await page.click("#saveReview");
+  await page.waitForSelector(".fy-filmstrip");
+  assert.equal(await page.locator(control("jump-moments")).count(), 0);
+  await page.click("#undoBtn");
+  await click("jump-moments");
+  assert.equal(await page.textContent(".fy-recollection .fy-ink"), moment);
+  await page.selectOption("#fy-year", "2023");
+  assert.equal(await page.locator(control("jump-moments")).count(), 0);
+  await click("journal");
+  assert.equal(await page.locator(control("notes")).count(), 0);
+  await click("film-1940-rebecca");
+  await click("edit");
+  assert.equal(await page.inputValue("#reviewMoment"), "");
+  assert.equal(await page.inputValue("#reviewNote"), "");
+  await page.click("#cancelReview");
+  assert.deepEqual(await problems(page), []);
+});
+
+test("a yearbook export only prints personal text by explicit choice, including its searchable layer", async (t) => {
+  const page = await history(t);
+  await page.evaluate(() => {
+    const { store } = window.kuvert.app;
+    store.saveReview("1940-rebecca", { note: "OutsideYear" });
+    store.saveReview("1942-casablanca", { note: "PrivateLine", moment: "PianoMoment" });
+    window.kuvert.app.render();
+    window.printed = [];
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      window.printed.push([String(args[0]), this.font]);
+      return draw.apply(this, args);
+    };
+  });
+  const before = await nextProgress(page);
+  await page.click(control("book"));
+  for (const personal of [true, false]) {
+    await page.click(control("pdf"));
+    assert.equal(await page.isChecked("#fy-include"), false);
+    assert.equal(await page.isVisible("#fy-plain"), false);
+    if (personal) {
+      await page.check("#fy-include");
+      await page.check("#fy-plain");
+    }
+    await page.evaluate(() => { window.printed.length = 0; });
+    const result = page.waitForEvent("download");
+    await page.click("#fy-export .btn-primary");
+    const file = await result;
+    assert.equal(file.suggestedFilename(), personal ? "Kuvert-2024-personal.pdf" : "Kuvert-2024.pdf");
+    const pdf = await readFile(await file.path(), "latin1");
+    assert.match(pdf, /^%PDF-/);
+    const rendered = await page.evaluate(() => window.printed);
+    for (const [phrase, expected] of [["Casablanca", true], ["OutsideYear", false], ["PrivateLine", personal], ["PianoMoment", personal]]) {
+      const marker = Buffer.from(phrase, "utf16le").swap16().toString("hex");
+      assert.equal(pdf.includes(marker), expected, "searchable: " + phrase);
+      assert.equal(rendered.some(([line]) => line.includes(phrase)), expected, "drawn: " + phrase);
+    }
+    if (personal) assert.doesNotMatch(rendered.find(([line]) => line.includes("PianoMoment"))[1], /Caveat/);
+    await page.waitForSelector("#fy-export", { state: "detached" });
+  }
   assert.deepEqual(await nextProgress(page), before);
   assert.deepEqual(await problems(page), []);
 });

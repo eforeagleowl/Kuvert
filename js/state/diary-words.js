@@ -55,6 +55,7 @@ export function say(turn, { catalog, diary, byId = null }) {
   else if (ticket) said = ticket.v ? (ticket.w ? t("Drew {title} instead of {other}", { title: title(ticket.v[0]), other: title(ticket.w[0]) }) : t("Drew {title}", { title: title(ticket.v[0]) })) : t("Put {title} back in the envelope", { title: title(ticket.w?.[0]) });
   else if (stars) said = stars.v ? t("Gave {title} {stars}", { title: title(film), stars: starText(stars.v) }) : t("Took the stars off {title}", { title: title(film) });
   else if (one("note")) said = one("note").v ? t("Wrote a line on {title}", { title: title(film) }) : t("Removed the line on {title}", { title: title(film) });
+  else if (one("moment")) said = one("moment").v ? t("Saved a favorite moment from {title}", { title: title(film) }) : t("Removed a favorite moment from {title}", { title: title(film) });
   else if (one("date")) said = one("date").v ? t("Dated {title}: {day}", { title: title(film), day: dateFull(one("date").v) }) : t("Took the date off {title}", { title: title(film) });
   else if (one("verdict")) said = one("verdict").v ? title(film) + ": " + t(VERDICT[one("verdict").v] || "not sure") : t("{title}: verdict cleared", { title: title(film) });
   else if (one("snub")) said = one("snub").v && one("snub").v !== "other" ? t("Named {other} over {title}", { other: title(one("snub").v), title: title(film) }) : t("Changed what should have won over {title}", { title: title(film) });

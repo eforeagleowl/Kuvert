@@ -36,6 +36,10 @@ export function validDate(s) {
 export function validRating(r) {
   return r === null || r === undefined || (typeof r === "number" && Number.isInteger(r * 2) && r >= 0.5 && r <= 5);
 }
+export const MAX_MOMENT = 240;
+export function validMoment(value) {
+  return typeof value === "string" && value.length <= MAX_MOMENT;
+}
 export function validPosterPath(path) {
   return typeof path === "string" && /^\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/.test(path);
 }
@@ -160,10 +164,12 @@ export function validateExtras(d, ctx) {
       Array.isArray(r) ||
       typeof r.note !== "string" ||
       r.note.length > 500 ||
+      (r.moment !== undefined && !validMoment(r.moment)) ||
       !validRating(r.rating)
     )
       throw Error("Invalid movie note or rating.");
     clean[id] = { note: r.note, rating: r.rating };
+    if (r.moment?.trim()) clean[id].moment = r.moment.trim();
   }
   return {
     skipped: new Set(skip),

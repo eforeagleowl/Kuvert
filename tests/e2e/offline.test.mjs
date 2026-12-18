@@ -114,12 +114,19 @@ test("Kuvert starts offline after one visit", async () => {
     await page.evaluate(() => {
       const { store, router } = window.kuvert.app;
       store.markSeen("1942-casablanca", true, { date: "2024-02-29" });
+      store.saveReview("1942-casablanca", { moment: "The piano." });
       return router.show("stats");
     });
     await page.waitForFunction(() => document.querySelector("#kv-year .fy-city")?.naturalWidth > 0);
     await page.waitForSelector('.fy-favs [data-block="1942-casablanca"]');
     await page.click('[data-key="fy-book"]');
     await page.waitForSelector(".fy-book .illustrated-film");
+    await page.click('[data-key="fy-pdf"]');
+    await page.check("#fy-include");
+    const saved = page.waitForEvent("download");
+    await page.click("#fy-export .btn-primary");
+    assert.equal((await saved).suggestedFilename(), "Kuvert-2024-personal.pdf");
+    assert.equal(await page.evaluate(() => document.fonts.check("500 28px Caveat")), true);
     assert.deepEqual(errors, []);
   } finally {
     await close();

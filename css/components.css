@@ -525,6 +525,40 @@
     flex-wrap: wrap;
     gap: 0 var(--s-4);
   }
+  #reviewDialog {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    overflow-wrap: anywhere;
+  }
+  #reviewDialog .review-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .review-label span:last-child {
+    white-space: nowrap;
+    font: 400 13px / 1.4 var(--font-mono);
+  }
+  html:not([data-mode="seagal"], [data-mode="giga"]) #reviewDialog textarea {
+    --ruled: color-mix(in oklab, var(--ink) 18%, transparent);
+    background: repeating-linear-gradient(transparent 0 27px, var(--ruled) 27px 28px) 0 8px / 100% 28px local, var(--paper);
+    color: var(--ink);
+    caret-color: var(--ink);
+    padding: 8px 15px;
+    line-height: 28px;
+    font-size: 17px;
+    border-radius: 4px;
+    resize: vertical;
+  }
+  html:not([data-mode="seagal"], [data-mode="giga"]) #reviewDialog textarea::placeholder { color: var(--ink-2); opacity: 1; }
+  #reviewDialog textarea:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  #reviewDialog :is(.row, .fine) { margin: 0; }
+  #reviewDialog .verdict-field { min-width: 0; }
+  #reviewDialog .should-won { flex-wrap: wrap; }
+  #reviewDialog .should-won select { min-width: 0; }
   .plain-list {
     margin: var(--s-2) 0 0;
     padding-left: var(--s-5);

@@ -1334,8 +1334,10 @@
   <h2 id="reviewTitle">Your movie note</h2>
   <p class="field-label" id="reviewRatingLabel" data-sg="Threat level (optional)">Your rating (optional)</p>
   <div class="row"><div id="reviewStars"></div><button class="link" id="reviewClear" type="button">Clear</button></div>
-  <label class="field" for="reviewNote"><span data-sg="Field notes (optional)">Your thoughts (optional)</span></label>
-  <textarea id="reviewNote" maxlength="500" rows="4" placeholder="What stayed with you?"></textarea>
+  <label class="review-label" for="reviewNote"><span data-sg="Field notes (optional)">Your thoughts (optional)</span><span id="reviewNoteCount" aria-hidden="true"></span></label>
+  <textarea id="reviewNote" maxlength="500" rows="3" placeholder="What stayed with you?" dir="auto"></textarea>
+  <label class="review-label" for="reviewMoment"><span>Favorite moment (optional)</span><span id="reviewMomentCount" aria-hidden="true"></span></label>
+  <textarea id="reviewMoment" maxlength="240" rows="2" placeholder="A scene, a line, a look…" dir="auto"></textarea>
   <fieldset id="reviewVerdict" class="verdict-field" hidden>
     <legend id="reviewVerdictLegend">Deserved the win?</legend>
     <label><input type="radio" name="reviewVerdict" value="yes"> Yes</label>
@@ -1344,7 +1346,7 @@
     <label><input type="radio" name="reviewVerdict" value=""> Skip</label>
     <label class="should-won" id="reviewShouldWrap" hidden>Should have won <select id="reviewShould"></select></label>
   </fieldset>
-  <p class="fine">Up to 500 characters. Included in your progress backups.</p>
+  <p class="fine">Your notes and moments are included in progress backups.</p>
   <div class="row">
     <button class="btn btn-primary" id="saveReview" type="button" data-sg="File report">Save note</button>
     <button class="btn btn-quiet" id="cancelReview" type="button">Cancel</button>

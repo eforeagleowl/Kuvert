@@ -45,6 +45,15 @@ export function cloneProgress(p) {
   };
 }
 
+// The journal, a change of stars, a Letterboxd import and a step back each change just
+// their own fields. Keep the original two-field save shape until a moment is written.
+export function updateReview(p, id, changes) {
+  const previous = p.reviews[id];
+  const { note = previous?.note ?? "", rating = previous?.rating ?? null, moment = previous?.moment } = changes;
+  if (note || rating || moment) p.reviews[id] = { note, rating, ...(moment ? { moment } : {}) };
+  else delete p.reviews[id];
+}
+
 function details(local, other) {
   return {
     runtimes: { ...other.runtimes, ...local.runtimes },

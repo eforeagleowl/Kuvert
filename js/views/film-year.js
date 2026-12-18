@@ -6,12 +6,12 @@ import { titleParts } from "../i18n/titles.js";
 import { dateFull } from "../state/dates.js";
 import { metadataFor } from "../state/facts.js";
 import { ratingOf, stampValue } from "../state/stats.js";
-import { filmYear, runtimeOf } from "../state/film-year.js";
+import { filmYear, runtimeOf, highlights, perPage } from "../state/film-year.js";
 import { iconFY } from "./film-year-art.js";
 import { buttonFY, mountFY, selectFY } from "./film-year-ui.js";
 import { overview } from "./film-overview.js";
-import { journal } from "./film-journal.js";
-import { edition, highlights, perPage } from "./film-edition.js";
+import { journal, hasWriting, memory } from "./film-journal.js";
+import { edition } from "./film-edition.js";
 
 const tabs = [
   ["overview", t("Overview"), "chart"],
@@ -42,13 +42,23 @@ export class FilmYear {
     if (this.data?.year !== data.year || !data.films.length) {
       this.month = data.months.findLastIndex((m) => m.length);
       this.page = 0;
-      this.group = this.selected = this.day = null;
+      this.group = this.selected = this.day = this.notesOnly = null;
       if (!data.films.length) this.view = "overview";
     }
     this.data = data;
     if (this.month < 0 && data.films.length) this.month = data.months.findLastIndex((m) => m.length);
     if (this.group) this.group = data.groups[this.kind].find((g) => g.label === this.group.label);
-    if (this.selected && !this.readingList().includes(this.selected)) this.selected = null;
+    // Saving a note can also change a rating or remove the last written line.
+    // Keep the film open in its own month if it just left the current selection.
+    if (this.selected && !this.readingList().includes(this.selected)) {
+      const month = data.months.findIndex((m) => m.includes(this.selected));
+      if (month < 0) this.selected = null;
+      else {
+        this.group = this.notesOnly = null;
+        this.month = month;
+        this.view = "journal";
+      }
+    }
     this.paint();
   }
 
@@ -74,17 +84,27 @@ export class FilmYear {
     const { app, data, selected, group, month, day, page } = this;
     const active = this.root.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     const onFilm = (f) => this.inspect(f);
+    this.root.classList.toggle("fy-typeset", !!this.typeset);
+    const typeSwitch = () => buttonFY("type", "fy-textlink", () => {
+      this.typeset = !this.typeset;
+      this.paint();
+    }, this.typeset ? t("Use handwriting") : t("Use plain type"));
     let pane;
-    if (selected) pane = this.detail(selected);
+    if (selected) pane = this.detail(selected, typeSwitch);
     else if (this.view === "overview") pane = overview(this);
     else if (this.view === "book") {
-      pane = edition({ app, data, page, onFilm,
+      pane = edition({ app, data, page, onFilm, typeSwitch, plain: !!this.typeset,
         onMonth: (i) => this.openMonth(i),
-        onPage: (i) => { this.page = i; this.paint(); },
+        onPage: (i, jump = false) => {
+          this.page = i;
+          this.paint(jump ? "fy-nextpage" : null, jump);
+        },
       });
     } else {
       pane = journal({
-        app, data, month, day, group, calendar: this.view === "calendar", onFilm,
+        app, data, month, day, group, calendar: this.view === "calendar", onFilm, typeSwitch,
+        notes: this.notes(), notesOnly: this.notesOnly,
+        onNotes: () => { this.notesOnly = !this.notesOnly; this.paint("fy-notes", true); },
         onDay: (date) => { this.day = date; },
         onMonth: (i) => { this.month = i; this.day = null; this.paint(); },
         onBack: () => { this.group = null; this.view = "overview"; this.paint(this.sourceKey); },
@@ -106,7 +126,7 @@ export class FilmYear {
   open(view, page = 0) {
     this.view = view;
     this.page = page;
-    this.group = this.selected = this.day = null;
+    this.group = this.selected = this.day = this.notesOnly = null;
     this.paint("fy-" + view, true);
   }
   openMonth(index) {
@@ -120,12 +140,16 @@ export class FilmYear {
     this.view = "journal";
     this.paint("fy-back", true);
   }
+  notes() {
+    const { reviews } = this.app.store.p;
+    return this.data.films.filter((f) => hasWriting(reviews[f.id]));
+  }
   readingList() {
     if (this.view === "overview" || this.view === "book") {
       const films = highlights(this.app.store.p, this.data).films;
       return this.view === "overview" ? films.slice(0, perPage) : films;
     }
-    const list = this.group?.films || this.data.months[this.month] || [];
+    const list = this.notesOnly ? this.notes() : this.group?.films || this.data.months[this.month] || [];
     return this.view === "calendar" ? list : [...list].reverse();
   }
   inspect(f) {
@@ -140,7 +164,7 @@ export class FilmYear {
     this.paint("fy-film-" + f.id);
   }
 
-  detail(f) {
+  detail(f, typeSwitch) {
     const { store, stage } = this.app, p = store.p;
     const list = this.readingList(), index = list.indexOf(f);
     const step = (n, label) => {
@@ -171,8 +195,9 @@ export class FilmYear {
               const date = p.dates[f.id];
               this.month = Number(date.slice(5, 7)) - 1;
               this.view = alternate;
-              this.group = null;
+              this.group = this.notesOnly = null;
               this.back();
-            }, alternate === "calendar" ? t("Calendar") : t("Journal"), iconFY("arrow"))))));
+            }, alternate === "calendar" ? t("Calendar") : t("Journal"), iconFY("arrow"))))),
+      memory(this.app, f, typeSwitch));
   }
 }

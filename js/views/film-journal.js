@@ -1,5 +1,5 @@
 // Two views of the same dated watches. Opening a year or a month never changes the watch date.
-import { h } from "../ui/dom.js";
+import { h, icon } from "../ui/dom.js";
 import { LOCALE, decimal, plural, t } from "../i18n/index.js";
 import { illustratedFilm } from "../print/illustrated.js";
 import { dateFull, isoToDate } from "../state/dates.js";
@@ -23,26 +23,50 @@ function summary(p, films) {
   return facts.join(" · ");
 }
 
-function heading({ app, data, month, calendar, group, onMonth, onBack }, films) {
+export const hasWriting = (review) => !!(review?.note || review?.moment);
+
+export function memory(app, f, typeSwitch) {
+  const review = app.store.p.reviews[f.id];
+  const written = hasWriting(review);
+  const edit = buttonFY("edit", "fy-textlink", () => app.dialogs.editReview(f.id),
+    icon("note"), written ? t("Edit note") : t("Add a note"));
+  return h("section", { class: "fy-memory" },
+    h("div", { class: "fy-row" },
+      h("h3", { text: t("My note") }),
+      h("div", { class: "fy-meta" }, written && typeSwitch(), edit)),
+    !written && h("p", { class: "fy-sub", text: t("Write down a thought or a favorite moment from this film.") }),
+    review?.note && h("p", { class: "fy-ink", dir: "auto", text: review.note }),
+    review?.moment && h("div", { class: "fy-moment" },
+      h("h4", { class: "fy-kicker" }, icon("film"), t("Favorite moment")),
+      h("p", { class: "fy-ink", dir: "auto", text: review.moment })));
+}
+
+function heading({ app, data, month, calendar, group, onMonth, onBack, notes, notesOnly, onNotes, typeSwitch }, films) {
   const picker = () => selectFY("fy-month", "fy-monthpick", t("Select month"),
     data.months.map((_, i) => [i, monthName.format(new Date(2000, i, 1))]), month, (m) => onMonth(Number(m)));
   const step = (delta, key, label) => h("button", {
     type: "button", class: "fy-step", dataset: { key }, attrs: { "aria-label": label },
     disabled: month + delta < 0 || month + delta > 11, on: { click: () => onMonth(month + delta) },
   }, iconFY("arrow", delta < 0 ? "fy-rev" : ""));
-  const controls = group
-    ? buttonFY("back", "fy-textlink", () => onBack(), iconFY("arrow", "fy-rev"), t("Overview"))
-    : h("div", { class: "fy-steps" }, step(-1, "fy-prev-month", t("Previous month")), step(1, "fy-next-month", t("Next month")));
+  const controls = h("div", { class: "fy-journal-tools" },
+    group ? buttonFY("back", "fy-textlink", onBack, iconFY("arrow", "fy-rev"), t("Overview")) : [
+      notesOnly && typeSwitch(),
+      !calendar && (notesOnly || notes.length > 0) && buttonFY("notes", "fy-textlink", onNotes,
+        icon(notesOnly ? "calendar" : "note"), notesOnly ? t("By month") : t("My notes ({n})", { n: notes.length })),
+      !notesOnly && h("div", { class: "fy-steps" }, step(-1, "fy-prev-month", t("Previous month")), step(1, "fy-next-month", t("Next month"))),
+    ]);
   return h("div", { class: "fy-heading" },
     h("div", {},
       h("div", { class: "fy-kicker", lang: "sv" }, iconFY("crowns"), calendar ? "Filmkalender" : "Filmdagbok", " · ", data.year),
-      h("h2", {}, group ? group.label : picker()),
+      h("h2", {}, group ? group.label : notesOnly ? t("My notes") : picker()),
       h("div", { class: "fy-issue", text: summary(app.store.p, films) })),
     controls);
 }
 
-function entry({ app, onFilm }, f) {
+function entry({ app, onFilm, notesOnly }, f) {
   const p = app.store.p, date = p.dates[f.id], d = isoToDate(date);
+  const review = p.reviews[f.id];
+  const preview = review?.note || review?.moment;
   const rating = ratingOf(p, f.id), minutes = runtimeOf(p, f);
   const facts = [f.y, metadataFor(f.id)?.director, minutes && duration(minutes)].filter(Boolean);
   return h("button", {
@@ -51,7 +75,11 @@ function entry({ app, onFilm }, f) {
   },
     h("time", { class: "fy-date", dateTime: date }, h("b", { text: d.getDate() }), shortMonth.format(d).replace(/\.$/, "")),
     illustratedFilm(f),
-    h("span", {}, h("span", { class: "fy-name", text: f.t }), h("span", { class: "fy-sub", text: facts.join(" · ") })),
+    h("span", { class: "fy-entry-text" },
+      h("span", { class: "fy-name", text: f.t }),
+      h("span", { class: "fy-sub", text: facts.join(" · ") }),
+      preview && h("span", { class: "fy-excerpt fy-ink", dir: "auto", text: preview }),
+      notesOnly && review?.moment && review.note && h("span", { class: "fy-excerpt fy-ink fy-highlight", dir: "auto", text: review.moment })),
     h("span", { class: "fy-rating" }, rating ? [
       h("span", { attrs: { "aria-hidden": "true" } }, h("span", { class: "fy-stars", text: "★" }), " ", stampValue(rating)),
       h("span", { class: "sr-only", text: t("{n} stars", { n: decimal(rating) }) }),
@@ -121,9 +149,9 @@ function calendarGrid(view, films) {
 }
 
 export function journal(view) {
-  const films = view.group?.films ?? view.data.months[view.month];
+  const films = view.notesOnly ? view.notes : view.group?.films ?? view.data.months[view.month];
   return h("section", { class: "fy-post" },
     heading(view, films),
-    !films.length && h("p", { class: "fy-empty-month", text: t("No films watched this month.") }),
+    !films.length && h("p", { class: "fy-empty-month", text: view.notesOnly ? t("No notes for this year yet.") : t("No films watched this month.") }),
     view.calendar ? calendarGrid(view, films) : [...films].reverse().map((f) => entry(view, f)));
 }

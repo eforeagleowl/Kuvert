@@ -24,10 +24,11 @@
 //   f  the film, or "$current" (tonight's ticket), "$ranking", "$letter:<id>"
 //   k  which fact (FIELDS, "ticket", "rank", "order", "letter", "opened")
 //   v  what it became, w what it was: left out when that is nothing
-import { emptyProgress } from "./merge.js";
+import { validMoment } from "../compat/validate.js";
+import { emptyProgress, updateReview } from "./merge.js";
 
 /** What can be said of one film. */
-export const FIELDS = ["seen", "date", "skipped", "stars", "note", "verdict", "snub", "shelf", "moods", "lbx"];
+export const FIELDS = ["seen", "date", "skipped", "stars", "note", "moment", "verdict", "snub", "shelf", "moods", "lbx"];
 /**
  * Kinds of turn. The first seven are the store's own (what it says when it saves); the rest are turns nobody
  * took on this device just now, and they are never stepped back: what was there before the diary, what
@@ -62,6 +63,7 @@ export function factsOf(p) {
   for (const [id, r] of Object.entries(p.reviews)) {
     if (Number.isFinite(r?.rating) && r.rating > 0) film(id).stars = r.rating;
     if (r?.note) film(id).note = r.note;
+    if (r?.moment) film(id).moment = r.moment;
   }
   for (const [id, v] of Object.entries(p.verdicts)) if (v) film(id).verdict = v;
   for (const [id, v] of Object.entries(p.snubs)) if (v) film(id).snub = v;
@@ -132,14 +134,13 @@ export const inverse = ({ f, k, v, w }) => ({ f, k, ...(w !== undefined ? { v: w
 /** One of the diary's changes made to a save's progress (js/state/store.js: amend). */
 export function setFact(p, { f, k, v }) {
   const on = !(v === undefined || v === null || v === false || v === "");
-  const review = () => p.reviews[f] || { note: "", rating: null };
-  const put = (r) => (r.note || r.rating ? (p.reviews[f] = r) : delete p.reviews[f]);
   if (k === "seen") on ? p.seen.add(f) : p.seen.delete(f);
   else if (k === "skipped") on ? p.skipped.add(f) : p.skipped.delete(f);
   else if (k === "shelf") on ? p.shelf.add(f) : p.shelf.delete(f);
   else if (k === "date") on ? (p.dates[f] = v) : delete p.dates[f];
-  else if (k === "stars") put({ ...review(), rating: on ? v : null });
-  else if (k === "note") put({ ...review(), note: on ? v : "" });
+  else if (k === "stars") updateReview(p, f, { rating: on ? v : null });
+  else if (k === "note") updateReview(p, f, { note: on ? v : "" });
+  else if (k === "moment") updateReview(p, f, { moment: on ? v : "" });
   else if (k === "verdict") on ? (p.verdicts[f] = v) : delete p.verdicts[f];
   else if (k === "snub") on ? (p.snubs[f] = v) : delete p.snubs[f];
   else if (k === "moods") Array.isArray(v) ? (p.moods[f] = [...v]) : delete p.moods[f];
@@ -182,7 +183,15 @@ export function cleanEntry(e) {
   if (!Number.isFinite(e.t) || e.t < 0 || typeof e.f !== "string" || !e.f || e.f.length > 200 || typeof e.k !== "string" || e.k.length > 12) return null;
   const out = { i: e.i, t: Math.floor(e.t), n: typeof e.n === "string" && e.n.length <= 26 ? e.n : e.i, a: typeof e.a === "string" && e.a.length <= 20 ? e.a : "progress", f: e.f, k: e.k };
   if (typeof e.u === "string" && e.u.length <= 26) out.u = e.u;
-  for (const side of ["v", "w"]) if (e[side] !== undefined && e[side] !== null && JSON.stringify(e[side]).length <= 6000) out[side] = e[side];
+  for (const side of ["v", "w"]) {
+    const value = e[side];
+    if (value == null) continue;
+    if (e.k === "moment") {
+      // A step back can put either side of an imported entry into the save.
+      if (!validMoment(value)) return null;
+      if (value.trim()) out[side] = value.trim();
+    } else if (JSON.stringify(value).length <= 6000) out[side] = value;
+  }
   return out;
 }
 

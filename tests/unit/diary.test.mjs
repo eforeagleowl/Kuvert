@@ -34,6 +34,31 @@ function agrees({ store, diary }, note = "") {
 }
 const FILMS = ["1942-casablanca", "1927-wings", "1972-the-godfather", "1976-rocky", "1939-gone-with-the-wind", "1994-forrest-gump", "1950-all-about-eve", "1962-lawrence-of-arabia"];
 
+test("the diary restores the favorite moment independently of a note and rating", () => {
+  const id = FILMS[0], d = device();
+  d.store.markSeen(id, true);
+  d.later();
+  d.store.saveReview(id, { moment: "The fog." });
+  const first = d.clock.t;
+  d.later();
+  d.store.saveReview(id, { note: "Play it again.", rating: 4.5 });
+  d.later();
+  d.store.saveReview(id, { moment: "" });
+  const again = device(d.storage);
+  assert.deepEqual(again.diary.progressAt(first).reviews[id], { note: "", rating: null, moment: "The fog." });
+  assert.deepEqual(again.store.p.reviews[id], { note: "Play it again.", rating: 4.5 });
+  for (const expected of [{ note: "Play it again.", rating: 4.5, moment: "The fog." }, { note: "", rating: null, moment: "The fog." }, undefined]) {
+    again.later();
+    assert.ok(again.diary.stepBack());
+    assert.deepEqual(again.store.p.reviews[id], expected);
+    agrees(again);
+  }
+  const entry = { i: "aa-1", t: 5, f: id, k: "moment" };
+  assert.equal(cleanEntry({ ...entry, w: " The fog. " }).w, "The fog.");
+  assert.equal(cleanEntry({ ...entry, v: {} }), null);
+  assert.equal(cleanEntry({ ...entry, w: "a".repeat(241) }), null);
+});
+
 test("every action is written down as it happens: drew, watched, starred, set aside", () => {
   const d = device();
   assert.deepEqual(d.diary.entries, [], "an empty save has nothing from before");

@@ -81,12 +81,18 @@ export class Dialogs {
 
   // ---------------------------------------------------------------- your note
   wireReview() {
+    for (const field of [$("reviewNote"), $("reviewMoment")]) {
+      field.addEventListener("input", () => this.countReview(field));
+    }
     this.reviewStars = new StarSlider($("reviewStars"), { label: t("Your rating"), size: "md", onChange: (v) => this.setReviewStars(v) });
     $("reviewStars").setAttribute("aria-labelledby", "reviewRatingLabel");
     $("reviewClear").addEventListener("click", () => this.setReviewStars(null));
     for (const r of document.querySelectorAll('input[name="reviewVerdict"]')) r.addEventListener("change", () => this.syncReviewShould());
     $("saveReview").addEventListener("click", () => this.saveReview());
     $("cancelReview").addEventListener("click", () => $("reviewDialog").close());
+  }
+  countReview(field) {
+    $(field.id + "Count").textContent = field.value.length + " / " + field.maxLength;
   }
   setReviewStars(v) {
     this.reviewStars.setValue(v);
@@ -107,6 +113,9 @@ export class Dialogs {
     for (const r of document.querySelectorAll('input[name="reviewVerdict"]')) r.checked = r.value === (p.verdicts[id] || "");
     this.syncReviewShould();
     $("reviewNote").value = p.reviews[id]?.note || "";
+    $("reviewMoment").value = p.reviews[id]?.moment || "";
+    this.countReview($("reviewNote"));
+    this.countReview($("reviewMoment"));
     $("reviewDialog").showModal();
   }
   // "Should have won" appears when the verdict is No.
@@ -120,12 +129,13 @@ export class Dialogs {
     const verdictShown = !$("reviewVerdict").hidden;
     const undo = this.store.saveReview(this.reviewId, {
       note: $("reviewNote").value,
+      moment: $("reviewMoment").value,
       rating: this.reviewRating ?? null,
       verdict: verdictShown ? document.querySelector('input[name="reviewVerdict"]:checked')?.value || "" : undefined,
       snub: $("reviewShould").value,
     });
     $("reviewDialog").close();
-    this.app.toast.show(t("Your movie note was saved."), undo);
+    this.app.toast.show(this.store.dirty ? t("Unsaved changes · Save progress to keep them") : t("Your movie note was saved."), undo);
   }
 
   // ---------------------------------------------------------------- mood tags

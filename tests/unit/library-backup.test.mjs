@@ -17,7 +17,7 @@ function library() {
   const storage = new MemoryStorage();
   const built = storeFor(storage);
   built.markSeen("1942-casablanca", true);
-  built.saveReview("1942-casablanca", { note: "Play it again", rating: 4.5 });
+  built.saveReview("1942-casablanca", { note: "Play it again", moment: "The fog.", rating: 4.5 });
   built.set({ country: "SE" });
   const definition = buildListDefinition({ id: "winter", name: "Winter nights", films: [{ title: "Persona", year: 1966 }, { title: "The Seventh Seal", year: 1957 }] });
   storage.setItem(KEYS.lists, JSON.stringify({ winter: definition }));
@@ -44,6 +44,7 @@ test("full-library export carries every list, personal data and safe preferences
   assert.equal(snapshot.activeList, "winter");
   assert.deepEqual(snapshot.lists.find((x) => x.id === "builtin").progress.seen, ["1942-casablanca"]);
   assert.equal(snapshot.lists.find((x) => x.id === "builtin").progress.reviews["1942-casablanca"].note, "Play it again");
+  assert.equal(snapshot.lists.find((x) => x.id === "builtin").progress.reviews["1942-casablanca"].moment, "The fog.");
   assert.equal(snapshot.lists.find((x) => x.id === "winter").definition.films.length, 2);
   assert.equal(snapshot.preferences[KEYS.lang], "sv");
   assert.equal(snapshot.groups.winter.people[0].name, "Alva");
@@ -64,6 +65,7 @@ test("library restores remember the view for each list and merges keep the local
   target.removeItem(KEYS.activeList);
   const local = storeFor(target);
   assert.equal(local.settings.listView, "posters");
+  assert.equal(local.p.reviews["1942-casablanca"].moment, "The fog.");
   local.set({ listView: "illustrated" });
   restoreLibrary(target, snapshot, { mode: "merge" });
   assert.equal(storeFor(target).settings.listView, "illustrated");

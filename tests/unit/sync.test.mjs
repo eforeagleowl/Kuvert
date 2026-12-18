@@ -49,6 +49,7 @@ test("two devices stay in step, and an un-mark sticks through a merge", async ()
   assert.equal(a.sync.cfg.gistId, b.sync.cfg.gistId, "both find the same gist");
 
   a.store.markSeen("1942-casablanca", true);
+  a.store.saveReview("1942-casablanca", { moment: "The fog." });
   a.store.markSeen("1927-wings", true);
   await a.sync.syncNow(); // upload
   // B has never synced, so it merges (as in the original app); nothing of its own to lose.
@@ -69,6 +70,11 @@ test("two devices stay in step, and an un-mark sticks through a merge", async ()
   const back = await a.sync.syncNow(); // only B changed since A's last sync: A takes it
   assert.equal(back.applied, "replace");
   assert.deepEqual([...a.store.p.seen].sort(), [...b.store.p.seen].sort(), "A ends up the same");
+  assert.deepEqual(a.store.p.reviews["1942-casablanca"], { note: "", rating: 5, moment: "The fog." });
+  a.store.saveReview("1942-casablanca", { moment: "" });
+  await a.sync.syncNow();
+  await b.sync.syncNow();
+  assert.deepEqual(b.store.p.reviews["1942-casablanca"], { note: "", rating: 5 });
 });
 
 test("sync errors read like the original app's", async () => {

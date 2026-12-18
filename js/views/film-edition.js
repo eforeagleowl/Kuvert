@@ -1,24 +1,14 @@
 // The yearbook follows the active list. Opening a month or a print lets the reader
 // revisit those watches without changing the list, their ranking or tonight's pick.
-import { h } from "../ui/dom.js";
+import { h, icon } from "../ui/dom.js";
+import { dateFull } from "../state/dates.js";
+import { highlights, perPage } from "../state/film-year.js";
 import { LOCALE, plural, t } from "../i18n/index.js";
 import { illustratedFilm } from "../print/illustrated.js";
 import { ratingOf } from "../state/stats.js";
 import { cityFY, iconFY } from "./film-year-art.js";
-import { favoritesShelf } from "./film-year-ui.js";
-
-export const perPage = 5;
-
-// Give every five-star film a place. Before the first five, use the best ratings
-// available, or show the latest watches when the reader hasn't rated a film yet.
-export function highlights(p, data) {
-  if (data.favorites.length) return { title: t("Five-star films"), films: data.favorites };
-  const latest = [...data.films].reverse();
-  const rated = latest.filter((f) => ratingOf(p, f.id) != null);
-  if (!rated.length) return { title: t("Recent films"), films: latest.slice(0, perPage) };
-  rated.sort((a, b) => ratingOf(p, b.id) - ratingOf(p, a.id));
-  return { title: t("Top rated"), films: rated.slice(0, perPage) };
-}
+import { buttonFY, favoritesShelf } from "./film-year-ui.js";
+import { downloadYear } from "./film-year-download.js";
 
 function cover({ films, year, minutes, missing }, picks) {
   const prints = picks.length > 2 ? [picks[0], picks[1], picks.at(-1)] : picks;
@@ -50,18 +40,32 @@ function indexPage(p, months, onMonth) {
   }));
 }
 
-export function edition({ app, data, page, onPage, onMonth, onFilm }) {
+function momentPage(app, film, typeSwitch) {
+  const p = app.store.p;
+  return h("div", { class: "fy-recollection" },
+    illustratedFilm(film),
+    h("h3", { text: film.t }),
+    h("time", { dateTime: p.dates[film.id], text: dateFull(p.dates[film.id]) }),
+    h("p", { class: "fy-ink", dir: "auto", text: p.reviews[film.id].moment }),
+    h("div", { class: "fy-meta" }, typeSwitch(),
+      buttonFY("edit", "fy-textlink", () => app.dialogs.editReview(film.id), t("Edit note"))));
+}
+
+export function edition({ app, data, page, onPage, onMonth, onFilm, typeSwitch, plain }) {
   const p = app.store.p;
   const picks = highlights(p, data);
-  const last = 1 + Math.ceil(picks.films.length / perPage);
+  const moments = data.films.filter((f) => p.reviews[f.id]?.moment);
+  const firstMoment = 1 + Math.ceil(picks.films.length / perPage);
+  const last = firstMoment + moments.length;
   const current = Math.min(page, last);
-  const title = current === 0 ? t("Cover") : current === last ? t("Twelve months") : picks.title;
+  const moment = moments[current - firstMoment];
+  const title = current === 0 ? t("Cover") : current === last ? t("Twelve months") : moment ? t("Favorite moment") : picks.title;
   const tiles = picks.films.slice((current - 1) * perPage, current * perPage);
   const leaf = current === 0 ? cover(data, picks.films) : h("div", { class: "fy-page" },
     h("div", { class: "fy-book-tag", text: "Kuvert · " + data.year }),
     h("h2", { text: title }),
-    current === last ? indexPage(p, data.months, onMonth) : favoritesShelf(app, tiles, onFilm),
-    current !== last && tiles.length <= 3 ? cityFY() : null,
+    current === last ? indexPage(p, data.months, onMonth) : moment ? momentPage(app, moment, typeSwitch) : favoritesShelf(app, tiles, onFilm),
+    current < firstMoment && tiles.length <= 3 ? cityFY() : null,
     h("div", { class: "fy-folio fy-row" },
       h("span", { lang: "sv", text: "Mitt filmår" }),
       h("span", { text: String(current).padStart(2, "0") })));
@@ -73,9 +77,23 @@ export function edition({ app, data, page, onPage, onMonth, onFilm }) {
     disabled: current + delta < 0 || current + delta > last,
     on: { click: () => onPage(current + delta) },
   }, iconFY("arrow", delta < 0 ? "fy-rev" : ""));
+  const chapter = (key, name, start, end = start) => {
+    const btn = buttonFY("jump-" + key, "fy-chapter", () => onPage(start, true), name, iconFY("arrow"));
+    if (current >= start && current <= end) btn.setAttribute("aria-current", "location");
+    return btn;
+  };
   return h("section", { class: "fy-book-wrap", attrs: { "aria-label": t("Yearbook") } },
-    h("div", { class: "fy-book" }, leaf),
-    h("div", { class: "fy-steps" }, turn(-1),
-      h("span", { attrs: { role: "status" }, text: title + " · " + (current + 1) + " / " + (last + 1) }),
-      turn(1)));
+    h("div", { class: "fy-reader" },
+      h("div", { class: "fy-book" }, leaf),
+      h("div", { class: "fy-steps" }, turn(-1),
+        h("span", { attrs: { role: "status" }, text: title + " · " + (current + 1) + " / " + (last + 1) }),
+        turn(1))),
+    h("div", { class: "fy-contents" },
+      h("div", { class: "fy-kicker", lang: "sv" }, iconFY("crowns"), "Årsbok · ", data.year),
+      h("h3", { text: t("Contents") }),
+      chapter("cover", t("Cover"), 0),
+      chapter("picks", picks.title, 1, firstMoment - 1),
+      moments.length > 0 && chapter("moments", t("Favorite moments"), firstMoment, last - 1),
+      chapter("index", t("Twelve months"), last),
+      buttonFY("pdf", "fy-download", () => downloadYear(data, p, plain), icon("download"), t("Download PDF"))));
 }

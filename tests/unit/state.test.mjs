@@ -9,6 +9,8 @@ import { Store } from "../../js/state/store.js";
 import { bySync, keepLocal, emptyProgress } from "../../js/state/merge.js";
 import { defaultWatchDate } from "../../js/state/dates.js";
 import { LOCAL_LEGACY_IDS } from "../../js/compat/legacy-ids.js";
+import { parseCode } from "../../js/compat/codes.js";
+import { validateProgress } from "../../js/compat/validate.js";
 import { MemoryStorage } from "./helpers.mjs";
 
 const golden = JSON.parse(readFileSync(new URL("../fixtures/golden.json", import.meta.url), "utf8"));
@@ -307,6 +309,51 @@ test("a watched film's first stars put it in the ranking, by those stars", () =>
   const undo = store.placeRated();
   assert.deepEqual(store.p.rankings, [a.id, b.id, e.id, d.id, c.id], "4.5 after the 5; the 4 after the other 4");
   assert.ok(undo);
+});
+
+test("a favorite moment survives ticket edits, star changes, Letterboxd and undo, even on its own", () => {
+  const store = makeStore(), id = "1942-casablanca";
+  store.markSeen(id, true);
+  const moment = "När planet lyfter. 🎞️";
+  store.saveReview(id, { moment: "  " + moment + "\n" });
+  const alone = { note: "", rating: null, moment };
+  assert.deepEqual(store.p.reviews[id], alone);
+  assert.deepEqual(store.p.rankings, []);
+  store.saveReview(id, { note: "Paris.", rating: 5 });
+  store.rate(id, null);
+  assert.deepEqual(store.p.reviews[id], { note: "Paris.", rating: null, moment });
+  const { undo } = store.applyLetterboxd({ ratings: [[id, 4.5]] });
+  assert.deepEqual(store.p.reviews[id], { note: "Paris.", rating: 4.5, moment });
+  store.undo(undo);
+  store.saveReview(id, { note: "" });
+  assert.deepEqual(store.p.reviews[id], alone);
+  const clear = store.saveReview(id, { moment: "  " });
+  assert.equal(store.p.reviews[id], undefined);
+  store.undo(clear);
+  assert.deepEqual(store.p.reviews[id], alone);
+});
+
+test("favorite moments travel in browser saves, private progress codes and backups with a 240-character limit", () => {
+  const store = makeStore(), id = "1942-casablanca", ctx = store.catalog.ctx;
+  store.saveReview(id, { note: "Paris.", rating: 4.5 });
+  const before = store.signature();
+  store.saveReview(id, { moment: "å".repeat(241) });
+  assert.notEqual(store.signature(), before);
+  const saved = { note: "Paris.", rating: 4.5, moment: "å".repeat(240) };
+  assert.deepEqual(makeStore(Object.fromEntries(store.storage.map)).p.reviews[id], saved);
+  assert.deepEqual(parseCode(store.code(), ctx).reviews[id], saved);
+  const data = store.data(), copy = makeStore();
+  copy.restore(validateProgress(data, ctx), "replace");
+  assert.deepEqual(copy.p.reviews[id], saved);
+  for (const bad of ["x".repeat(241), 123, {}, ["x"]]) {
+    data.reviews[id].moment = bad;
+    assert.throws(() => validateProgress(data, ctx), /Invalid movie note/);
+  }
+  store.saveReview(id, { moment: "a".repeat(239) + "🍿" });
+  assert.equal(store.p.reviews[id].moment, "a".repeat(239), "no half emoji at the boundary");
+  store.saveReview(id, { moment: "" });
+  assert.deepEqual(store.p.reviews[id], { note: "Paris.", rating: 4.5 });
+  assert.equal(store.signature(), before);
 });
 
 test("stars given in the note dialog place the film in the ranking too", () => {

@@ -970,7 +970,7 @@ export class Stage {
     const note = p.reviews[id]?.note || "";
     $("wpNote").hidden = !note;
     $("wpNote").textContent = note.length > 220 ? note.slice(0, 217) + "…" : note;
-    $("wpNoteLabel").textContent = t(note ? "Edit note" : "Add a note");
+    $("wpNoteLabel").textContent = t(note || p.reviews[id]?.moment ? "Edit note" : "Add a note");
     // On the night itself the stub asks for one line to remember the film by: the first line of that note.
     $("wpLineWrap").hidden = !this.fresh;
     if (document.activeElement !== $("wpLine")) $("wpLine").value = note.split("\n")[0];

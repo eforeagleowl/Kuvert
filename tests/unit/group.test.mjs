@@ -46,8 +46,9 @@ test("a friend code: which films someone has watched, in a line short enough to 
   const ids = [films[0], films[7], films[8], films[64], films.at(-1)].map((f) => f.id);
   for (const id of ids) store.markSeen(id, true, { date: null });
   store.rate(ids[0], 4.5);
-  store.saveReview(ids[1], { note: "Nobody else's business.", rating: 2 });
+  store.saveReview(ids[1], { note: "Nobody else's business.", moment: "Private memory.", rating: 2 });
   const code = group.code();
+  assert.equal(code, encodeFriendCode(ids, [...store.catalog.ctx.ids]), "a private moment has no effect on a friend code");
   assert.match(code, /^KF1\.[0-9a-z]+\.[A-Za-z0-9_-]+\.[0-9a-f]{4}$/);
   assert.ok(code.length <= 64, "all " + films.length + " films fit in " + code.length + " characters");
   assert.ok(!/Nobody|4\.5/.test(atob(code.split(".")[2].replaceAll("-", "+").replaceAll("_", "/"))), "no notes, no stars");

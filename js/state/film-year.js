@@ -7,6 +7,19 @@ import { metadataFor } from "./facts.js";
 import { ratingOf } from "./stats.js";
 import { pickYear, reviewYears } from "./year.js";
 
+export const perPage = 5;
+
+// Give every five-star film a place. Before the first five, use the best ratings
+// available, or show the latest watches when the reader hasn't rated a film yet.
+export function highlights(p, data) {
+  if (data.favorites.length) return { title: t("Five-star films"), films: data.favorites };
+  const latest = [...data.films].reverse();
+  const rated = latest.filter((f) => ratingOf(p, f.id) != null);
+  if (!rated.length) return { title: t("Recent films"), films: latest.slice(0, perPage) };
+  rated.sort((a, b) => ratingOf(p, b.id) - ratingOf(p, a.id));
+  return { title: t("Top rated"), films: rated.slice(0, perPage) };
+}
+
 // The local film table has many fine-grained tags. Group them under familiar genre
 // names. A romantic comedy can count in both Romance and Comedy, once in each.
 const genres = [

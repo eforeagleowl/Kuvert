@@ -303,6 +303,19 @@ Everything the app did before 2.0, read from its source. 2.0 keeps every line of
   index of all twelve months. Until a film earns five stars, the annual pages feature the top rated films
   or the most recent watches if none are rated. These views and their artwork work offline.
 
+- **Journal** shows excerpts from the same notes you edit on a ticket or in the Library. A review can
+  have a rating, thoughts (500 characters) and a favorite moment (240 characters), in any combination.
+  After you write something, **My notes** brings together those films across the selected year.
+  Switch between handwriting and plain type. Clearing one field leaves the other fields intact.
+- **Yearbook** has a contents list and an illustrated page for each favorite moment. **Download PDF**
+  makes a searchable A5 book on this device with the cover, year in numbers, up to five highlights,
+  month index and all dated films in that year. Dates and ratings appear in the download. Including
+  personal writing is optional each time, with a choice of handwriting or plain type. The older
+  **Paper** print settings are separate.
+- Personal progress backups, progress codes and optional sync include notes and moments. Friend
+  codes carry neither. The private diary keeps changes for Undo. Kuvert Classic reads the original
+  note and rating, but a save rewritten by Classic can lose a favorite moment.
+
 ### All time
 
 - Headline sentence: pace ("27 films in 12 weeks, about 2 a week"), finish estimate month.

@@ -55,6 +55,8 @@
 <link rel="stylesheet" href="css/station.css" media="not all" id="css-station">
 <link rel="stylesheet" href="css/central.css" media="not all" id="css-central">
 <link rel="stylesheet" href="css/hall.css" media="not all" id="css-hall">
+<link rel="stylesheet" href="css/foyer.css" media="not all" id="css-foyer">
+<link rel="stylesheet" href="css/foyer-programme.css" media="not all" id="css-foyer-programme">
 <link rel="stylesheet" href="css/biljetten.css" media="not all" id="css-biljetten">
 <link rel="stylesheet" href="css/linjekarta.css" media="not all" id="css-linjekarta">
 <link rel="stylesheet" href="css/journeys.css" media="not all" id="css-journeys">
@@ -543,6 +545,11 @@
       <!-- More than one to say: the next slip is under this one. -->
       <button class="slips-next" id="slipsNext" type="button" hidden></button>
     </div>
+    <a class="foyer-door" id="toFoyer" href="#foyer" data-route="foyer">
+      <img src="assets/foyer/box-office.svg" alt="" width="78" height="54" loading="lazy">
+      <span><b lang="sv">Foajén</b><small>Explore Kuvert</small></span>
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+    </a>
     <!-- A first visit: the envelope and its button come first; this sits beneath them until the first draw. -->
     <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
       <h2 id="welcomeTitle" data-sg="Pull a file from the folder">Pull a film from the envelope</h2>
@@ -560,6 +567,10 @@
       <p class="ticket-dock-what"><b id="dockTitle"></b><span id="dockLine"></span></p>
       <button class="btn btn-ink" id="dockGo" type="button"></button>
     </div>
+  </section>
+
+  <section class="page" id="page-foyer" aria-labelledby="foyerHeading" hidden>
+    <div id="foyer"></div>
   </section>
 
   <!-- ============================================================ STATION

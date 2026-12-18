@@ -1,0 +1,259 @@
+/* Tonight's programme and the postcards pinned up beside it. */
+@layer pages {
+  #foyer .fj-program {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    isolation: isolate;
+    position: relative;
+    background: linear-gradient(110deg, #fffcf125, transparent 34%, #a0591711 76%, #fff4dc1a), var(--fp);
+    color: var(--fk);
+    border-radius: 4px;
+    box-shadow: 0 10px 21px #030e1861, inset 0 0 0 5px var(--fp), inset 0 0 0 6px #866e456b;
+    padding: clamp(17px, 2.4cqi, 26px);
+    overflow-wrap: anywhere;
+  }
+  #foyer :is(.fj-program, .fj-note)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(87deg, #8b75520a 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(3deg, #72481f08 0 1px, transparent 1px 3px);
+    z-index: -1;
+  }
+  #foyer .fj-printhead, #foyer .fj-board .fj-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #foyer .fj-printhead { padding-bottom: 11px; border-bottom: 3px double #1a3344a3; }
+  #foyer :is(.fj-printhead, .fj-board) h2 {
+    font: 600 clamp(22px, 2.75cqi, 29px)/1.14 var(--book);
+    letter-spacing: -.035em;
+    color: inherit;
+    margin: 0;
+  }
+  #foyer .fj-printhead h2 { display: flex; align-items: center; gap: 9px; }
+  #foyer .fj-printhead .crowns { width: 24px; height: 20px; fill: currentColor; color: var(--fx); }
+  #foyer .fj-printhead time {
+    font: 600 13px/1.2 var(--type);
+    color: var(--fx);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  #foyer .fj-feature {
+    display: flex;
+    gap: clamp(14px, 2cqi, 21px);
+    align-items: center;
+    padding: 16px 0;
+  }
+  #foyer .fj-feature > div { min-width: 0; }
+  #foyer .fj-feature .fj-poster {
+    display: grid;
+    place-items: center;
+    position: relative;
+    flex: none;
+    aspect-ratio: 2 / 3;
+    width: clamp(78px, 10cqi, 107px);
+    overflow: hidden;
+    transform: rotate(-2deg);
+    box-shadow: 0 2px 4px #230c1040;
+    border: 3px solid #ffefd1;
+    outline: 1px solid #8e6d4080;
+  }
+  #foyer .fj-feature .illustrated-film { position: absolute; inset: 0; }
+  #foyer .fj-closed {
+    background: radial-gradient(ellipse at 35% 35%, #34667a, #112e44 88%);
+    color: #ffdea2;
+  }
+  #foyer .fj-seal { width: 100%; height: auto; fill: currentColor; }
+  #foyer :is(.fj-program, .fj-note) .fj-kicker {
+    font: 630 12px/1.2 var(--ui);
+    letter-spacing: .136em;
+    text-transform: uppercase;
+    color: var(--fx);
+  }
+  #foyer .fj-program .fj-title {
+    font: 650 clamp(27px, 3.7cqi, 39px)/1.09 var(--book);
+    color: inherit;
+    letter-spacing: -.042em;
+    margin: 5px 0 6px;
+    text-wrap: balance;
+  }
+  #foyer .fj-program .title-orig {
+    font: 460 15px/1.3 var(--ui);
+    color: var(--fd);
+    letter-spacing: normal;
+    display: block;
+    margin-top: 6px;
+  }
+  #foyer .fj-facts { font-size: 15px; color: var(--fd); margin: 0; }
+  #foyer .fj-feature .fj-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: var(--fk);
+    color: #fff1cf;
+    min-height: 42px;
+    font-size: 15px;
+    font-weight: 530;
+    border-radius: 4px;
+    margin-top: 15px;
+    padding: 10px 15px;
+    text-align: center;
+  }
+  #foyer .fj-feature .fj-action:hover { background: #24536a; }
+  #foyer .fj-recent {
+    border-top: 1px solid #192a3b57;
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 8px;
+    min-height: 40px;
+    text-align: left;
+    padding: 10px 0 0;
+    width: 100%;
+    font-size: 15px;
+  }
+  #foyer .fj-recent small { color: var(--fd); font-size: 14px; }
+  #foyer .fj-recent b { font-weight: 600; }
+  #foyer .fj-starsline { color: #9b4323; white-space: nowrap; font-size: 15px; letter-spacing: .03em; }
+  #foyer .fj-recent svg { margin-left: auto; }
+  #foyer .fj-recent:hover b { text-decoration: underline; }
+  #foyer .fj-board { display: flex; flex-direction: column; padding: 10px 0 0; min-width: 0; }
+  #foyer .fj-browse { display: inline-flex; gap: 6px; }
+  #foyer .fj-browse button {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--fl);
+    border-radius: 50%;
+    color: var(--fg);
+  }
+  #foyer .fj-browse button:first-child .icon { transform: rotate(90deg); }
+  #foyer .fj-browse button:last-child .icon { transform: rotate(-90deg); }
+  #foyer .fj-browse button:hover { background: #395166; }
+  #foyer .fj-notes { margin: 17px 5px 8px; flex: auto; position: relative; display: flex; isolation: isolate; }
+  #foyer .fj-notes::before {
+    content: "";
+    position: absolute;
+    inset: 2px 0 -1px;
+    transform: rotate(-2.2deg);
+    background: #cfa477;
+    box-shadow: 0 7px 16px #080d195e;
+  }
+  #foyer .fj-note {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    flex: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    gap: 10px;
+    transform: rotate(1deg);
+    color: #162d39;
+    background: #e0e4d4;
+    box-shadow: 0 3px 6px #10162350;
+    padding: 20px;
+  }
+  #foyer .fj-note .fj-kicker {
+    color: #2f4d51;
+    display: flex;
+    align-items: center;
+    letter-spacing: .08em;
+    min-height: 43px;
+    padding: 0 62px 9px 0;
+  }
+  #foyer .fj-pin {
+    position: absolute;
+    top: -5px;
+    left: 48%;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 28% 22%, #ffb16e, #c42d1e 44%, #751a1b 82%);
+    box-shadow: 1px 4px 2px #281a1c70;
+  }
+  #foyer .fj-postage {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 62px;
+    height: auto;
+    overflow: visible;
+    transform: rotate(6deg);
+    filter: drop-shadow(0 1px 1px #47352580);
+  }
+  #foyer .fj-note h3 {
+    margin: 0;
+    font: 620 clamp(23px, 2.6cqi, 30px)/1.09 var(--book);
+    letter-spacing: -.03em;
+    color: #162d39;
+  }
+  #foyer .fj-note p { margin: 0; font-size: 16px; color: #2d4449; line-height: 1.35; }
+  #foyer .fj-note button {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    justify-content: start;
+    color: #883222;
+    font-size: 15px;
+    min-height: 32px;
+    gap: 10px;
+    font-weight: 650;
+  }
+  #foyer .fj-note button:hover { text-decoration: underline; }
+  #foyer :is(.fj-program, .fj-note) button:focus-visible { outline-color: #8c3420; }
+
+  @container foyer (max-width: 880px) {
+    #foyer .fj-board { padding-top: 3px; }
+    #foyer .fj-note { padding: 15px; }
+    #foyer .fj-postage { width: 53px; }
+    #foyer .fj-recent { font-size: 14px; gap: 6px; }
+    #foyer .fj-recent small { font-size: 13px; }
+    #foyer .fj-browse button { width: 32px; height: 32px; }
+  }
+  @container foyer (max-width: 735px) {
+    #foyer .fj-note { min-height: 167px; padding: 18px; }
+    #foyer .fj-board h2 { font-size: 25px; }
+    #foyer .fj-notes { margin: 12px 4px 6px; }
+    #foyer .fj-note p { font-size: 15px; }
+    #foyer .fj-printhead h2 { font-size: 24px; }
+  }
+  @container foyer (max-width: 570px) {
+    #foyer .fj-printhead h2 { font-size: 21px; }
+    #foyer .fj-printhead .crowns { width: 19px; }
+    #foyer .fj-printhead time { font-size: 12px; }
+    #foyer .fj-program .fj-title { font-size: 26px; }
+    #foyer .fj-facts { font-size: 14px; }
+    #foyer .fj-feature .fj-action { font-size: 14px; margin-top: 11px; padding-inline: 11px; gap: 7px; }
+    #foyer .fj-recent { flex-wrap: wrap; }
+  }
+  @container foyer (max-width: 390px) {
+    #foyer .fj-printhead h2 { font-size: 20px; }
+    #foyer .fj-printhead .crowns { display: none; }
+    #foyer .fj-program .fj-title { font-size: 24px; }
+    #foyer .fj-feature .fj-poster { width: 71px; }
+    #foyer .fj-recent small { font-size: 12px; }
+    #foyer .fj-recent { font-size: 13px; }
+    #foyer .fj-printhead time { font-size: 11px; }
+  }
+  @container foyer (max-width: 350px) {
+    #foyer .fj-printhead h2 { font-size: 19px; }
+    #foyer .fj-feature { gap: 11px; }
+    #foyer .fj-feature .fj-kicker { font-size: 11px; }
+    #foyer .fj-program .fj-title { font-size: 22px; }
+  }
+  @media (pointer: coarse) {
+    #foyer .fj-browse button { width: 44px; height: 44px; }
+    #foyer .fj-feature .fj-action, #foyer .fj-note button, #foyer .fj-recent { min-height: 44px; }
+  }
+}

@@ -31,6 +31,14 @@ export class Dialogs {
     return this.app.store;
   }
 
+  replaceSaved(film) {
+    return this.confirm({
+      title: t("Replace your saved ticket?"),
+      text: t("Your unopened ticket will be replaced with {title}.", { title: film.t }),
+      confirm: t("Choose this film"),
+    });
+  }
+
   confirm({ title, text, confirm, danger = false }) {
     return new Promise((resolve) => {
       $("confirmTitle").textContent = title;

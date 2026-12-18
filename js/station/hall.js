@@ -1,15 +1,7 @@
 // The view from Stockholm C. The station's existing clock drives both the hands and the light,
 // so leaving the station also stops the hall. Daylight is stage lighting, on local time.
 import { h, s, mark } from "../ui/dom.js";
-
-const seasonAt = (date) => ["winter", "spring", "summer", "autumn"][Math.floor(((date.getMonth() + 1) % 12) / 3)];
-
-function lightAt(date, season) {
-  const hour = date.getHours();
-  const [morning, evening] = { winter: [8, 15], spring: [6, 18], summer: [4, 20], autumn: [7, 17] }[season];
-  if (hour < morning - 1 || hour >= evening + 3) return "night";
-  return hour >= morning && hour < evening ? "day" : "dusk";
-}
+import { resolveEnvironment } from "./environment.js";
 
 // The foreground is a single local printing plate. The gradients live here so their stops
 // inherit the hall's palette even where an external SVG's paint servers do not.
@@ -78,8 +70,7 @@ export function createHall(drawButton) {
 
   let options;
   function tick(date) {
-    const season = options.season === "auto" ? seasonAt(date) : options.season;
-    const light = options.light === "auto" ? lightAt(date, season) : options.light;
+    const { season, light } = resolveEnvironment(options, date);
     if (el.dataset.season !== season) el.dataset.season = season;
     if (el.dataset.light !== light) el.dataset.light = light;
     clock.tick(date);

@@ -42,11 +42,11 @@ import { later, sheet } from "./lazy.js";
 import { postage } from "./ui/postage.js";
 
 const arrivalHash = location.hash;
-const PAGES = ["tonight", "station", "journeys", "club", "library", "album", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
+const PAGES = ["tonight", "foyer", "station", "journeys", "club", "library", "album", "stats", "diary", "paper", "academy", "map", "horses", "settings"];
 /** The parts of the app (below) a page can't be shown without. Tonight needs none: it is here already. */
-const NEEDS = { station: ["station"], journeys: ["journeys", "post"], club: ["journeys", "club"], library: ["library"], album: ["album"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
+const NEEDS = { foyer: ["foyer"], station: ["station"], journeys: ["journeys", "post"], club: ["journeys", "club"], library: ["library"], album: ["album"], stats: ["stats"], diary: ["diaryPage", "letters"], paper: ["paperPage"], academy: ["academyPage"], map: ["mapPage"], horses: ["horsesPage"], settings: ["settings"] };
 /** Pages that belong to another's tab: the station to Tonight, a club to the Envelopes, and to Stats the pages behind its doors. */
-const TAB = { station: "tonight", club: "journeys", album: "library", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
+const TAB = { foyer: "tonight", station: "tonight", club: "journeys", album: "library", diary: "stats", paper: "stats", academy: "stats", map: "stats", horses: "stats" };
 
 function safeStorage() {
   try {
@@ -68,8 +68,9 @@ document.documentElement.dataset.translated = "";
 const storage = safeStorage();
 const seagal = document.documentElement.dataset.mode === "seagal";
 const giga = document.documentElement.dataset.mode === "giga";
-if (seagal || giga) PAGES.splice(PAGES.indexOf("album"), 1);
-else $("albumDoor").hidden = false;
+if (seagal || giga) {
+  for (const name of ["album", "foyer"]) PAGES.splice(PAGES.indexOf(name), 1);
+} else $("albumDoor").hidden = false;
 // Before the list is read: an envelope or an award list installed here may have a newer version. Only
 // someone who has installed a list has anything to bring up to date.
 let installed = {};
@@ -190,11 +191,12 @@ async function stuck(what, route = null) {
   if (route) history.replaceState({ page: route }, "", "#" + route);
   location.reload();
 }
-part("dialogs", async () => new (await import("./ui/dialogs.js")).Dialogs(app), ["confirm", "editDate", "editReview", "editMoods", "openCode", "readProgress", "requestRestore", "resumePendingRestore", "letterboxd", "listDraft", "lightbox"]);
+part("dialogs", async () => new (await import("./ui/dialogs.js")).Dialogs(app), ["confirm", "replaceSaved", "editDate", "editReview", "editMoods", "openCode", "readProgress", "requestRestore", "resumePendingRestore", "letterboxd", "listDraft", "lightbox"]);
 part("share", async () => new (await import("./share/images.js")).Share(app), ["ticket", "ranking", "year", "milestone", "deliver"]);
 // The pages that list films show their facts, so they wait for those too.
 part("library", async () => (await app.facts, new (await import("./views/library.js")).Library(app)), ["render", "setBackfill", "syncPosters", "stopPosters", "retryPosters"], ["css-library"]);
 if (!seagal && !giga) part("album", async () => new (await import("./views/album.js")).Album(app), ["render", "leave"], ["css-album"]);
+if (!seagal && !giga) part("foyer", async () => (await app.facts, new (await import("./views/foyer.js")).Foyer(app)), ["render", "leave"], ["css-foyer", "css-foyer-programme"]);
 if (!seagal && !giga) part("closing", async () => new (await import("./views/closing.js")).Closing(app), [], ["css-handwriting", "css-closing", "css-closing-stamp", "css-closing-album"]);
 // Stats shows films with the Library's own thumbnails, so it brings the Library along.
 part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"],
@@ -363,7 +365,8 @@ function place(name, { focus = true, push = true, animate = true } = {}) {
       if (a.dataset.route === tab && !a.closest(".page")) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     if (from === "station") app.station.hide();
-    if (from === "library" && $("printViewer").open) $("printViewer").close("navigate");
+    if (from === "foyer") app.foyer.leave();
+    if ((from === "library" || from === "foyer") && $("printViewer").open) $("printViewer").close("navigate");
     if (from === "album") app.album.leave();
     if (from === "tonight" && name !== "tonight") app.closing?.loaded?.leave();
     if (name === "station") app.station.show();
@@ -501,6 +504,7 @@ function render() {
   app.gigaRender?.();
   // A page is only ever the one on screen once its code is here (the router sees to that).
   if (page === "station") app.station.render();
+  if (page === "foyer") app.foyer.render();
   if (page === "journeys") {
     app.journeys.render();
     app.post.render();
@@ -612,6 +616,7 @@ document.addEventListener("keydown", (e) => {
   }
   // The station: Enter draws, Escape heads back to the envelope (unless it's closing a message).
   if (page === "station" && e.key === "Escape" && !e.defaultPrevented) return app.router.show("tonight");
+  if (page === "foyer" && e.key === "Escape" && !e.defaultPrevented) return app.foyer.back();
   if (t?.closest?.('button,a,summary,[role="button"],[role="slider"]')) return;
   if (page === "station" && e.key === "Enter") {
     e.preventDefault();

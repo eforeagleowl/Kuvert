@@ -7,6 +7,7 @@ import { begin, pause, resume, readPlan, writePlan } from "../state/showtime.js"
 import { metadataFor } from "../state/facts.js";
 import { hhmm, toFlap, track } from "./timetable.js";
 import { createHall } from "./hall.js";
+import { seasons, lighting, readEnvironment, setEnvironment } from "./environment.js";
 import { destination } from "./destinations.js";
 import { arrivals, artwork, ticketParts } from "./biljetten.js";
 import { renderMap } from "./linjekarta.js";
@@ -16,36 +17,30 @@ const label = (text, cls) => h("span", { text, class: cls });
 const button = (id, click, ...children) => h("button", { id, type: "button", class: "st-tog", on: { click } }, children);
 const press = (el, on) => el.setAttribute("aria-pressed", String(on));
 const pad = (v) => String(v).padStart(2, "0");
-const automatic = ["auto", "Automatic", "Automatiskt"];
-const seasons = [automatic, ["winter", "Winter", "Vinter"], ["spring", "Spring", "Vår"], ["summer", "Summer", "Sommar"], ["autumn", "Autumn", "Höst"]];
-const lighting = [automatic, ["day", "Day", "Dag"], ["dusk", "Dusk", "Skymning"], ["night", "Night", "Natt"]];
 
 function settings(station, prefs, update) {
   const { storage } = station.app;
-  const key = (name) => KEYS.station(name);
-  const load = (name) => {
-    try { return storage?.getItem(key(name)); } catch { return null; }
-  };
+  const classic = KEYS.station("classic");
+  try { prefs.classic = storage?.getItem(classic) === "true"; } catch { prefs.classic = false; }
   const change = (name, value) => {
-    prefs[name] = value;
-    try { storage?.setItem(key(name), String(value)); } catch { /* Keep this visit's choice. */ }
+    if (name === "classic") {
+      prefs.classic = value;
+      try { storage?.setItem(classic, String(value)); } catch { /* Keep this visit's choice. */ }
+    } else setEnvironment(station.app, name, value);
     update();
   };
   const select = (name, title, options) => {
-    const value = load(name);
-    prefs[name] = options.some(([k]) => k === value) ? value : "auto";
     const picker = h("select", { id: "st-" + name, on: { change: () => change(name, picker.value) } },
       options.map(([v, en, sv]) => h("option", { value: v, text: say(en, sv) })));
-    picker.value = prefs[name];
     return h("label", {}, title, picker);
   };
   const toggle = (name, title) => {
-    prefs[name] = load(name) === "true";
-    const input = h("input", { type: "checkbox", checked: prefs[name], on: { change: () => change(name, input.checked) } });
+    const input = h("input", { id: "st-" + name, type: "checkbox", checked: prefs[name], on: { change: () => change(name, input.checked) } });
     return h("label", {}, input, title);
   };
   const name = say("Station settings", "Stationsinställningar");
   const trigger = button("stSettings", () => {
+    if (panel.hidden) update(false);
     panel.hidden = !panel.hidden;
     trigger.setAttribute("aria-expanded", String(!panel.hidden));
   }, icon("sliders"));
@@ -126,18 +121,22 @@ export class Central {
     top.prepend(h("h2", { id: "stMapTitle", class: "st-title", hidden: true }, label(say("Line map", "Linjekarta"))));
     $("stFlapwrap").append(h("div", { id: "stDepartures" }));
     top.append(toggles);
-    settings(station, this.prefs, () => this.apply());
+    settings(station, this.prefs, (repaint) => this.apply(repaint));
     this.apply();
     this.makeScreen();
     this.syncBoard();
   }
 
-  apply() {
+  apply(repaint = true) {
     const { station, prefs } = this;
+    Object.assign(prefs, readEnvironment(this.app));
+    $("st-season").value = prefs.season;
+    $("st-light").value = prefs.light;
+    $("st-still").checked = prefs.still;
     station.el.classList.toggle("cj-still", prefs.still);
     station.el.classList.toggle("cj-classic", prefs.classic);
     this.hall.update(prefs);
-    if (station.visible) {
+    if (repaint && station.visible) {
       station.paint({ instant: true });
       if (station.still) station.finishTicket();
     }
@@ -145,14 +144,6 @@ export class Central {
 
   ticket(row) {
     return ticketParts(this.station, row);
-  }
-
-  replaceSaved(film) {
-    return this.app.dialogs.confirm({
-      title: say("Replace your saved ticket?", "Byt ut din sparade biljett?"),
-      text: say("Your unopened ticket will be replaced with ", "Din oöppnade biljett ersätts med ") + film.t + ".",
-      confirm: say("Choose this film", "Välj den här filmen"),
-    });
   }
 
   present() {

@@ -480,7 +480,7 @@ export class Station {
       // explicit pick is separate from the random draw and its eligibility rules.
       if (this.pending()) {
         const saved = store.p.current;
-        const replace = await this.central.replaceSaved(selected);
+        const replace = await this.app.dialogs.replaceSaved(selected);
         if (!replace || !this.visible || this.busy || store.p.current !== saved) return;
       }
       store.pick(selected.id);
@@ -562,7 +562,7 @@ export class Station {
   show() {
     if (this.visible) return;
     this.visible = true;
-    this.central?.hall.tick(new Date());
+    this.central?.apply(false); // The foyer may have changed the season or light.
     const { store } = this.app;
     // Anything watched, put back or drawn on the envelope since the last visit leaves the board.
     if (this.drawn && (this.drawn.film.id !== store.p.current || store.p.seen.has(this.drawn.film.id))) {

@@ -57,6 +57,12 @@ and the films' posters from TMDB.</sub>
   The name on the cover stays in this browser unless you choose to include it on a sheet.
 - **Your pace.** Choose Cinematic, Quick or Instant under **Settings → Sound and touch → Envelope reveal**.
   Reduced motion always gives you Instant. This browser remembers the speed, artwork choice and saved filters.
+- **Foajén.** Enter the cinema foyer from **Tonight** or open `#foyer`. Check the evening programme,
+  browse illustrated film prints in the gallery or use the directory to find your journal and collections.
+  A sealed ticket stays a surprise until you open it. Use the magnifier to look closer at the window
+  display. The season and lighting follow local time and share their settings with Centralstation.
+  Swedish celebrations and the anniversary of your first dated film night follow the calendar even
+  when you choose a different season. Each film night lasts until 4 am.
 - **Centralstation.** Draw a ticket at Stockholm C or choose a departure from the board. Each ticket
   carries the film's illustrated print and a railway stamp. Open *Ankomster* (arrivals) for your latest
   journal entries, or explore the line map by decade and change trains at a director you like. The

@@ -1,0 +1,277 @@
+/* The foyer uses the same five tabs as the rest of Kuvert. The picture, its
+   three entrances and the programme share a column even on a wide screen. */
+@layer pages {
+  #foyer {
+    --fg: var(--brass);
+    --fp: #f6e7c6;
+    --fk: #142f40;
+    --fx: #a33924;
+    --fd: #4f5b60;
+    --fl: var(--brass-lo);
+    --ui: var(--font-ui);
+    --book: var(--font-display);
+    --type: var(--font-mono);
+    container: foyer / inline-size;
+    color: var(--paper);
+    font: 440 1rem/1.3 var(--ui);
+    text-align: left;
+    margin: auto;
+    max-width: 1220px;
+  }
+  #foyer :is(h1, h2, h3, p) { margin: 0; }
+  #foyer button {
+    appearance: none;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    text-align: inherit;
+    font: 520 1rem/1.15 var(--ui);
+    touch-action: manipulation;
+  }
+  #foyer .fj-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px clamp(12px,2.1cqi,24px);
+    margin-bottom: 16px;
+  }
+  #foyer h1 {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    margin-right: auto;
+    font: 620 clamp(32px,4.1cqi,48px)/1.14 var(--book);
+    letter-spacing: -.035em;
+  }
+  #foyer h1::after {
+    content: "";
+    width: 54px;
+    height: 13px;
+    background: var(--fg);
+    clip-path: polygon(0 50%,12% 0,22% 20%,76% 20%,76% 30%,21% 30%,25% 45%,100% 45%,100% 55%,25% 55%,21% 70%,76% 70%,76% 80%,22% 80%,12% 100%);
+  }
+  #foyer :is(.fj-picker, .fj-toolbar a) {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 7px;
+    font-size: .95rem;
+    font-weight: 530;
+    position: relative;
+    color: var(--paper);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  #foyer .fj-picker { overflow: hidden; }
+  #foyer .fj-picker select {
+    min-width: 0;
+    max-width: 100%;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  #foyer .fj-picker:focus-within { outline: 2px solid var(--fg); outline-offset: 3px; }
+  #foyer .fj-picker .icon:last-of-type { width: 14px; }
+  #foyer .fj-toolbar .icon:first-child { width: 19px; color: var(--fg); }
+  #foyer .fj-toolbar :is(a,label):hover { color: var(--fg); }
+  #foyer .fj-greeting:not([hidden]) {
+    color: var(--brass);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+    font: 600 1.15rem/1.3 var(--book);
+  }
+  #foyer .fj-greeting span + span::before { content: "✦"; margin-inline-end: 12px; }
+  #foyer .fj-hall {
+    position: relative;
+    background: #0a1926;
+    aspect-ratio: 1200/460;
+    isolation: isolate;
+    overflow: hidden;
+    border-block: 1px solid #d0a96695;
+    border-radius: 9px;
+    box-shadow: 0 7px 17px #010e1a35;
+  }
+  #foyer :is(.fj-room, .fj-layers, .fj-layers img, .fj-layers > svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #foyer .fj-room { aspect-ratio: 1200/460; overflow: hidden; }
+  /* Crop the 1200 by 460 scene to the window at (0, 76), size 345 by 296. */
+  #foyer .fj-zoomed .fj-layers {
+    width: calc(1200 / 345 * 100%);
+    height: calc(460 / 296 * 100%);
+    top: calc(-76 / 296 * 100%);
+  }
+  #foyer .fj-hall[data-light="night"] .fj-room { filter: saturate(1.1) contrast(1.15); }
+  #foyer .fj-hall[data-light="day"] .fj-room { filter: saturate(.96) brightness(1.08); }
+  #foyer .fj-room text { font-family: var(--book); }
+  #fj-doors {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 30% 40% 30%;
+    background: linear-gradient(transparent 72%, #04111b93);
+  }
+  #foyer .fj-door {
+    align-items: end;
+    padding: 0 0 2.3cqi;
+    text-align: center;
+    outline-offset: -4px;
+  }
+  #foyer .fj-door span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid #dbaa63;
+    border-radius: 4px;
+    box-shadow: 0 3px 9px #080a0cba, inset 0 0 0 3px #122235, inset 0 0 0 4px #c7a26555;
+    background: #0c2030;
+    color: #ffdfa2;
+    font-size: clamp(.9rem,1.68cqi,1.12rem);
+  }
+  #foyer .fj-door:nth-child(2) span {
+    background: #f4d393;
+    color: #321d13;
+    border-color: #ffe19a;
+    box-shadow: 0 3px 9px #28132499, inset 0 0 0 3px #f2d397, inset 0 0 0 4px #994f2c6b;
+    font-weight: 630;
+  }
+  #foyer .fj-door:is(:hover,:focus-visible) span { background: #fff0c7; color: #112337; }
+  #foyer .fj-door .icon:last-child, #foyer .fj-entry .icon { transform: rotate(-90deg); width: 16px; }
+  #foyer #fj-zoom {
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    outline-offset: -3px;
+  }
+  #foyer #fj-zoom .icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    padding: 7px;
+    background: #0c2030e8;
+    color: #ffdc9d;
+    box-shadow: 0 2px 6px #09132094;
+    border: 1px solid #f2c178ad;
+  }
+  #foyer #fj-zoom:is(:hover,:focus-visible) .icon { background: #ffdfa6; color: #0e2234; }
+  #foyer .fj-zoomed .fj-plus { display: none; }
+  #foyer .fj-hall.fj-zoomed {
+    background: linear-gradient(#240e1dc9, transparent 35%, #240e1db3), repeating-linear-gradient(91deg,#2c1221,#752326 10px,#983335 20px,#571723 32px,#230e19 46px,#7a202b 52px,#571521 60px,#2c1221 70px);
+    aspect-ratio: 1.88;
+    max-height: 565px;
+    padding: 0;
+  }
+  #foyer .fj-zoomed .fj-room {
+    width: auto;
+    height: 100%;
+    aspect-ratio: 345/296;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 2px #c69356, 0 0 0 5px #482d22, 0 0 0 6px #c69356, 0 0 18px 12px #1a0918ab;
+  }
+  #foyer .fj-split {
+    display: grid;
+    grid-template-columns: minmax(0,1.9fr) minmax(0,1fr);
+    gap: clamp(16px,2.7cqi,30px);
+    margin-top: clamp(18px,3.1cqi,34px);
+  }
+  #foyer .fj-guide { padding: 30px 0 18px; }
+  #foyer .fj-guide h2 {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font: 610 clamp(24px,2.75cqi,32px)/1.16 var(--book);
+    letter-spacing: -.03em;
+  }
+  #foyer .fj-guide h2::after { content: ""; height: 1px; background: var(--fl); flex: 1; }
+  #foyer .fj-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 25px; margin-top: 9px; }
+  #foyer .fj-entry {
+    justify-content: start;
+    width: 100%;
+    padding: 15px 0;
+    gap: clamp(9px,1.15cqi,14px);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+  #foyer .fj-thumb {
+    width: 30%;
+    aspect-ratio: 1.6;
+    flex: none;
+    overflow: hidden;
+    border-radius: 2px;
+    box-shadow: 0 2px 4px #050e1c80;
+  }
+  #foyer .fj-entry span { min-width: 0; overflow-wrap: anywhere; }
+  #foyer .fj-entry b { color: var(--paper); font-size: 1.065rem; line-height: 1.17; font-weight: 570; }
+  #foyer .fj-entry small { display: block; color: var(--muted); margin-top: 5px; font: 420 .91rem/1.25 var(--ui); }
+  #foyer .fj-entry .icon { margin-left: auto; color: var(--fg); }
+  #foyer .fj-entry:hover b { color: var(--fg); }
+  #foyer .fj-entry:hover .fj-thumb { filter: brightness(1.12); }
+  @media (prefers-reduced-motion: no-preference) {
+    #foyer .fj-hall:not(.fj-still) .fj-door span { transition: transform .2s; }
+    #foyer .fj-hall:not(.fj-still) .fj-door:is(:hover,:focus-visible) span { transform: translateY(-3px); }
+  }
+  @container foyer (max-width: 880px) {
+    #foyer .fj-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    #foyer .fj-split { grid-template-columns: minmax(0,1.68fr) minmax(0,1fr); }
+  }
+  @container foyer (max-width: 735px) {
+    #foyer .fj-split { grid-template-columns: minmax(0,1fr); }
+    #foyer .fj-door span { padding: 7px 10px; min-height: 37px; }
+    #foyer .fj-door span .icon:first-child { display: none; }
+    #foyer .fj-hall.fj-zoomed { aspect-ratio: 345/296; max-height: none; }
+    #foyer .fj-zoomed .fj-room { width: 100%; }
+    #foyer #fj-zoom { top: 0; left: 0; }
+    #foyer #fj-zoom .icon { width: 28px; height: 28px; padding: 5px; }
+  }
+  @container foyer (max-width: 570px) {
+    #foyer h1 { font-size: 1.9rem; }
+    #foyer h1::after, #foyer .fj-picker .icon:last-of-type { display: none; }
+    #foyer .fj-toolbar { gap: 6px 12px; margin-bottom: 10px; }
+    #foyer .fj-toolbar :is(a,label) { gap: 5px; font-size: .875rem; }
+    /* Tonight is always within reach in the bottom navigation. */
+    #foyer .fj-toolbar a { display: none; }
+    #foyer .fj-hall:not(.fj-zoomed) { aspect-ratio: auto; padding-bottom: 42px; }
+    #foyer .fj-hall:not(.fj-zoomed) .fj-room { height: auto; width: 104%; left: -2%; position: relative; }
+    #foyer .fj-door { padding-bottom: 7px; }
+    #foyer .fj-door span { font-size: .84rem; padding: 6px 9px; gap: 4px; }
+    #foyer .fj-door span .icon:last-child { width: 12px; }
+    #foyer .fj-list { grid-template-columns: minmax(0,1fr); }
+    #foyer .fj-entry { gap: 14px; padding: 12px 0; }
+    #foyer .fj-entry .fj-thumb { width: 82px; }
+    #foyer .fj-guide { padding-top: 22px; }
+    #foyer .fj-entry small { margin-top: 3px; }
+  }
+  @container foyer (max-width: 365px) {
+    #foyer .fj-door span { padding-inline: clamp(4px, 8cqi - 19px, 9px); }
+    #foyer .fj-door span .icon { display: none; }
+    #foyer .fj-entry .fj-thumb { width: 72px; }
+    #foyer .fj-picker .icon:first-child { width: 16px; }
+    #foyer .fj-toolbar { column-gap: 8px; }
+    #foyer h1 { font-size: 1.7rem; }
+  }
+}

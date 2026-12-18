@@ -17,10 +17,16 @@ export class PrintViewer {
     $("printPrev").addEventListener("click", () => this.step(-1));
     $("printNext").addEventListener("click", () => this.step(1));
     $("printClose").addEventListener("click", () => dialog.close());
-    $("printPick").addEventListener("click", () => {
+    $("printPick").addEventListener("click", async () => {
       const film = this.films[this.index];
       // Another tab may have changed the action since this button was painted.
       if (this.seen !== app.store.p.seen.has(film.id)) return this.refreshWatch();
+      const saved = app.store.p.current;
+      if (app.router.page === "foyer" && !this.seen && !app.stage.open && app.stage.saved() && saved !== film.id) {
+        if (!await app.dialogs.replaceSaved(film)) return;
+        if (!dialog.open || this.films?.[this.index] !== film || app.store.p.current !== saved ||
+            app.store.p.seen.has(film.id) || app.stage.open || app.stage.busy) return;
+      }
       dialog.close("ticket");
       app.stage.openFilm(film.id);
     });

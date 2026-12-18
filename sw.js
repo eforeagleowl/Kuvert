@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "8e33628d8bbf";
+const VERSION = "f4fcdc316725";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -33,6 +33,8 @@ const FILES = [
   "./css/film-year.css",
   "./css/filters.css",
   "./css/fonts.css",
+  "./css/foyer-programme.css",
+  "./css/foyer.css",
   "./css/giga.css",
   "./css/hall.css",
   "./css/handwriting.css",
@@ -70,6 +72,9 @@ const FILES = [
   "./js/data/posters.js",
   "./js/data/premises-en.js",
   "./js/data/premises-sv.js",
+  "./js/foyer/calendar.js",
+  "./js/foyer/hall.js",
+  "./js/foyer/programme.js",
   "./js/fun/gala.js",
   "./js/fun/giga.js",
   "./js/fun/seagal.js",
@@ -142,6 +147,7 @@ const FILES = [
   "./js/station/biljetten.js",
   "./js/station/central.js",
   "./js/station/destinations.js",
+  "./js/station/environment.js",
   "./js/station/flaps.js",
   "./js/station/hall.js",
   "./js/station/linjekarta.js",
@@ -192,6 +198,7 @@ const FILES = [
   "./js/views/film-year-ui.js",
   "./js/views/film-year.js",
   "./js/views/filters.js",
+  "./js/views/foyer.js",
   "./js/views/group.js",
   "./js/views/horses.js",
   "./js/views/journeys.js",
@@ -233,6 +240,10 @@ const FILES = [
   "./assets/fonts/playfair-400-900-italic-latin.woff2",
   "./assets/fonts/playfair-400-900-latin-ext.woff2",
   "./assets/fonts/playfair-400-900-latin.woff2",
+  "./assets/foyer/box-office.svg",
+  "./assets/foyer/directory.svg",
+  "./assets/foyer/hall.svg",
+  "./assets/foyer/occasions.svg",
   "./assets/paper.webp",
   "./assets/post/christmas.svg",
   "./assets/post/hitchcock.svg",

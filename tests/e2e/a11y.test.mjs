@@ -94,6 +94,12 @@ for (const [lang, mode, width] of [
     await page.waitForSelector("#watchedPanel:not([hidden])");
     await page.click("#wpMore");
     await check("the stub");
+    if (!mode || mode === "gala") {
+      await page.evaluate(() => window.kuvert.app.router.show("foyer"));
+      await check("Foajén", "#foyer");
+      await page.click("#fj-zoom");
+      await check("seasonal display", "#foyer");
+    }
     for (const name of mode === "seagal" ? ["station", "library", "stats", "diary", "paper", "map", "settings"] : ["station", "journeys", "library", "stats", "diary", "paper", "academy", "map", "horses", "settings"]) {
       await page.evaluate((n) => window.kuvert.app.router.show(n), name);
       // Your Academy with a year to vote on and a year decided; the map with a station's card and its line's stops.

@@ -123,8 +123,21 @@ test("Kuvert starts offline after one visit", async () => {
     await page.click("#postResults button");
     await page.waitForSelector('.post-picked [data-block="1942-casablanca"]');
     await page.click("#journeyClose");
+    // The first visit to Foajén, and even a change of season, use only the worker's copy.
+    await page.evaluate(() => window.kuvert.app.router.show("foyer"));
+    await page.waitForFunction(() => {
+      const prints = [...document.querySelectorAll("#foyer .fj-thumb use")];
+      return prints.length === 12 && prints.every(print => print.getBBox().width > 0);
+    });
+    const hall = page.locator("#fj-scene img").first();
+    await hall.evaluate(img => img.decode());
+    const season = await page.getAttribute(".fj-hall", "data-season") === "winter" ? "summer" : "winter";
+    await page.selectOption("#fj-season", season);
+    await hall.evaluate(img => img.decode());
+    assert.ok(await hall.evaluate((img, season) => img.naturalWidth > 0 && img.currentSrc.includes("hall.svg#" + season + "-"), season));
     // First use of the hall, line map and illustrated printer on this device is offline.
     await page.evaluate(() => window.kuvert.app.router.show("station"));
+    assert.equal(await page.getAttribute(".st-hall", "data-season"), season);
     await page.waitForFunction(() => document.querySelector(".st-hall-canopy")?.naturalWidth > 0
       && document.querySelector(".st-hall-panorama use")?.getBBox().width > 0);
     await page.waitForSelector(".cj-train .illustrated-film");

@@ -2157,6 +2157,22 @@
     width: min(540px, 100%);
     margin-top: var(--s-2);
   }
+  .foyer-door {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: min(100%, 490px);
+    min-height: 76px;
+    padding: 9px 14px;
+    border-block: 1px solid var(--brass-lo);
+    color: var(--paper);
+    text-decoration: none;
+  }
+  .foyer-door b { display: block; font: 600 1.35rem/1.25 var(--font-display); }
+  .foyer-door small { color: var(--brass); font-size: .92rem; }
+  .foyer-door .icon { color: var(--brass); margin-left: auto; transform: rotate(-90deg); }
+  .foyer-door:hover { background: var(--brass-wash); }
+  html:is([data-mode="giga"], [data-mode="seagal"]) .foyer-door { display: none; }
   /* (Each is as tall alone as beside the other, whose second line may wrap on a phone. Both are on the page
      from the first paint, so the station's door never shifts sideways when the app arrives; where the app
      will have only the station's, js/boot.js has said so, and the first paint has only that one too.) */

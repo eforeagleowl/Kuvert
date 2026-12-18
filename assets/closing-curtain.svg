@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 600" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="kvs-reds" x2="1" y2="0"><stop stop-color="#330e1b"/><stop offset=".17" stop-color="#632129"/><stop offset=".28" stop-color="#972e2e"/><stop offset=".44" stop-color="#5d1926"/><stop offset=".6" stop-color="#270e19"/><stop offset=".82" stop-color="#81212b"/><stop offset=".95" stop-color="#a63730"/><stop offset="1" stop-color="#4e1723"/></linearGradient>
+    <linearGradient id="kvs-shade" x1="0" y1="0" x2=".1" y2="1"><stop stop-color="#120915" stop-opacity=".23"/><stop offset=".25" stop-color="#260b16" stop-opacity="0"/><stop offset=".59" stop-color="#130f20" stop-opacity=".5"/><stop offset=".72" stop-color="#330e13" stop-opacity=".13"/><stop offset=".98" stop-color="#040c18" stop-opacity=".87"/></linearGradient>
+    <linearGradient id="kvs-rope"><stop stop-color="#7d4327"/><stop offset=".48" stop-color="#fed087"/><stop offset=".8" stop-color="#c1843d"/><stop offset="1" stop-color="#704123"/></linearGradient>
+  </defs>
+  <path d="M0 0H166Q148 200 47 329Q92 475 119 600H0Z" fill="url(#kvs-reds)"/>
+  <path d="M21 0Q19 206 3 338Q13 465 14 600H2L0 0ZM65 0Q57 171 14 335Q51 549 54 600H33Q25 428 11 335Q37 195 42 0ZM105 0Q94 207 25 332Q82 536 87 600H69Q54 492 22 333Q67 156 76 0ZM141 0Q110 202 36 332Q86 470 111 600H99L32 330Q90 177 112 0Z" fill="#300f1b" opacity=".77"/>
+  <path d="M144 0H162Q146 198 43 327Q116 211 144 0M18 333L41 600H50Q41 456 18 333M16 329Q55 159 61 0H70Q57 171 16 329M40 331Q84 448 112 600H106Z" fill="#d35d40" opacity=".49"/>
+  <path d="M0 0H166Q148 200 47 329Q92 475 119 600H0Z" fill="url(#kvs-shade)"/>
+  <path d="M164 0Q146 200 46 329Q89 469 116 600" stroke="#ce8643" opacity=".5" fill="none" stroke-width="1.7"/>
+  <path d="M0 339Q46 329 50 316M0 345Q45 337 52 322M0 351Q44 343 50 329" fill="none" stroke="url(#kvs-rope)" stroke-width="4"/>
+  <path d="M40 335Q18 384 38 405M43 335Q56 366 42 385" fill="none" stroke="#ba8044" stroke-width="2.4"/>
+  <g fill="url(#kvs-rope)"><circle cx="41" cy="386" r="5"/><path d="M37 391h8l5 37-16 1Z"/><circle cx="36" cy="406" r="5"/><path d="M32 413h8l3 41-17-1Z"/></g>
+</svg>

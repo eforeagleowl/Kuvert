@@ -1,0 +1,181 @@
+@layer pages {
+  /* Kvällens slut uses the app's own masthead and replaces just the envelope. */
+  #kv-close {
+    --ks-ink: #142d40; --ks-paper: #fff4da; --ks-gold: #ecc478; --ks-red: #a13725;
+    --ks-hair: #bea781a8; --ks-quiet: #535952;
+    --ks-display: var(--font-display); --ks-type: var(--font-mono); --ks-writing: Caveat, "Segoe Print", cursive;
+    container: kvs / inline-size; color-scheme: light;
+    width: calc(100% + 2 * var(--gutter)); isolation: isolate; overflow: hidden;
+    font: 400 16px/1.35 var(--font-ui); color: var(--ks-ink);
+    border-radius: 14px; background: #081422; letter-spacing: normal;
+  }
+  #kv-close:not([hidden]) + .stage { display: none; }
+  :root[data-page="tonight"]:has(#kv-close:not([hidden])) .appbar .brand { display: inline-flex; }
+  .page-tonight:has(#kv-close:not([hidden])) .marquee { position: absolute; opacity: 0; pointer-events: none; }
+  html:has(#kv-close:not([hidden])) .rail { visibility: hidden; }
+  #kv-close .ks-stage {
+    position: relative; isolation: isolate; display: grid; place-items: center;
+    padding: clamp(34px, 4.9cqi, 54px) 0 clamp(71px, 10.8cqi, 118px); min-height: 610px;
+  }
+  #kv-close h2, #kv-close h3 { margin: 0; color: inherit; font: 500 36px/1.08 var(--ks-display); letter-spacing: -.035em; }
+  #kv-close :is(.ks-actions, .ks-tabs) button, #kv-close #wpMore {
+    padding: 0; background: none; border: 0; box-shadow: none; color: inherit; font: inherit;
+  }
+  #kv-close :focus-visible { outline: 3px solid var(--ks-red); outline-offset: 3px; }
+  #kv-close .ks-closing :focus-visible { outline-color: var(--ks-gold); }
+  #kv-close h2[tabindex="-1"]:focus { outline: none; }
+
+  /* Ticket stock, perforation and the full-size stamp. */
+  #kv-close .ks-ticket {
+    position: relative; isolation: isolate; width: min(81%, 830px); display: grid;
+    grid-template-columns: 38% 62%; filter: drop-shadow(0 13px 13px #090c15a8);
+  }
+  #kv-close .ks-paper {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 6px;
+    background: linear-gradient(90deg, #d9b87c42, #eacf9f66 35%, #a6845133 37.5%, #fff4df18 40%, transparent 65%, #e8ce9e36), var(--ks-paper);
+    mask: radial-gradient(circle at 38% 0, transparent 10px, #000 11px), radial-gradient(circle at 38% 100%, transparent 10px, #000 11px);
+    mask-composite: intersect;
+  }
+  #kv-close .ks-paper::after { content: ""; position: absolute; inset: 0; background: var(--paper-texture); mix-blend-mode: multiply; opacity: .21; }
+  #kv-close .ks-stub { position: relative; display: flex; justify-content: center; align-items: center; padding: 38px 11.7%; }
+  #kv-close .ks-stub::after {
+    content: ""; width: 1.5px; position: absolute; right: 0; top: 15px; bottom: 15px;
+    background: repeating-linear-gradient(180deg, #947e5794 0 6px, transparent 6px 11px);
+  }
+  #kv-close .ks-home { width: 100%; max-width: 232px; }
+  #kv-close .ks-panel {
+    padding: clamp(24px, 3.4cqi, 36px) clamp(26px, 4.15cqi, 44px) 18px;
+    min-width: 0; display: flex; flex-direction: column; justify-content: center;
+  }
+  #kv-close .ks-meta, #kv-close .wp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  #kv-close .ks-kicker, #kv-close time {
+    display: flex; align-items: center; gap: 9px; color: var(--ks-red);
+    font: 700 13px/1.3 var(--ks-type); text-transform: uppercase; letter-spacing: .11em;
+  }
+  #kv-close .ks-kicker svg { width: 20px; height: 16px; }
+  #kv-close time { color: #5c594f; font-size: 12px; letter-spacing: .065em; }
+  #kv-close .ks-panel h2 { font-size: clamp(40px, 5.85cqi, 61px); margin: 10px 0 9px; line-height: 1.05; letter-spacing: -.047em; overflow-wrap: anywhere; text-wrap: balance; }
+  #kv-close .ks-panel .ks-long { font-size: clamp(30px, 4cqi, 48px); }
+  #kv-close .ks-facts { margin: 0; font-size: 16px; color: var(--ks-quiet); line-height: 1.35; overflow-wrap: anywhere; }
+
+  /* Reuse the watched ticket's controls, including the optional Letterboxd rating. */
+  #kv-close #watchedPanel { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--ks-hair); gap: 0; grid-template-columns: minmax(0, 1fr); }
+  #kv-close #wpHeading { font-size: 24px; }
+  #kv-close #wpSub { width: 100%; }
+  #kv-close #wpSub:not(:has(button)), #kv-close #wpWhen, #kv-close #wpLineWrap > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  #kv-close .ks-praise { font: 500 clamp(22px, 2.7cqi, 29px)/1.15 var(--ks-writing); color: var(--ks-red); transform: rotate(-3deg); }
+  #kv-close #goldSeal, #kv-close #ratingWord, #kv-close #wpNote { display: none; }
+  #kv-close .wp-stars { margin: 6px 0 12px; gap: 12px; flex-wrap: nowrap; container-type: inline-size; }
+  #kv-close #ticketStars { --on: #d2871e; --off: #f2dbac; --star: clamp(24px, 11.1cqi, 39px); gap: clamp(2px, 1.4cqi, 5px); padding: 0; min-height: 42px; align-items: center; }
+  #kv-close .stars svg { stroke: #b278387d; stroke-width: .65; max-width: none; }
+  #kv-close .stars .s-fill svg { stroke: #a56210; }
+  #kv-close .ks-count { font: 600 18px/1.35 var(--ks-display); white-space: nowrap; }
+  #kv-close .link, #kv-close #wpMore { color: var(--ks-quiet); text-decoration: underline; text-underline-offset: 3px; }
+  #kv-close #wpClear { margin-left: auto; font-size: 14px; min-height: 40px; }
+  #kv-close .ks-tabs { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid var(--ks-hair); }
+  #kv-close .ks-tabs button { display: flex; align-items: center; gap: 7px; min-height: 39px; position: relative; color: #605b50; font-size: 15px; font-weight: 520; }
+  #kv-close .ks-tabs svg { width: 16px; height: 16px; }
+  #kv-close .ks-tabs button[aria-pressed=true] { color: var(--ks-red); font-weight: 620; }
+  #kv-close .ks-tabs button[aria-pressed=true]::after { content: ""; position: absolute; bottom: -1px; height: 2px; left: 0; right: 0; background: currentColor; }
+  #kv-close #wpLineWrap { margin-bottom: 21px; }
+  #kv-close #wpLine {
+    display: block; resize: none; width: 100%; min-height: 70px; max-height: 262px; field-sizing: content;
+    color: #214b6b; padding: 6px 1px 0; font: 500 24px/32px var(--ks-writing);
+    background: repeating-linear-gradient(transparent 0 31px, #3858753b 31px 32px) content-box;
+    border: 0; border-radius: 0; box-shadow: none; overflow-wrap: anywhere; overflow-y: auto;
+  }
+  #kv-close #wpLine::placeholder { color: #586d75; opacity: 1; }
+  #kv-close #watchedPanel > .wp-line { order: 1; display: flex; justify-content: space-between; margin: 6px 0 0; font-size: 14px; }
+  #kv-close #wpDate, #kv-close #wpMore { min-height: 36px; }
+  #kv-close #wpExtras { order: 2; gap: 12px; padding-block: 12px; }
+  #kv-close .ks-actions { display: flex; align-items: center; gap: 25px; flex-wrap: wrap; }
+  #kv-close .ks-actions button { display: inline-flex; justify-content: center; align-items: center; gap: 11px; font-size: 16px; font-weight: 500; min-height: 48px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
+  #kv-close .ks-actions svg { width: 21px; height: 21px; flex-shrink: 0; }
+  #kv-close .ks-actions .ks-primary { background: var(--ks-ink); color: #fff6e5; padding: 0 21px; box-shadow: 0 2px 1px #13243524; transition: background .18s, transform .18s; }
+  #kv-close .ks-actions .ks-primary:hover { background: #254863; }
+  #kv-close .ks-actions .ks-primary:active { transform: translateY(1px); }
+  #kv-close .ks-panel .ks-primary { flex: 1 1 auto; }
+  #kv-close .ks-primary svg { color: var(--ks-gold); }
+  #kv-close .ks-panel .ks-arrow { margin-left: auto; }
+  #kv-close .ks-actions .ks-quiet { padding: 0 4px; text-decoration: underline; text-decoration-color: #18314972; text-underline-offset: 4px; }
+  #kv-close .ks-actions .ks-quiet:hover, #kv-close .link:hover, #kv-close .ks-tabs button:hover { text-decoration: underline; text-decoration-color: currentColor; }
+  #kv-close .ks-grid .ks-featured { position: relative; z-index: 2; }
+
+  #kv-close .ks-closing { display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff0d0; width: 69%; padding: 12px 0; }
+  #kv-close .ks-closing > img { width: min(72%, 330px); height: auto; filter: drop-shadow(3px 11px 13px #0005); transform: rotate(-4deg); margin-bottom: 36px; }
+  #kv-close .ks-closing h2 { font-size: clamp(32px, 5cqi, 50px); text-wrap: balance; }
+  #kv-close .ks-closing p { font-size: 17px; line-height: 1.4; color: #f4e7cf; margin: 12px 0 23px; max-width: 350px; text-wrap: balance; overflow-wrap: anywhere; }
+  #kv-close .ks-closing .ks-actions { justify-content: center; }
+  #kv-close .ks-closing .ks-primary { background: var(--ks-gold); color: var(--ks-ink); }
+  #kv-close .ks-closing .ks-primary:hover { background: #ffe6a9; }
+  #kv-close .ks-closing .ks-primary svg { color: currentColor; }
+  #kv-close .ks-closing .ks-quiet { text-decoration-color: #f4e7cfa1; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #kv-close .ks-ticket .ks-mark { animation: ks-stamp .42s var(--spring) both; }
+    #kv-close .ks-closing > img { animation: ks-seal .55s var(--ease) both; }
+  }
+  @keyframes ks-stamp {
+    from { opacity: 0; transform: scale(1.6) rotate(9deg); }
+  }
+  @keyframes ks-seal {
+    from { opacity: 0; transform: translateY(-14px) rotate(2deg); }
+  }
+
+  @container kvs (max-width: 890px) {
+    #kv-close .ks-ticket { width: 86%; }
+    #kv-close .ks-stub { padding: 26px 10%; }
+    #kv-close .ks-panel { padding: 28px 3.4cqi 14px; }
+    #kv-close .ks-stage { min-height: 0; }
+    #kv-close .ks-facts { font-size: 15px; }
+    #kv-close .ks-panel .ks-actions { gap: 12px; }
+    #kv-close .ks-panel .ks-primary { padding: 0 14px; gap: 8px; }
+    #kv-close .ks-actions button { font-size: 15px; }
+  }
+  @container kvs (max-width: 705px) {
+    #kv-close .ks-ticket { width: 89%; }
+    #kv-close .ks-tabs { gap: 12px; }
+    #kv-close .ks-tabs button { gap: 5px; font-size: 14px; }
+    #kv-close .ks-count { font-size: 16px; }
+    #kv-close .wp-stars { gap: 8px; }
+  }
+  @container kvs (max-width: 600px) {
+    #kv-close .ks-stage { padding: 29px 0 66px; }
+    #kv-close .ks-ticket { width: min(91%, 455px); display: block; --gap: clamp(16px, 5.5cqi, 27px); --st: clamp(68px, 21cqi, 100px); }
+    #kv-close .ks-paper { background: linear-gradient(155deg, #ddb37d3d, transparent 36%), var(--ks-paper); mask: none; }
+    #kv-close .ks-stub { padding: 0; position: absolute; left: var(--gap); top: 26px; width: var(--st); align-items: start; }
+    #kv-close .ks-stub::after { display: none; }
+    #kv-close .ks-panel { padding: 20px var(--gap) 12px; }
+    #kv-close .ks-panel header { margin-left: calc(var(--st) + 5cqi); min-height: calc(var(--st) * 1.56 + 10px); }
+    #kv-close .ks-panel h2 { font-size: clamp(24px, 7.9cqi, 39px); margin-block: 8px; }
+    #kv-close .ks-panel .ks-long { font-size: clamp(21px, 6cqi, 29px); }
+    #kv-close .ks-meta { flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 8px; }
+    #kv-close .ks-meta .ks-kicker { font-size: 12px; letter-spacing: .07em; }
+    #kv-close .ks-facts { font-size: 14px; }
+    #kv-close #watchedPanel { margin-top: 16px; padding-top: 15px; border-top: 1px dashed #987e568c; position: relative; }
+    #kv-close #watchedPanel::before, #kv-close #watchedPanel::after { content: ""; position: absolute; top: -9px; width: 9px; height: 17px; background: #172939; }
+    #kv-close #watchedPanel::before { left: calc(-1 * var(--gap)); border-radius: 0 14px 14px 0; }
+    #kv-close #watchedPanel::after { right: calc(-1 * var(--gap)); border-radius: 14px 0 0 14px; }
+    #kv-close #wpHeading { font-size: 21px; }
+    #kv-close #wpLine { font-size: 22px; }
+    #kv-close .ks-closing { width: 82%; padding-block: 48px; }
+    #kv-close .ks-closing .ks-actions { gap: 8px 18px; }
+  }
+  @container kvs (max-width: 420px) {
+    #kv-close .ks-panel .ks-actions .ks-arrow { display: none; }
+    #kv-close .ks-facts { font-size: 13px; }
+    #kv-close .ks-panel .ks-actions { gap: 8px; }
+    #kv-close .ks-panel .ks-primary { padding: 0 10px; }
+  }
+  @container kvs (max-width: 355px) {
+    #kv-close .ks-actions button { font-size: 14px; }
+    #kv-close .ks-tabs button { min-height: 44px; font-size: 13px; gap: 3px; }
+    #kv-close .ks-tabs svg { width: 14px; height: 14px; }
+    #kv-close .ks-meta .ks-kicker { font-size: 11px; }
+    #kv-close .ks-count { font-size: 14px; }
+    #kv-close #wpHeading { font-size: 18px; }
+    #kv-close .ks-praise { font-size: 19px; }
+  }
+}

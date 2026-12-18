@@ -103,6 +103,10 @@ export class Album {
       if (dir > 0) this.move(this.bookmark);
     } else this.move(this.first + dir * (this.single ? 1 : 2));
   }
+  showFilm(id) {
+    const page = this.numbers.get(id);
+    if (page != null) this.move(page);
+  }
   move(to) {
     if (to >= this.leaves.length) return;
     const before = this.first, fromCover = this.cover;

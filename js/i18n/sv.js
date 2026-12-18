@@ -4,6 +4,18 @@
 import { JOURNEYS_SV } from "./journeys.js";
 import { MORE_SV } from "./sv-more.js";
 export const SV = {
+  // Kvällens slut
+  "The {decade}s": "{decade}-talet",
+  "Milestone": "Milstolpe",
+  "Back to ticket": "Till biljetten",
+  "Stamp added": "Frimärket är på plats",
+  "{title} is the {ordinal} film in your album.": "{title} är den {ordinal} filmen i ditt album.",
+  "Your {title} stamp is in the album.": "Frimärket för {title} sitter i albumet.",
+  "Add stamp to album": "Sätt in i albumet",
+  "View stamp in album": "Visa i albumet",
+  "View album": "Visa albumet",
+  "Finish": "Avsluta",
+  "More options": "Fler alternativ",
   // Mitt filmliv
   "My note": "Min anteckning",
   "My notes": "Mina anteckningar",

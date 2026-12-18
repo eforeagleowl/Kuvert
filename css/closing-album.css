@@ -1,0 +1,84 @@
+@layer pages {
+  #kv-close .ks-spread {
+    position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    width: min(84%, 858px); padding: 10px; border-radius: 8px; color: var(--ks-ink);
+    background: linear-gradient(90deg, #346152, #1c3b34 53%, #23483e 55%, #22473d);
+    box-shadow: inset 0 0 0 2px #154137, inset 0 0 0 4px #ba9862;
+    filter: drop-shadow(0 13px 13px #090c15a8);
+  }
+  #kv-close .ks-spread > .ka-art { position: absolute; width: 0; height: 0; }
+  #kv-close .ks-leaf {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    padding: 26px 8%; text-align: center; overflow-wrap: anywhere;
+    box-shadow: 0 2px 0 #b59d72, 0 4px 0 #f1dfb6;
+  }
+  #kv-close .ks-leaf::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: var(--paper-texture); mix-blend-mode: multiply; opacity: .18;
+  }
+  #kv-close .ks-collection {
+    padding-bottom: 9px; border-radius: 3px 0 0 3px;
+    background: linear-gradient(90deg, transparent 85%, #9870421f 95%, #452c1255), var(--ks-paper);
+  }
+  #kv-close .ks-award {
+    justify-content: center; border-radius: 0 3px 3px 0;
+    background: linear-gradient(90deg, #452c1259, #b9955a22 6%, transparent 14%), var(--ks-paper);
+  }
+  #kv-close .ks-leaf h2 { font-size: clamp(26px, 3.55cqi, 38px); margin: 7px 0 0; text-wrap: balance; }
+  #kv-close .ks-leaf .ks-actions { justify-content: center; gap: 8px 16px; }
+  #kv-close .ks-leaf .ks-actions button { font-size: 15px; gap: 8px; }
+  #kv-close .ks-leaf .ks-actions .ks-primary { padding: 0 17px; }
+
+  /* A short row stays centred. Leave room for the postmark beyond each frame. */
+  #kv-close .ks-grid {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 19px 6.5%;
+    width: 100%; margin: auto 0; padding: 22px 0 5px;
+  }
+  #kv-close .ks-frame {
+    width: 29%; min-width: 0; display: flex; align-items: center; flex-direction: column; gap: 9px;
+  }
+  #kv-close .ks-frame:only-child { width: 49%; }
+  #kv-close .ks-grid:has(> :nth-child(2):last-child) .ks-frame { width: 42%; }
+  #kv-close .ks-holder { position: relative; width: 100%; aspect-ratio: 100 / 157.3; }
+  #kv-close .ks-frame > span {
+    width: 110%; font-weight: 560; font-size: 13px; line-height: 1.15; text-wrap: balance;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  }
+  #kv-close .ks-featured > span { font-weight: 700; color: var(--ks-red); }
+  #kv-close .ks-award .ks-special {
+    --ka-cloth: #1d4d49; color: #f9d990; width: clamp(110px, 16.5cqi, 175px); height: auto;
+    margin: 0 0 25px; transform: rotate(4deg);
+  }
+  #kv-close .ks-bookplate { --ka-cloth: var(--ks-paper); color: #215043; width: 57%; margin-bottom: 22px; }
+  #kv-close .ks-bookplate svg { display: block; width: 100%; height: auto; aspect-ratio: 260 / 200; }
+  #kv-close .ks-award ul { font: 560 19px/1.35 var(--ks-display); list-style: none; margin: 8px 0 0; padding: 0; }
+  #kv-close .ks-award p { font-size: 17px; line-height: 1.4; color: #49534e; margin: 12px 0 23px; max-width: 260px; text-wrap: balance; }
+
+  @container kvs (max-width: 890px) {
+    #kv-close .ks-leaf { padding: 21px 7%; }
+    #kv-close .ks-collection { padding-bottom: 6px; }
+    #kv-close .ks-award .ks-special { margin-bottom: 20px; }
+    #kv-close .ks-grid { row-gap: 16px; }
+    #kv-close .ks-leaf .ks-actions { gap: 5px 12px; }
+    #kv-close .ks-leaf .ks-actions .ks-primary { padding: 0 13px; }
+  }
+  @container kvs (max-width: 705px) {
+    #kv-close .ks-spread { width: 89%; padding: 8px; }
+    #kv-close .ks-frame > span { font-size: 12px; }
+    #kv-close .ks-leaf .ks-actions button { font-size: 14px; }
+  }
+  @container kvs (max-width: 600px) {
+    #kv-close .ks-spread { width: min(91%, 455px); display: block; background: #22473d; }
+    #kv-close .ks-leaf { background: var(--ks-paper); padding: 18px 7%; }
+    #kv-close .ks-collection { box-shadow: none; padding-bottom: 0; border-radius: 3px 3px 0 0; border-bottom: 1px dashed #b9a782; }
+    #kv-close .ks-grid { max-width: 295px; padding: 17px 0 0; }
+    #kv-close .ks-grid .ks-frame { max-width: 100px; }
+    #kv-close .ks-grid .ks-extra { display: none; }
+    #kv-close .ks-award { border-radius: 0 0 3px 3px; }
+    #kv-close .ks-award .ks-special { width: 90px; margin: 0 0 12px; }
+    #kv-close .ks-award .ks-bookplate { width: 105px; margin-bottom: 12px; }
+    #kv-close .ks-award .ks-kicker { font-size: 11px; }
+    #kv-close .ks-award p { font-size: 16px; margin: 8px 0 12px; }
+    #kv-close .ks-leaf .ks-actions { gap: 7px 15px; }
+  }
+}

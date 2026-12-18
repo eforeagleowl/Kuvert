@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 112" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="kvs-seatshine" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#354358"/><stop offset=".13" stop-color="#182c40"/><stop offset="1" stop-color="#071422"/></linearGradient>
+    <g id="kvs-seat"><path d="M2 86V22C3 7 18 2 50 2s47 5 48 20v64Z" fill="url(#kvs-seatshine)" stroke="#081321" stroke-width="3"/><path d="M7 19C15 1 84 1 93 19" fill="none" stroke="#edc07b" stroke-width="1.2" opacity=".57"/><path d="M8 59V30Q8 17 22 16M92 59V30Q92 17 78 16" fill="none" stroke="#576273" opacity=".4"/></g>
+    <pattern id="kvs-rows" patternUnits="userSpaceOnUse" width="100" height="90"><use href="#kvs-seat"/></pattern>
+  </defs>
+  <g opacity=".55" transform="translate(22 1) scale(.75 .83)"><rect width="1490" height="88" fill="url(#kvs-rows)"/></g>
+  <g opacity=".85" transform="translate(-40 28) scale(.9 .93)"><rect width="1300" height="90" fill="url(#kvs-rows)"/></g>
+  <g transform="translate(-1 64) scale(1.1)"><rect width="1100" height="88" fill="url(#kvs-rows)"/></g>
+</svg>

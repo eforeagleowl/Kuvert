@@ -104,10 +104,10 @@ export class Stage {
     on("wpClear", () => this.shown && this.rate(this.shown.id, null));
     on("wpDate", () => this.shown && this.app.dialogs.editDate(this.shown.id));
     on("wpNoteBtn", () => this.shown && this.app.dialogs.editReview(this.shown.id));
-    // One line to remember the film by: saved as it is left, and Enter moves on to Done.
+    // Save on leaving the editor. Enter moves on and Shift+Enter adds a line in the full note.
     $("wpLine").addEventListener("change", () => this.saveLine());
     $("wpLine").addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter" || e.isComposing || (e.shiftKey && this.app.closing?.loaded?.ticket)) return;
       e.preventDefault();
       e.stopPropagation();
       this.saveLine();
@@ -447,14 +447,14 @@ export class Stage {
     }
   }
   /** Closes the envelope: the ticket slips back in, the envelope fills out, the flap comes down and the seal is pressed. */
-  async close({ focus = true } = {}) {
+  async close({ focus = true, instant = false } = {}) {
     // Mid-draw? Finish it at once, then close.
     if (this.busy) {
       this.skipAhead();
       await this.idle();
     }
     const wasOpen = this.open,
-      animate = wasOpen && !this.instant;
+      animate = wasOpen && !instant && !this.instant;
     let tucked = null;
     if (wasOpen) this.app.play("close");
     if (animate) {
@@ -505,6 +505,7 @@ export class Stage {
 
   // ---------------------------------------------------------------- tonight's ticket
   paintHead(f) {
+    this.app.closing?.ready().catch(() => {}); // Have the album ready by the time the film ends.
     const { catalog } = this.app,
       again = this.shown === f; // the same film's ticket (it has turned into its stub): what is known of it stays
     this.shown = f;
@@ -738,11 +739,12 @@ export class Stage {
     if (res.earned.length) this.app.horse.gallop();
     this.app.router.show("tonight", { focus: false });
     this.app.announce(t("{title} marked watched. How many stars?", { title: f.t }));
-    await this.showWatched(f, { fresh: true });
+    await this.showWatched(f, { fresh: true, earned: res.earned });
+    if (!this.fresh || this.shown !== f) return;
     this.showInk(res.earned);
     this.app.toast.show(t("{title} marked watched for {day}.", { title: f.t, day: fmtDay(day) }) + (res.next ? t(" Up next: {title}.", { title: res.next.t }) : ""), res.undo);
-    await this.bringIntoView($("wpDone"), $("watchedPanel"));
-    this.stars.el.focus({ preventScroll: true });
+    if (!this.app.closing?.loaded?.ticket) await this.bringIntoView($("wpDone"), $("watchedPanel"));
+    if (!$("watchedPanel").contains(document.activeElement)) this.stars.el.focus({ preventScroll: true });
     this.app.toast.keepClear($("wpDone"));
   }
   skip() {
@@ -763,6 +765,7 @@ export class Stage {
   }
   /** After any change that may move tonight's ticket (undo, restore, sync, a toggle in the Library). */
   syncPick() {
+    this.app.closing?.loaded?.reset();
     this.clearStamp();
     this.clearInk();
     this.clearFinale();
@@ -785,7 +788,7 @@ export class Stage {
 
   // ---------------------------------------------------------------- watching
   /** Mark as watched on tonight's ticket: SEDD lands, and the ticket stays open so you can rate it. */
-  markWatched() {
+  async markWatched() {
     const f = this.store.currentFilm;
     if (!f || this.store.p.seen.has(f.id)) return;
     const holdCard = this.open;
@@ -800,9 +803,10 @@ export class Stage {
     this.app.announce(t("{title} marked watched. How many stars?", { title: f.t }));
     if (holdCard) {
       this.app.toast.show(this.sg("Sedd! ", "", "") + t("{title} marked watched.", { title: f.t }) + (res.next ? t(" Up next: {title}.", { title: res.next.t }) : ""), res.undo);
-      this.showWatched(f, { fresh: true });
+      await this.showWatched(f, { fresh: true, earned: res.earned });
+      if (!this.fresh || this.shown !== f) return;
       this.showInk(res.earned);
-      this.stars.el.focus({ preventScroll: true });
+      if (!$("watchedPanel").contains(document.activeElement)) this.stars.el.focus({ preventScroll: true });
       // The stars and Done stay clear of the "Sedd!" toast.
       this.app.toast.keepClear($("wpDone"));
     } else {
@@ -838,6 +842,7 @@ export class Stage {
     else this.app.toast.show(t("{title} marked unwatched.", { title: f.t }), res.undo);
   }
   setMode(mode) {
+    this.app.closing?.loaded?.reset();
     this.mode = mode;
     const watched = mode === "watched";
     this.ticket.classList.toggle("watched", watched);
@@ -847,7 +852,7 @@ export class Stage {
     this.app.dock?.render();
   }
   // Shows a watched film's stub: stamp, stars, date, rank and verdict.
-  async showWatched(film, { fresh = false } = {}) {
+  async showWatched(film, { fresh = false, earned = [], placed = false } = {}) {
     this.clearStamp();
     this.clearFinale();
     if (!fresh) this.clearInk();
@@ -860,16 +865,30 @@ export class Stage {
     this.setMode("watched");
     if (fresh) $("pickPremise").hidden = true;
     this.showExtras(!fresh);
+    // Leave the ordinary stub usable if the extra artwork couldn't be fetched.
+    if (fresh && this.app.closing) {
+      let closing = this.app.closing.loaded;
+      if (!closing) {
+        this.renderWatched();
+        closing = await this.app.closing.ready().catch(() => null);
+      }
+      if (!this.fresh || this.shown !== film || this.mode !== "watched") return;
+      // A slow fetch mustn't take the editor away from someone already using the stub.
+      if (!$("watchedPanel").contains(document.activeElement)) closing?.begin(film, earned, placed);
+    }
     this.renderWatched();
-    if (!wasOpen) await this.openStage({ animate: true, year: film.y });
+    const closing = this.app.closing?.loaded?.ticket;
+    if (!wasOpen) await this.openStage({ animate: !closing, year: film.y });
     else this.nixie.show(film.y);
+    if (this.shown !== film || this.mode !== "watched") return;
     if (fresh) {
       this.ticket.classList.remove("stamped");
       void this.ticket.offsetWidth;
       this.ticket.classList.add("stamped");
       this.app.play("stamp", 60);
     }
-    this.ticket.focus({ preventScroll: true });
+    if (closing) this.app.closing.reveal();
+    else if (!$("watchedPanel").contains(document.activeElement)) this.ticket.focus({ preventScroll: true });
     if (!fresh) this.app.announce(t("Your ticket for {title}.", { title: film.t }));
     this.app.renderSoon();
   }
@@ -881,6 +900,8 @@ export class Stage {
   }
   finishWatched() {
     const wasFresh = this.fresh;
+    if (wasFresh && this.app.closing?.loaded?.ticket && !this.saved() && !allWatched(this.store.p, this.app.catalog))
+      return this.app.closing.finish();
     this.fresh = false;
     this.clearInk();
     this.setMode("tonight");
@@ -971,17 +992,23 @@ export class Stage {
     $("wpNote").hidden = !note;
     $("wpNote").textContent = note.length > 220 ? note.slice(0, 217) + "…" : note;
     $("wpNoteLabel").textContent = t(note || p.reviews[id]?.moment ? "Edit note" : "Add a note");
-    // On the night itself the stub asks for one line to remember the film by: the first line of that note.
+    // The full editor handles both fields. The compact stub still asks for the first line.
     $("wpLineWrap").hidden = !this.fresh;
-    if (document.activeElement !== $("wpLine")) $("wpLine").value = note.split("\n")[0];
+    const closing = this.app.closing?.loaded;
+    if (!closing?.ticket && document.activeElement !== $("wpLine")) $("wpLine").value = note.split("\n")[0];
     const cur = store.currentFilm;
     const next = this.fresh && cur && cur.id !== id && !p.seen.has(cur.id) ? cur : null;
-    $("wpDone").textContent = this.fresh ? (next ? t("Next: {title}", { title: next.t }) : t(allWatched(p, catalog) ? "See your final ticket" : "Done")) : t("Close");
+    if (!this.fresh) $("wpDone").textContent = t("Close");
+    else if (next) $("wpDone").textContent = t("Next: {title}", { title: next.t });
+    else if (allWatched(p, catalog)) $("wpDone").textContent = t("See your final ticket");
+    else $("wpDone").textContent = t(closing?.ticket ? "Finish" : "Done");
+    closing?.render();
   }
   /** The one line on the stub becomes the first line of the film's note; anything written under it stays. */
   saveLine() {
     const f = this.shown;
     if (!f || this.mode !== "watched") return;
+    if (this.app.closing?.loaded?.ticket) return this.app.closing.save();
     const review = this.store.p.reviews[f.id] || {},
       line = $("wpLine").value.replace(/\s+/g, " ").trim(),
       rest = (review.note || "").split("\n").slice(1),

@@ -122,17 +122,17 @@ test("on a wide screen the poster hangs beside the ticket, and the film, its fac
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-lit"));
   await calm(page);
   assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.getElementById("roomLight")).opacity, getComputedStyle(document.querySelector(".appbar"), "::before").opacity]), ["1", "1"]);
-  // Watched: SEDD has a row of its own at the head of the ticket's words, clear of the title.
+  // Watched: the film's own illustrated stamp replaces the poster. SEDD stays clear of the title.
   await page.click("#markBtn");
   await page.waitForSelector("#watchedPanel:not([hidden])");
   await calm(page);
-  const [stamp, title] = [await box(page, ".stamp-sedd"), await box(page, "#pickTitle")];
-  assert.ok(stamp.height > 30 && stamp.left >= ticket.left && stamp.bottom <= title.top + 6, "the stamp stands over the title, not on it: " + JSON.stringify([stamp.top, stamp.bottom, title.top]));
-  assert.equal(await page.textContent("#pickEyebrow"), "Sedd", "the line it stands in for is still read out");
-  const print = await box(page, "#pickEyebrow");
-  assert.ok(print.width <= 1.5 && print.height <= 1.5, "and out of sight: " + JSON.stringify(print));
+  const [stamp, title] = [await box(page, ".ks-home .ks-mark"), await box(page, "#ks-title")];
+  assert.ok(stamp.height > 30 && stamp.right <= title.left, "SEDD is left of the title");
+  assert.equal(await page.textContent("#ks-title"), "Rocky");
+  assert.equal(await page.isVisible("#posterWell"), false);
   await page.click("#wpDone");
   await sealed(page);
+  await page.click(".ks-closing .ks-quiet:last-child");
   await calm(page);
   assert.ok(Math.abs(middle(await box(page, "#envelope")) - 640) <= 1, "sealed again, the envelope is back in the middle");
   assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.getElementById("roomLight")).opacity, getComputedStyle(document.querySelector(".appbar"), "::before").opacity]), ["0", "0"]);
@@ -172,9 +172,9 @@ test("on a wide screen the poster hangs beside the ticket, and the film, its fac
   await small.click("#markBtn");
   await small.waitForSelector("#watchedPanel:not([hidden])");
   await calm(small);
-  const inked = await box(small, ".stamp-sedd");
-  assert.ok(inked.left < inPoster.right && inked.right > inPoster.left && inked.top < inPoster.top + 60, "the stamp lands over the poster's corner");
-  assert.equal(await small.isVisible("#pickEyebrow"), true);
+  const inked = await box(small, ".ks-home .ks-mark"), print = await box(small, ".ks-home .ks-print");
+  assert.ok(inked.left < print.right && inked.right > print.right && inked.top < print.top, "the postmark lands over the print's corner");
+  assert.equal(await small.isVisible("#ks-title"), true);
   assert.deepEqual(await problems(small), []);
   await narrow.close();
 });

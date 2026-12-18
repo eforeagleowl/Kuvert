@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225">
+  <defs>
+    <filter id="kvs-noise"><feTurbulence type="fractalNoise" baseFrequency=".76" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    <pattern id="kvs-paper" width="130" height="130" patternUnits="userSpaceOnUse"><rect width="130" height="130" filter="url(#kvs-noise)"/></pattern>
+    <symbol id="crowns" viewBox="0 0 36 28">
+      <path fill="currentColor" d="M1 3 5.8 6 8.6 1 11.5 6 16.2 3 14.5 12H2.8ZM19.8 3 24.6 6 27.4 1 30.3 6 35 3 33.3 12H21.5ZM10.4 17 15.2 20 18 15 20.9 20 25.6 17 23.9 26H12.1Z"/>
+    </symbol>
+  </defs>
+  <path fill="#ecd8ad" d="M3 6Q3 1 9 1H391Q397 1 397 6V218Q397 223 391 223H9Q3 223 3 218Z"/>
+  <path d="m4 211 161-104h70l161 104" fill="#c8ac78"/>
+  <path d="m4 219 171-108h50l171 108q0 4-4 4H8q-4 0-4-4" fill="#f7e7c2"/>
+  <path d="M4 10l177 135q19 16 38 0L396 10" fill="#aa8048" opacity=".47"/>
+  <path d="M4 4l182 127q14 10 28 0L396 4Q396 1 391 1H9Q4 1 4 4" fill="#fff1cf"/>
+  <path d="M12 4l175 121q13 9 26 0L388 4" stroke="#c4a06a" fill="none"/>
+  <path d="M16 39v168h368V39" stroke="#c59961" fill="none" stroke-dasharray="4 4"/>
+  <rect x="4" y="1" width="392" height="221" fill="url(#kvs-paper)" opacity=".13"/>
+  <g transform="translate(200 131)">
+    <path d="M0-38Q18-42 25-30T38-7Q45 14 30 25T8 38Q-9 41-23 31T-38 7Q-43-15-29-27T0-38" fill="#8a291f" stroke="#76241c" stroke-width="3"/>
+    <circle r="33" fill="#ae3824" stroke="#db5839" stroke-width="2"/>
+    <circle r="28" fill="none" stroke="#702115" stroke-width="2"/>
+    <use href="#crowns" x="-19" y="-13" width="38" height="28" color="#f8c97a"/>
+  </g>
+</svg>

@@ -57,6 +57,9 @@
      sheet of tickets has none (css/paper.css). -->
 <link rel="stylesheet" href="css/paper.css" media="not all" id="css-paper">
 <link rel="stylesheet" href="css/album.css" media="not all" id="css-album">
+<link rel="stylesheet" href="css/closing.css" media="not all" id="css-closing">
+<link rel="stylesheet" href="css/closing-stamp.css" media="not all" id="css-closing-stamp">
+<link rel="stylesheet" href="css/closing-album.css" media="not all" id="css-closing-album">
 <link rel="stylesheet" href="css/acts.css" media="not all" id="css-acts">
 <link rel="stylesheet" href="css/doors.css" media="not all" id="css-doors">
 <link rel="stylesheet" href="css/after.css">
@@ -340,9 +343,8 @@
               <button class="link" id="wpClear" type="button" hidden>Clear stars</button>
             </div>
             <p class="wp-line"><span id="wpWhen"></span> <button class="link" id="wpDate" type="button">Change date</button></p>
-            <!-- On the night itself: one line to remember the film by. It is the first line of your note, and
-                 comes back when the evening comes round again (js/state/memory.js). -->
-            <label class="wp-oneline" id="wpLineWrap" hidden><span data-sg="One line for the file">One line to remember it by</span><input type="text" id="wpLine" maxlength="140" autocomplete="off" enterkeyhint="done"></label>
+            <!-- Kvällens slut also uses this field for the complete note and favorite moment. -->
+            <label class="wp-oneline" id="wpLineWrap" hidden><span data-sg="One line for the file">One line to remember it by</span><textarea id="wpLine" rows="1" maxlength="140" autocomplete="off" enterkeyhint="done"></textarea></label>
             <div class="row wp-actions">
               <button class="btn btn-ink" id="wpDone" type="button">Done</button>
               <button class="btn btn-paper" id="wpMore" type="button" aria-expanded="false" aria-controls="wpExtras"><span id="wpMoreLabel" data-sg="Field notes and more">Note and more</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>

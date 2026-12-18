@@ -194,6 +194,7 @@ part("share", async () => new (await import("./share/images.js")).Share(app), ["
 // The pages that list films show their facts, so they wait for those too.
 part("library", async () => (await app.facts, new (await import("./views/library.js")).Library(app)), ["render", "setBackfill", "syncPosters", "stopPosters", "retryPosters"], ["css-library"]);
 if (!seagal && !giga) part("album", async () => new (await import("./views/album.js")).Album(app), ["render", "leave"], ["css-album"]);
+if (!seagal && !giga) part("closing", async () => new (await import("./views/closing.js")).Closing(app), [], ["css-closing", "css-closing-stamp", "css-closing-album"]);
 // Stats shows films with the Library's own thumbnails, so it brings the Library along.
 part("stats", async () => (await app.library.ready(), new (await import("./views/stats.js")).Stats(app)), ["render", "enter"],
   ["css-stats", "css-film-year", "css-film-journal", "css-film-edition"]);
@@ -339,7 +340,7 @@ app.router = {
       });
   },
 };
-function place(name, { focus = true, push = true } = {}) {
+function place(name, { focus = true, push = true, animate = true } = {}) {
   if (name === page) {
     if (focus && name !== "tonight") $(name === "library" ? "libraryHeading" : name + "Heading")?.focus({ preventScroll: true });
     return Promise.resolve();
@@ -358,6 +359,7 @@ function place(name, { focus = true, push = true } = {}) {
     if (from === "station") app.station.hide();
     if (from === "library" && $("printViewer").open) $("printViewer").close("navigate");
     if (from === "album") app.album.leave();
+    if (from === "tonight" && name !== "tonight") app.closing?.loaded?.leave();
     if (name === "station") app.station.show();
     render();
     if (from) window.scrollTo({ top: 0 });
@@ -367,7 +369,7 @@ function place(name, { focus = true, push = true } = {}) {
       $(name === "tonight" ? "drawBtn" : name + "Heading")?.focus({ preventScroll: true });
     });
   };
-  const shown = (from ? transition(swap, [dir]) : Promise.resolve(swap())).then(() => {
+  const shown = (from && animate ? transition(swap, [dir]) : Promise.resolve(swap())).then(() => {
     if (name === "stats") app.stats.enter();
     if (name === "library") app.library.syncPosters();
     if (name === "club") app.club.render();

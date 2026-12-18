@@ -1,0 +1,79 @@
+@layer pages {
+  /* Projector light and the two halves of the curtain. */
+  #kv-close .ks-atmos, #kv-close .ks-atmos::before, #kv-close .ks-dust {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  }
+  #kv-close .ks-atmos { z-index: -1; background: linear-gradient(#172634, #0b1624 75%, #08111d); }
+  #kv-close .ks-atmos::before {
+    content: ""; opacity: .88; transition: opacity 1s;
+    background:
+      radial-gradient(ellipse at 50% -8%, #ffe2a446, transparent 63%),
+      conic-gradient(from 197deg at 49% -65%, transparent 0deg, #ffc37612 9deg, transparent 12deg 327deg, #ffc37612 336deg, transparent 344deg),
+      radial-gradient(ellipse at 50% 55%, #315771 0, #243d50 52%, transparent 78%);
+  }
+  #kv-close .ks-drape {
+    position: absolute; height: 103%; top: -1%; width: 17%;
+    filter: drop-shadow(0 0 20px #0007); transition: width 1s cubic-bezier(.25,.8,.2,1);
+  }
+  #kv-close .ks-left { left: 0; }
+  #kv-close .ks-right { transform: scaleX(-1); right: 0; }
+  #kv-close [data-view="closing"] .ks-atmos::before { opacity: .43; }
+  #kv-close [data-view="closing"] .ks-drape { width: 27%; }
+  #kv-close .ks-seats {
+    position: absolute; bottom: -6px; width: 110%; max-width: none; left: -5%;
+    height: clamp(62px, 10.4cqi, 108px); filter: drop-shadow(0 -5px 9px #0003);
+  }
+  #kv-close .ks-dust i { position: absolute; background: #ffc982; border-radius: 50%; box-shadow: 0 0 5px #ffcf8599; }
+
+  /* Relative to the stamp itself so the perforations and type shrink with it. */
+  #kv-close .ks-mount {
+    position: relative; filter: drop-shadow(0 3px 3px #241b1238); width: 100%; flex-shrink: 0;
+    container: ks-stamp / inline-size; color: var(--ks-ink);
+  }
+  #kv-close .ks-perf {
+    mask-image:
+      radial-gradient(circle at 50% 0, transparent 1.4cqi, #000 1.66cqi),
+      radial-gradient(circle at 50% 100%, transparent 1.4cqi, #000 1.66cqi),
+      radial-gradient(circle at 0 50%, transparent 1.4cqi, #000 1.66cqi),
+      radial-gradient(circle at 100% 50%, transparent 1.4cqi, #000 1.66cqi);
+    mask-size: 7.69231% 100%, 7.69231% 100%, 100% 5.55556%, 100% 5.55556%;
+    mask-composite: intersect;
+  }
+  #kv-close .ks-perf { background: #fff9e9; padding: 6.05cqi 6.05cqi 3.9cqi; }
+  #kv-close .ks-print { position: relative; }
+  #kv-close .ks-print > svg { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; }
+  #kv-close .ks-print::after {
+    content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #162d4033; transition: box-shadow .23s;
+  }
+  #kv-close .ks-gilded .ks-print::after { box-shadow: inset 0 0 0 1.6cqi #b77921, inset 0 0 0 2.4cqi #ffe5a2; }
+  #kv-close .ks-value {
+    display: flex; align-items: center; justify-content: space-between; height: 14cqi; margin-top: 1.5cqi;
+    position: relative; line-height: 1;
+  }
+  #kv-close .ks-value span { font-size: 7cqi; font-weight: 700; letter-spacing: .16em; }
+  #kv-close .ks-value svg { width: 10cqi; height: 8cqi; position: absolute; left: 52%; top: 3cqi; color: #ac4a28; }
+  #kv-close .ks-value b { font: 670 12.4cqi/1 var(--ks-display); }
+  #kv-close .ks-mark {
+    position: absolute; top: -6%; right: -14%; width: 51%; height: auto; transform: rotate(14deg);
+    color: #91271e; font-family: var(--ks-type);
+    background: radial-gradient(circle, #fff3dbae 0 62%, transparent 68%); border-radius: 50%; opacity: .95; overflow: visible;
+  }
+  #kv-close .ks-grid .ks-mark { color: #243d47; width: 52%; right: -9%; transform: rotate(-13deg); }
+  #kv-close .ks-grid .ks-landing .ks-mark { color: #9f3124; transform: rotate(14deg); }
+  #kv-close .ks-grid .ks-value span { font-size: 8cqi; }
+
+  @container kvs (max-width: 890px) {
+    #kv-close .ks-stub .ks-mark { right: -11%; }
+  }
+  @container kvs (max-width: 705px) {
+    #kv-close .ks-drape { width: 13%; }
+  }
+  @container kvs (max-width: 600px) {
+    #kv-close .ks-drape { width: 14%; height: 102%; }
+    #kv-close .ks-seats { width: 160%; left: -30%; height: 61px; }
+    #kv-close .ks-stub .ks-mark { width: 63%; top: -8%; right: -16%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #kv-close .ks-atmos::before, #kv-close .ks-drape, #kv-close .ks-print::after { transition: none; }
+  }
+}

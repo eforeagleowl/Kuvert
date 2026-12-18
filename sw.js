@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "6de53c47a3d5";
+const VERSION = "6092c608dfe8";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -17,6 +17,9 @@ const FILES = [
   "./css/after.css",
   "./css/album.css",
   "./css/base.css",
+  "./css/closing-album.css",
+  "./css/closing-stamp.css",
+  "./css/closing.css",
   "./css/components.css",
   "./css/diary.css",
   "./css/doors.css",
@@ -157,6 +160,9 @@ const FILES = [
   "./js/views/album-dialogs.js",
   "./js/views/album-sheet.js",
   "./js/views/album.js",
+  "./js/views/closing-album.js",
+  "./js/views/closing-stamp.js",
+  "./js/views/closing.js",
   "./js/views/club.js",
   "./js/views/context.js",
   "./js/views/diary.js",
@@ -188,6 +194,9 @@ const FILES = [
   "./js/views/station.js",
   "./js/views/stats.js",
   "./js/views/ticket-art.js",
+  "./assets/closing-curtain.svg",
+  "./assets/closing-envelope.svg",
+  "./assets/closing-seats.svg",
   "./assets/crowns.svg",
   "./assets/film-year-icons.svg",
   "./assets/film-year.svg",

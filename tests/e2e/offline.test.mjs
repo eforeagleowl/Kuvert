@@ -123,10 +123,30 @@ test("Kuvert starts offline after one visit", async () => {
     await page.waitForSelector(".fy-book .illustrated-film");
     await page.click('[data-key="fy-pdf"]');
     await page.check("#fy-include");
+    // Check the font when the note actually goes onto paper. A later query after
+    // download can see a different set of faces as the other pages finish loading.
+    await page.evaluate(() => {
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (...args) {
+        if (args[0] === "The piano.") window.printedMoment = {
+          font: this.font,
+          ready: document.fonts.check("500 23px Caveat", args[0]),
+          loaded: [...document.fonts].filter((face) => face.family === "Caveat" && face.status === "loaded").length,
+        };
+        return draw.apply(this, args);
+      };
+    });
     const saved = page.waitForEvent("download");
     await page.click("#fy-export .btn-primary");
     assert.equal((await saved).suggestedFilename(), "Kuvert-2024-personal.pdf");
-    assert.equal(await page.evaluate(() => document.fonts.check("500 28px Caveat")), true);
+    const moment = await page.evaluate(() => window.printedMoment);
+    assert.match(moment.font, /Caveat/);
+    assert.equal(moment.ready, true, "the handwritten moment was drawn with its font ready");
+    assert.equal(moment.loaded, 2, "both cached Latin subsets are available to the PDF");
+    assert.equal(await page.evaluate(async () => {
+      const faces = await document.fonts.load("500 28px Caveat", " ÅÄÖéč");
+      return faces.length === 2 && document.fonts.check("500 28px Caveat");
+    }), true, "the font can be used again offline after the download");
     assert.deepEqual(errors, []);
   } finally {
     await close();

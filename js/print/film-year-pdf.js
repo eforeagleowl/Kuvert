@@ -59,11 +59,9 @@ export async function yearbookPDF({ data, p, includeNotes = false, plain = false
   const picks = highlights(p, data);
   const city = new Image();
   city.src = new URL("../../assets/film-year.svg", import.meta.url).href;
-  const faces = ["display", "mono", "body"].map((name) => font(name, 28));
+  const faces = ["display", "mono", "body"];
   const face = plain ? "body" : "hand", size = plain ? 18 : 23;
-  // Request the handwriting itself before measuring notes, including both cached Latin subsets.
-  if (includeNotes === true && !plain) faces.push("500 28px Caveat");
-  await Promise.all([city.decode(), ...faces.map((family) => document.fonts.load(family, " ÅÄÖéč"))]);
+  await Promise.all([city.decode(), ...faces.map((family) => document.fonts.load(font(family, 28), "ÅÄÖéč"))]);
   const pages = [], canvas = document.createElement("canvas");
   canvas.width = W * 2;
   canvas.height = H * 2;
@@ -226,6 +224,11 @@ export async function yearbookPDF({ data, p, includeNotes = false, plain = false
   }
 
   async function journal() {
+    // The cover and monthly prints can take several seconds. Load the handwriting
+    // just before it is measured and recheck after yielding to an image or page.
+    const handwriting = "500 " + size + "px Caveat";
+    const sample = " ÅÄÖéč";
+    if (includeNotes === true && !plain) await document.fonts.load(handwriting, sample);
     let y = bottom;
     for (const [i, list] of months.entries()) {
       if (!list.length) continue;
@@ -242,6 +245,8 @@ export async function yearbookPDF({ data, p, includeNotes = false, plain = false
         const body = [];
         if (includeNotes === true) {
           const review = p.reviews[f.id];
+          if (!plain && (review?.note || review?.moment) && !document.fonts.check(handwriting, sample))
+            await document.fonts.load(handwriting, sample);
           if (review?.note) for (const line of writtenLines(ctx, review.note, font(face, size))) body.push({ line });
           if (review?.moment) {
             body.push({ label: t("Favorite moment") });
@@ -269,6 +274,8 @@ export async function yearbookPDF({ data, p, includeNotes = false, plain = false
           }
           let n = Math.min(body.length, Math.floor((bottom - y - base - 26) / 29));
           if (body[n - 1]?.label && body[n]) n--;
+          if (!plain && body.length && !document.fonts.check(handwriting, sample))
+            await document.fonts.load(handwriting, sample);
           ctx.drawImage(art, left, y, 68, 102);
           const x = left + 88;
           text(dayShort(p.dates[f.id]).toLocaleUpperCase(LOCALE), x, y + 13, "mono", 15, red);

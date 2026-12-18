@@ -26,7 +26,16 @@ async function held({ width, height, returning, path = "/", init = {}, wait = nu
   await page.goto(env.url + path, { waitUntil: "commit" });
   // Styled and in its own type, with no app yet.
   await page.waitForFunction(wait || (() => document.getElementById("toStation") && document.querySelector(".envelope")?.getBoundingClientRect().height > 100));
-  await page.evaluate(() => document.fonts.ready);
+  // main.js is deliberately blocked. Waiting on the whole document's fonts.ready
+  // can then wait for the very load this test is holding up. Force layout and
+  // check the individual faces on the first paint, with Playwright's timeout.
+  await page.waitForFunction(() => {
+    if (document.readyState === "loading") return false;
+    document.body.getBoundingClientRect();
+    const faces = [...document.fonts];
+    if (faces.some(face => face.status === "error")) throw new Error("A first-paint font failed to load");
+    return faces.some(face => face.status === "loaded") && faces.every(face => face.status !== "loading");
+  });
   assert.equal(await page.evaluate(() => "kuvert" in window), false, "the app has not started");
   return {
     context,

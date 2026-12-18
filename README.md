@@ -57,9 +57,11 @@ and the films' posters from TMDB.</sub>
   The name on the cover stays in this browser unless you choose to include it on a sheet.
 - **Your pace.** Choose Cinematic, Quick or Instant under **Settings → Sound and touch → Envelope reveal**.
   Reduced motion always gives you Instant. This browser remembers the speed, artwork choice and saved filters.
-- **The station.** A split-flap departure board makes the same draw: the board flips, a chime rings, and
-  your ticket prints and gets stamped. Switch to *Ankomster* (arrivals) to see the films you've watched
-  lately, with your stars on the flaps. Galan leaves from Union Station, Los Angeles, in Art Deco black
+- **Centralstation.** Draw a ticket at Stockholm C or choose a departure from the board. Each ticket
+  carries the film's illustrated print and a railway stamp. Open *Ankomster* (arrivals) for your latest
+  journal entries, or explore the line map by decade and change trains at a director you like. The
+  station settings let you change the season, lighting, motion and board style.
+  Galan leaves from Union Station, Los Angeles, in Art Deco black
   and gold, and SEAGAL from Dark Territory, a rail depot with a green terminal and a radio dispatcher.
 - **Your watchthrough.** Mark films watched (the next day too: "Watched it" dates the film the night you
   drew it), rate them, say whether the winner deserved it, and rank your favorites: your stars put each

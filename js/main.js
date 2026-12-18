@@ -78,6 +78,7 @@ try {
 } catch {}
 if (storage && Object.keys(installed).length) (await import("./journeys/upgrade.js")).upgradeCurated(storage);
 const list = resolveList(storage || { getItem: () => null });
+const gala = !seagal && list.id === GALA_LIST_ID;
 const catalog = makeCatalog(list);
 const store = new Store({ list, catalog, storage });
 const loadError = store.load();
@@ -223,7 +224,12 @@ const DOORS = ["css-stats", "css-diary", "css-doors"];
 part("academyPage", async () => new (await import("./views/academy.js")).AcademyPage(app), ["render"], DOORS);
 part("mapPage", async () => (await app.facts, new (await import("./views/linemap.js")).LineMapPage(app)), ["render"], DOORS);
 part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPage(app), ["render"], DOORS);
-part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
+part("station", async () => {
+  const { Station } = await import("./views/station.js");
+  const central = gala || seagal ? null : (await import("./station/central.js")).Central;
+  if (central) await app.facts;
+  return new Station(app, central);
+}, ["show", "hide", "render", "draw"], gala || seagal ? ["css-station"] : ["css-station", "css-central", "css-hall", "css-biljetten", "css-linjekarta"]);
 part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys", "css-handwriting", "css-envelopes", "css-collection"]);
 part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
 // Envelopes by post: one filled for a friend, one from a friend taken in. It uses the Envelopes page's own dialog.
@@ -421,7 +427,6 @@ gigaMode?.installGiga(app);
 $("gigaLink").hidden = seagal || giga;
 $("gigaLink").addEventListener("click", () => storage && import("./fun/giga.js").then((m) => m.enterGiga(storage)));
 // Galan, the full Best Picture ballot: an extra mode beside the regular list (js/fun/gala.js).
-const gala = !seagal && list.id === GALA_LIST_ID;
 $("galaLink").hidden = seagal;
 $("galaLink").addEventListener("click", () => storage && import("./fun/gala.js").then((m) => m.enterGala(storage)));
 for (const id of ["galaLeave", "galaLeaveFooter"]) $(id).addEventListener("click", () => storage && import("./fun/gala.js").then((m) => m.leaveGala(storage)));

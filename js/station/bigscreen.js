@@ -49,6 +49,7 @@ export class BigScreen {
     this.on = true;
     const root = document.documentElement;
     root.dataset.screen = "";
+    this.station.central?.room(true);
     $("stTonight").hidden = false;
     $("stScreenLeave").hidden = false;
     this.turned = Date.now();
@@ -80,6 +81,7 @@ export class BigScreen {
     const root = document.documentElement;
     delete root.dataset.screen;
     delete root.dataset.screenQuiet;
+    this.station.central?.room(false);
     clearTimeout(this.quiet);
     $("stTonight").hidden = true;
     $("stScreenLeave").hidden = true;
@@ -126,6 +128,7 @@ export class BigScreen {
     $("stTonightSv").lang = st.local;
     $("stTonightEn").textContent = under;
     if (!film) {
+      station.central?.showtime(null);
       $("stTonightTitle").textContent = t("No film drawn yet");
       $("stTonightWhen").textContent = t("Draw tonight's film, and it goes up here.");
     } else {
@@ -134,6 +137,7 @@ export class BigScreen {
         // The time on the board: the evening's own, or the one the station printed on the ticket.
         leaves = plan.starts ?? (station.drawn?.film.id === film.id ? station.drawn.time.getTime() : null),
         minutes = leaves === null ? 0 : T.minutesUntil(new Date(leaves), new Date(now));
+      station.central?.showtime(film, line, leaves, now);
       $("stTonightTitle").textContent = film.t + " (" + film.y + ")";
       $("stTonightWhen").textContent =
         line.act === "pause"

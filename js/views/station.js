@@ -31,7 +31,7 @@ const shuffle = (a) => {
 const today = () => new Date().toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 
 export class Station {
-  constructor(app) {
+  constructor(app, Central) {
     this.app = app;
     this.el = $("page-station");
     this.visible = false;
@@ -60,6 +60,7 @@ export class Station {
     this.frame = this.frame.bind(this);
     // The board put up for the room (js/station/bigscreen.js).
     this.screen = new BigScreen(this);
+    this.central = Central ? new Central(this) : null;
 
     $("stDraw").addEventListener("click", () => this.draw());
     $("stDep").addEventListener("click", () => this.setBoard("dep"));
@@ -72,7 +73,7 @@ export class Station {
     horse.addEventListener("click", () => {
       this.audio.unlock();
       this.audio.knock();
-      if (reduceMotion()) return;
+      if (this.still) return;
       horse.classList.remove("hop");
       void horse.offsetWidth;
       horse.classList.add("hop");
@@ -115,6 +116,9 @@ export class Station {
   }
 
   // ---------------------------------------------------------------- the station's own signs
+  get still() {
+    return reduceMotion() || !!this.central?.prefs.still;
+  }
   /** Union Station and the depot hang their own signs over Kuvert C's (the markup in index.html). */
   paintSigns() {
     const st = this.st,
@@ -199,7 +203,7 @@ export class Station {
     const { catalog, store } = this.app,
       st = this.st,
       groups = this.layout.groups,
-      quick = instant || reduceMotion(),
+      quick = instant || this.still,
       arr = this.kind === "arr";
     // Departures: the timetable. Arrivals: the latest films you've watched, tonight's lit in brass.
     const rows = arr ? T.arrivals(store.p, catalog, this.size, defaultWatchDate()) : this.rows;
@@ -220,10 +224,12 @@ export class Station {
     $("stCaption").textContent = name[swedish ? "sv" : "en"] ?? name.en;
     $("stHead").replaceChildren(...(st.heads?.[this.kind] ?? (arr ? ["Date", "Film", "Year", "Stars"] : ["Time", "Film", "Year", "Track", "Remarks"]).map((c) => t(c))).map((c) => h("th", { scope: "col", text: c })));
     $("stRows").replaceChildren(...rows.map((row) => h("tr", {}, cells(row).map((v) => h("td", { text: String(v) })))));
+    this.central?.paint(rows, quick);
     this.kick();
   }
   /** Turns the board over to the departures or the arrivals. */
   setBoard(kind, { animate = true } = {}) {
+    if (this.central?.mapping) this.central.showMap(false);
     if (kind === this.kind || this.busy) return;
     this.kind = kind;
     this.syncBoard();
@@ -239,6 +245,7 @@ export class Station {
     $("stDep").setAttribute("aria-pressed", String(this.kind === "dep"));
     $("stArr").setAttribute("aria-pressed", String(this.kind === "arr"));
     this.board.opts.labels = this.labels(this.kind);
+    this.central?.syncBoard();
   }
   frame(now) {
     const dt = Math.min(64, now - this.last);
@@ -278,12 +285,13 @@ export class Station {
     if (!this.fontsReady || !this.visible) return;
     const now = new Date(),
       text = this.st.time(now);
+    this.central?.hall.tick(now);
     this.followPlan();
     this.countdown();
     this.screen.tick();
     if (text === this.clockText) return;
     this.clockText = text;
-    this.clock.setRow(0, [text], 0, { instant: reduceMotion() });
+    this.clock.setRow(0, [text], 0, { instant: this.still });
     this.kick();
     this.checkDepartures();
   }
@@ -324,6 +332,7 @@ export class Station {
     );
   }
   ticketParts(row) {
+    if (this.central) return this.central.ticket(row);
     const { catalog, list } = this.app,
       st = this.st,
       tk = st.ticket,
@@ -433,7 +442,7 @@ export class Station {
     if (!f || store.p.seen.has(f.id)) return;
     if (!stage.open) await stage.displayCurrent({ animate: true });
     else stage.ticket.focus({ preventScroll: true });
-    stage.stageEl.scrollIntoView?.({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+    stage.stageEl.scrollIntoView?.({ behavior: this.still ? "auto" : "smooth", block: "start" });
   }
 
   // ---------------------------------------------------------------- drawing
@@ -460,13 +469,25 @@ export class Station {
       ? (own ? own.some(n) : t("{films} on the timetable", { films: plural(n, "film") })) + (this.app.group?.on ? t(" · none of you has seen them") : "") + (hasActiveFilters(store.settings) ? t(" · tonight’s filters apply") : "")
       : own ? own[allWatched(store.p, catalog) ? "done" : "none"] : t(allWatched(store.p, catalog) ? "Every film is watched." : "No films match tonight’s filters.");
   }
-  async draw() {
+  async draw(selected = null, departure = null) {
     this.audio.unlock();
     if (this.busy || !this.fontsReady || !this.visible) return;
     const { store, stage, catalog, toast } = this.app;
     if (allWatched(store.p, catalog)) return toast.show(t("Every film is watched. Your final ticket waits on Tonight."));
     let film;
-    if (this.pending()) {
+    if (selected && selected.id !== store.p.current) {
+      // A specific train, chosen from the board or map. As in the Library, an
+      // explicit pick is separate from the random draw and its eligibility rules.
+      if (this.pending()) {
+        const saved = store.p.current;
+        const replace = await this.central.replaceSaved(selected);
+        if (!replace || !this.visible || this.busy || store.p.current !== saved) return;
+      }
+      store.pick(selected.id);
+      if (store.p.current !== selected.id || store.p.seen.has(selected.id)) return;
+      film = store.currentFilm;
+      stage.syncPick();
+    } else if (this.pending() || selected) {
       // One from an earlier day: printing it answers "still on for tonight?".
       if (store.p.drawnOn && store.p.drawnOn < defaultWatchDate()) store.keepTicket();
       film = store.currentFilm;
@@ -478,6 +499,7 @@ export class Station {
       stage.syncPick();
     }
     // Drawing happens on the departures board.
+    if (this.central?.mapping) this.central.showMap(false);
     if (this.kind !== "dep") {
       this.kind = "dep";
       this.syncBoard();
@@ -486,15 +508,15 @@ export class Station {
     }
     this.busy = true;
     $("stDraw").setAttribute("aria-disabled", "true");
-    const quick = reduceMotion();
+    const quick = this.still;
     const rest = shuffle(this.pool().filter((f) => f.id !== film.id)).slice(0, this.size - 1),
       times = T.schedule(this.size);
     this.rows = [film, ...rest].map((f, i) => ({ film: f, time: times[i], hl: i === 0 }));
     const row = (this.drawn = this.rows[0]);
     // Tonight's train leaves when the evening starts, where the ticket on Tonight says when that is.
     const starts = this.planned(film);
-    if (starts) {
-      row.time = new Date(starts);
+    if (starts || departure > Date.now()) {
+      row.time = new Date(starts || departure);
       this.retime();
     }
     this.hideTicket();
@@ -514,11 +536,16 @@ export class Station {
       this.setTicker(this.st.drawnTicker(row, catalog));
       if (here && !quick) await wait(500);
       this.printTicket(row, { animate: this.visible && !quick });
+      if (this.visible && this.central && !this.screen.on) this.central.present();
       if (this.visible) setTimeout(() => this.visible && this.drawn === row && this.audio.speak(this.st.announcement(row, catalog)), this.audio.sound && !quick ? 700 : 0);
       $("stLive").textContent = this.st.live.drawn({ title: film.t, year: film.y, time: this.st.time(row.time), track: T.track(film, catalog) });
     }
     this.busy = false;
     $("stDraw").removeAttribute("aria-disabled");
+    if (this.screen.on) {
+      this.screen.turned = Date.now();
+      this.screen.tick();
+    }
     this.setDrawLabel();
     this.renderCount();
   }
@@ -535,6 +562,7 @@ export class Station {
   show() {
     if (this.visible) return;
     this.visible = true;
+    this.central?.hall.tick(new Date());
     const { store } = this.app;
     // Anything watched, put back or drawn on the envelope since the last visit leaves the board.
     if (this.drawn && (this.drawn.film.id !== store.p.current || store.p.seen.has(this.drawn.film.id))) {
@@ -559,6 +587,7 @@ export class Station {
       this.countdown();
     }
     this.syncBoard();
+    if (this.central?.mapping) this.central.refreshMap();
     this.setTicker(this.tickerFor());
     this.setDrawLabel();
     this.renderCount();
@@ -587,6 +616,7 @@ export class Station {
       return;
     }
     if (this.kind === "arr") this.paint();
+    if (this.central?.mapping) this.central.refreshMap();
     this.setDrawLabel();
     this.renderCount();
   }

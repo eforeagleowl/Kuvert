@@ -1,0 +1,189 @@
+/* The local railway's illustrated entrance. The foreground, canopy and dial are separate
+   plates so narrow screens can keep the train and hang the clock on the opposite side. */
+@layer station {
+  .st-hall {
+    --krp-sky: #245575;
+    --krp-mid: #82aaad;
+    --krp-horizon: #ffb77c;
+    --krp-sun: #fff2b7;
+    container: hall / inline-size;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--r-2);
+    background: var(--well);
+    box-shadow: var(--shadow-2);
+  }
+  .st-hall[data-season="winter"] { --krp-snow: 1; }
+  .st-hall[data-season="summer"] { --krp-sky: #286779; --krp-mid: #98c4bc; --krp-horizon: #ffc371; }
+  .st-hall[data-season="autumn"] { --krp-sky: #364764; --krp-mid: #c48c7d; --krp-horizon: #ffa251; }
+  .st-hall[data-light="day"] { --krp-sky: #2b85a8; --krp-mid: #9ed5dd; --krp-horizon: #ffe6b1; --krp-sun: #fffde2; }
+  .st-hall[data-light="night"] { --krp-sky: #111d3a; --krp-mid: #294469; --krp-horizon: #6779a5; --krp-sun: #fffde2; }
+  .st-hall[data-light="night"] .st-hall-panorama { filter: brightness(.77) saturate(.88); }
+  .st-hall[data-light="day"] .st-hall-panorama { filter: brightness(1.06); }
+  .st-hall-mural, .st-hall-mural > :not(.st-hall-clock), .st-hall-mural::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .st-hall-mural { overflow: hidden; z-index: -1; }
+  .st-hall-shade {
+    background:
+      linear-gradient(90deg, #071d2ef7, #0c2333f2 16%, #10283bd5 31%, #0d2436aa 39%, #0e263500 51%),
+      linear-gradient(0deg, #0b192a63, transparent 17%);
+  }
+  .st-hall-mural::after {
+    content: "";
+    background: var(--paper-texture) center / 384px;
+    mix-blend-mode: multiply;
+    opacity: .34;
+  }
+  .st-hall-canopy { filter: drop-shadow(0 3px 2px #04151b40); }
+  .st-hall-clock {
+    position: absolute;
+    right: 6.45%;
+    width: 12.3%;
+    height: auto;
+    top: 8.2%;
+    filter: drop-shadow(0 5px 4px #02182891);
+  }
+  .st-hall-clock g { transition-property: none; }
+  .st-hall-weather { fill: #fff9df; opacity: .8; }
+  .st-hall[data-season="summer"] .st-hall-weather,
+  .st-hall:not([data-season="winter"]) .st-hall-weather g:not(:last-child) { display: none; }
+  .st-hall[data-season="spring"] .st-hall-weather { fill: #ffdad1; }
+  .st-hall[data-season="autumn"] .st-hall-weather { fill: #e69041; }
+  .st-hall:is([data-season="autumn"], [data-season="spring"]) .st-hall-weather circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: rotate(-30deg) scaleX(2.4);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .st-hall[data-still="false"] .st-hall-weather g { animation: hall-drift 10s -7s linear infinite; }
+    .st-hall[data-still="false"] .st-hall-weather g:nth-child(2) { animation-duration: 8s; animation-delay: -2s; }
+    .st-hall[data-still="false"] .st-hall-weather g:nth-child(3) { animation-duration: 7s; animation-delay: -5s; }
+    .st-hall[data-still="false"] .st-hall-weather g:nth-child(4) { animation-duration: 6s; animation-delay: -3s; }
+  }
+  .st-hall[data-still="true"] .st-second { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .st-hall .st-second { display: none; }
+  }
+  @keyframes hall-drift {
+    0% { transform: translate(-7px, -44px); opacity: 0; }
+    25%, 70% { opacity: .85; }
+    100% { transform: translate(19px, 68px); opacity: 0; }
+  }
+
+  .st-hall-sign {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 28.333cqi;
+    padding: 4.5cqi 3cqi 1.9cqi 6.9cqi;
+    color: #fff3d8;
+  }
+  .st-hall-line, .st-hall-origin {
+    display: flex;
+    align-items: center;
+    gap: .8em;
+    font: 550 clamp(11px, 1.27cqi, 18px)/1 var(--font-ui);
+    color: #f2c780;
+    text-transform: uppercase;
+    letter-spacing: .18em;
+  }
+  .st-hall-line::after { content: ""; width: 4.4cqi; height: 1px; background: currentColor; opacity: .76; }
+  .st-hall-crowns { width: 1.85em; height: 1.5em; fill: currentColor; }
+  .st-hall-title {
+    font: 570 6.2cqi/1.04 var(--font-display);
+    letter-spacing: -.04em;
+    margin: .8cqi 0 2.6cqi;
+  }
+  .st-hall .st-draw {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 20px;
+    min-height: 46px;
+    font: 600 1rem/1.15 var(--font-ui);
+    border: 0;
+    border-radius: 5px;
+    background: linear-gradient(var(--brass-hi), var(--brass));
+    box-shadow: 0 3px 5px #01091280, inset 0 1px #fff6c388, inset 0 -1px #a37a3b;
+  }
+  .st-hall .st-draw small { color: inherit; font: inherit; }
+  .st-hall-ticket, .st-hall-arrow, .st-hall-origin, .st-hall-time,
+  :root[lang="sv"] .st-hall #stDrawSub, :root:not([lang="sv"]) .st-hall #stDrawMain { display: none; }
+  .st-hall .st-hall-ticket, .st-hall .st-hall-arrow { display: block; width: 21px; height: 21px; flex: none; }
+  .st-hall .st-hall-ticket { transform: rotate(-17deg); }
+  .st-hall .st-hall-arrow { margin-left: 16px; width: 19px; }
+
+  @container hall (max-width: 850px) {
+    .st-hall-line { letter-spacing: .12em; }
+    .st-hall .st-draw { padding-inline: 14px; gap: 9px; font-size: 1rem; }
+    .st-hall .st-hall-arrow { margin-left: 4px; }
+  }
+  @container hall (max-width: 640px) {
+    .st-hall-mural { height: 42cqi; }
+    .st-hall-shade { background: linear-gradient(0deg, var(--well), transparent 22%); }
+    .st-hall-clock { left: 10.5%; top: 7%; width: 18%; }
+    .st-hall-sign {
+      margin-top: 42cqi;
+      min-height: auto;
+      padding: 14px 4cqi 21px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      column-gap: 12px;
+    }
+    .st-hall .st-draw { grid-area: 1 / 2 / 3 / 3; }
+    .st-hall-title { font-size: 7.25cqi; margin: 3px 0 0; }
+  }
+  @container hall (max-width: 500px) {
+    .st-hall-sign { display: flex; gap: 11px; padding-block: 12px 19px; }
+    .st-hall-title { font-size: clamp(34px, 9.5cqi, 43px); margin: 0; }
+    .st-hall-line::after { display: none; }
+    .st-hall .st-draw { padding-inline: 18px; }
+    .st-hall .st-hall-arrow { margin-left: 10px; }
+  }
+
+  /* The board takes most of the room until the film is drawn. */
+  :root[data-screen] .st-hall { --hall-height: clamp(86px, 14vh, 230px); }
+  :root[data-screen] .st-hall-mural { height: 100%; }
+  :root[data-screen] .st-hall-sign {
+    display: flex;
+    align-items: flex-start;
+    min-height: var(--hall-height);
+    margin: 0;
+    padding: calc(var(--hall-height) * .15) 0 calc(var(--hall-height) * .05) 6.9cqi;
+    gap: calc(var(--hall-height) * .025);
+  }
+  :root[data-screen] .st-hall-title { display: none; }
+  :root[data-screen] .st-hall-time {
+    display: block;
+    font: 580 min(10cqi, var(--hall-height) * .38)/1 var(--font-display);
+    letter-spacing: -.02em;
+  }
+  :root[data-screen] .st-hall-origin { display: block; color: inherit; }
+  :root[data-screen] :is(.st-hall-line, .st-hall-origin) { font-size: clamp(11px, min(1.55cqi, var(--hall-height) * .055), 24px); }
+  :root[data-screen] .st-hall-clock { width: min(12.3%, var(--hall-height) * .55); left: auto; }
+  @container hall (max-width: 640px) {
+    :root[data-screen] .st-hall-shade {
+      background: linear-gradient(90deg, #071d2ef7, #0c2333eb 30%, #10283bcc 43%, transparent 60%);
+    }
+    :root[data-screen] .st-hall-line {
+      font-size: clamp(10px, 2.7cqi, 12px);
+      letter-spacing: .08em;
+    }
+    :root[data-screen] .st-hall-line::after { display: none; }
+    :root[data-screen] .st-hall-time { font-size: 10cqi; }
+  }
+  @container hall (max-width: 350px) {
+    :root[data-screen] .st-hall-line { font-size: 9px; }
+  }
+  @media (max-height: 520px) {
+    :root[data-screen] .st-hall { display: none; }
+  }
+}

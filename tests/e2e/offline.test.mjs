@@ -123,6 +123,15 @@ test("Kuvert starts offline after one visit", async () => {
     await page.click("#postResults button");
     await page.waitForSelector('.post-picked [data-block="1942-casablanca"]');
     await page.click("#journeyClose");
+    // First use of the hall, line map and illustrated printer on this device is offline.
+    await page.evaluate(() => window.kuvert.app.router.show("station"));
+    await page.waitForFunction(() => document.querySelector(".st-hall-canopy")?.naturalWidth > 0
+      && document.querySelector(".st-hall-panorama use")?.getBBox().width > 0);
+    await page.waitForSelector(".cj-train .illustrated-film");
+    await page.click("#stMap");
+    await page.waitForSelector(".lk-info .illustrated-film");
+    await page.click("#stDraw");
+    await page.waitForSelector("#stTicket .illustrated-film");
     // Annual pages, including the cinema and stamps, must work on their first opening offline.
     await page.evaluate(() => {
       const { store, router } = window.kuvert.app;

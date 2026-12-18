@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "3d83ca0a5e81";
+const VERSION = "458feb94f3da";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -17,6 +17,8 @@ const FILES = [
   "./css/after.css",
   "./css/album.css",
   "./css/base.css",
+  "./css/biljetten.css",
+  "./css/central.css",
   "./css/closing-album.css",
   "./css/closing-stamp.css",
   "./css/closing.css",
@@ -32,9 +34,11 @@ const FILES = [
   "./css/filters.css",
   "./css/fonts.css",
   "./css/giga.css",
+  "./css/hall.css",
   "./css/handwriting.css",
   "./css/journeys.css",
   "./css/library.css",
+  "./css/linjekarta.css",
   "./css/pages.css",
   "./css/paper.css",
   "./css/seagal.css",
@@ -135,7 +139,12 @@ const FILES = [
   "./js/state/year.js",
   "./js/station/audio.js",
   "./js/station/bigscreen.js",
+  "./js/station/biljetten.js",
+  "./js/station/central.js",
+  "./js/station/destinations.js",
   "./js/station/flaps.js",
+  "./js/station/hall.js",
+  "./js/station/linjekarta.js",
   "./js/station/stations.js",
   "./js/station/timetable.js",
   "./js/storage/files.js",
@@ -230,6 +239,9 @@ const FILES = [
   "./assets/post/noir.svg",
   "./assets/post/silent.svg",
   "./assets/post/winter.svg",
+  "./assets/station/canopy.svg",
+  "./assets/station/clock.svg",
+  "./assets/station/platform.svg",
   "./assets/tmdb.svg",
   "./favicon.svg",
   "./icon-180.png",

@@ -184,6 +184,15 @@ for (const [lang, mode, width] of [
       // The station's printed ticket too (Kuvert C's, Union Station's or the depot's).
       if (name === "station") {
         await page.waitForFunction(() => window.kuvert.app.station.fontsReady && !window.kuvert.app.station.busy);
+        if (!mode) {
+          await page.click("#stSettings");
+          await check("station settings", "#stPreferences");
+          await page.click("#stSettingsDone");
+          await page.click("#stArr");
+          await check("arrival stubs", "#stArrivals");
+          await page.click("#stMap");
+          await check("station line map", "#stMapPanel");
+        }
         await page.click("#stDraw");
         await page.waitForFunction(() => !window.kuvert.app.station.busy && !document.getElementById("stTicket").hidden);
         await check("the station's ticket");

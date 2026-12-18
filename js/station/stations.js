@@ -40,7 +40,7 @@ export const KUVERT_C = {
   updating: T.updating,
   announcement: T.announcement,
   chip: T.chip,
-  draw: { fresh: { sv: "Dra kvällens film", en: "Draw tonight’s film" }, again: { sv: "Dra igen", en: "Draw again" }, pending: { sv: "Skriv ut biljetten", en: "Print your saved ticket" } },
+  draw: { fresh: { sv: "Dra kvällens film", en: "Draw a ticket" }, again: { sv: "Dra igen", en: "Draw again" }, pending: { sv: "Skriv ut biljetten", en: "Print your saved ticket" } },
   live: { dep: () => t("Departures."), arr: () => t("Arrivals: the films you've watched, latest first."), updating: () => t("Updating the timetable…"), drawn: (v) => t("Tonight's film: {title} ({year}). Departs {time} from track {track}. Your ticket is printed below.", v) },
   ticket: {
     head: (list) => list.name + " · Biobiljett",

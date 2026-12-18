@@ -64,6 +64,19 @@ to, every line of which 2.0 still does. How it is built is in [ARCHITECTURE.md](
 
 ### The station
 
+- **Centralstation.** The clock runs on local time. Lighting and seasons follow the device's clock unless
+  you choose a different look in the station settings. Changing the scenery never changes a departure.
+  The same settings offer reduced motion and the classic mechanical board.
+- **Departures.** Draw from Tonight's eligible films or choose a train on the illustrated timetable.
+  Its printed ticket carries the artwork, journey time when known, track and ceremony. A saved ticket
+  prints first on a random draw. Picking another film explicitly asks before replacing an unopened ticket.
+- **Arrivals.** The eight most recent journeys have dated or undated stubs, star ratings and a shortcut
+  to the film journal. Marking a ticket watched uses Tonight's existing history and undo.
+- **Line map.** Choose a film from a decade line or jump to it by title. A director with films on
+  adjoining lines can connect them. Checked stops open the journal. Other stops offer a ticket.
+  Destinations are inspired by the films. Other imports get a stop named for their release year.
+- **On the big screen at Stockholm C**, start the film timer, take a ten-minute intermission or return
+  early. These controls use the same evening plan as Tonight.
 - **The big screen.** The board fills the screen (the whole screen, where the browser gives it) and
   keeps it awake: the sign, tonight's departure in large type, the board with larger flaps, the clock
   and the ticker. Tonight's train leaves when the evening starts (the start time on the ticket) and

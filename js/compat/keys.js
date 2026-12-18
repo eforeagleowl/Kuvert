@@ -23,7 +23,7 @@ export const KEYS = Object.freeze({
   safekeeping: "kuvert:safekeeping", // { count, snoozed }: films at your last copy, reminder snoozed until
   unreadable: (key) => "kuvert:unreadable:" + key, // a save that couldn't be read, kept exactly as it was
   group: (listId) => "kuvert:group:" + listId, // group night: { on, people: [{ name, seen, added }] }
-  station: (k) => "kuvert:station:" + k, // the station's "sound" and "voice" switches: "on" | "off"
+  station: (k) => "kuvert:station:" + k, // device-only sound, voice, lighting, season, motion and board preferences
   lang: "kuvert:lang", // "sv" for Swedish; English otherwise
   installHint: "kuvert:installHint", // "1" once the Home Screen hint on Tonight is put away
   diary: (listId) => "kuvert:diary:" + listId, // the diary of a list (js/state/diary.js): { v: 1, entries: [...] }

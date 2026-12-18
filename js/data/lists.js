@@ -25,7 +25,7 @@ export function writeCustomLists(storage, all) {
 }
 
 // Turns loose rows ({title, year, shelf, series, part}) into a checked list definition.
-export function buildListDefinition({ name, subtitle, palette, films, series = {}, shelves = null, id = null, award = null }) {
+export function buildListDefinition({ name, subtitle, palette, films, series = {}, shelves = null, id = null, award = null, stationery = null }) {
   if (!Array.isArray(films) || !films.length) throw Error("The list has no films.");
   if (films.length > 2000) throw Error("Lists can hold up to 2,000 films.");
   const shelfWord = (v) => {
@@ -66,11 +66,16 @@ export function buildListDefinition({ name, subtitle, palette, films, series = {
   const hasShelves = clean.some((f) => f.s);
   if (hasShelves) clean.forEach((f) => (f.s ||= "N"));
   const listId = id || "l" + Date.now().toString(36);
+  // Mail keeps its original note and paper when the list travels in a backup.
+  const post = typeof listId === "string" && listId.startsWith("post-");
+  const stock = post && stationery && ["paper", "wax", "stamp"].every((key) =>
+    Number.isInteger(stationery[key]) && stationery[key] >= 0 && stationery[key] <= 2);
   return {
     id: listId,
     name: String(name || "My list").trim().slice(0, 40) || "My list",
     // An envelope's subtitle comes in both languages (js/data/curated.js); the list keeps the English one.
-    subtitle: String((typeof subtitle === "object" ? subtitle?.en : subtitle) || "Drawn at random").slice(0, 120),
+    subtitle: String((typeof subtitle === "object" ? subtitle?.en : subtitle) || "Drawn at random").slice(0, post ? 180 : 120),
+    ...(stock ? { stationery: { paper: stationery.paper, wax: stationery.wax, stamp: stationery.stamp } } : {}),
     palette: PALETTES[palette] ? palette : "kuvert",
     shelves: hasShelves ? shelves || KUVERT.shelves : null,
     series: seriesNames,

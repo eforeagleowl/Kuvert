@@ -54,6 +54,9 @@
 <link rel="stylesheet" href="css/wide.css">
 <link rel="stylesheet" href="css/station.css" media="not all" id="css-station">
 <link rel="stylesheet" href="css/journeys.css" media="not all" id="css-journeys">
+<link rel="stylesheet" href="css/envelopes.css" media="not all" id="css-envelopes">
+<link rel="stylesheet" href="css/collection.css" media="not all" id="css-collection">
+<link rel="stylesheet" href="css/stationery.css" media="not all" id="css-stationery">
 <!-- After the Envelopes' sheet: the printer takes its page margins from whichever sheet says so last, and a
      sheet of tickets has none (css/paper.css). -->
 <link rel="stylesheet" href="css/paper.css" media="not all" id="css-paper">
@@ -614,21 +617,26 @@
   </section>
 
   <section class="page page-journeys" id="page-journeys" aria-labelledby="journeysHeading" hidden>
-    <header class="page-head"><p class="kicker" lang="sv">Kuvertsamlingen</p><h1 class="page-title" id="journeysHeading" tabindex="-1">A shelf of possibilities</h1><p class="page-lede">Small collections. A little context. A film night worth keeping.</p></header>
+    <header class="collection-head">
+      <nav id="postOffice" aria-label="Envelopes">
+        <button type="button" id="collectionDiscover"><svg class="icon" aria-hidden="true"><use href="#i-disc"/></svg><span>Discover</span></button>
+        <button type="button" id="collectionMine"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span>My envelopes</span></button>
+        <button type="button" id="postCompose"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-6.5 18-4-7.5L3 10zM10.5 13.5 21 3"/></svg><span id="postHeading">Send an envelope</span></button>
+      </nav>
+      <div class="collection-top">
+        <h1 class="page-title" id="journeysHeading" tabindex="-1" lang="sv">Kuvertsamlingen</h1>
+        <button type="button" id="collectionPassport">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 18h8M8 10h8M12 6q-3.5 4 0 8q3.5-4 0-8Z"/><circle cx="12" cy="10" r="4"/></svg>
+          <span>Film passport</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </button>
+      </div>
+    </header>
     <div class="curated-grid" id="curatedGrid"></div>
-    <!-- Envelopes by post (js/views/post.js): one filled for a friend, and the ones friends have sent. -->
-    <section class="post-office card" id="postOffice" aria-labelledby="postHeading">
-      <div class="post-office-words">
-        <p class="kicker" lang="sv">Med posten</p>
-        <h2 id="postHeading">An envelope by post</h2>
-        <p>Pick up to five films for a friend and seal them in a link. Their Kuvert draws from the envelope one film at a time. No accounts, and nothing goes anywhere unless you send it.</p>
-      </div>
-      <button class="btn btn-primary" id="postCompose" type="button">Fill an envelope</button>
-      <div class="post-received" id="postReceivedBlock" hidden>
-        <h3>Come by post</h3>
-        <ul id="postReceived"></ul>
-      </div>
+    <section class="post-received" id="postReceivedBlock" aria-labelledby="receivedHeading" hidden>
+      <h2 id="receivedHeading">Come by post</h2>
+      <ul id="postReceived"></ul>
     </section>
+    <div id="collectionPersonal" hidden></div>
     <section class="club-teaser card" id="clubTeaser" hidden><div><p class="kicker" lang="sv">Filmklubb</p><h2>Make it a shared ritual</h2><p>Find a film together. Keep ratings sealed until everyone is ready.</p></div><button class="btn btn-primary" id="openClub" type="button">Open film club</button></section>
   </section>
   <section class="page page-club" id="page-club" aria-labelledby="clubHeading" hidden>

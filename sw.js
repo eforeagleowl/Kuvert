@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "ca72d6658317";
+const VERSION = "3d83ca0a5e81";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -20,9 +20,11 @@ const FILES = [
   "./css/closing-album.css",
   "./css/closing-stamp.css",
   "./css/closing.css",
+  "./css/collection.css",
   "./css/components.css",
   "./css/diary.css",
   "./css/doors.css",
+  "./css/envelopes.css",
   "./css/evening-post.css",
   "./css/film-edition.css",
   "./css/film-journal.css",
@@ -38,6 +40,7 @@ const FILES = [
   "./css/seagal.css",
   "./css/settings.css",
   "./css/station.css",
+  "./css/stationery.css",
   "./css/stats.css",
   "./css/tokens.css",
   "./css/tonight.css",
@@ -87,6 +90,7 @@ const FILES = [
   "./js/print/editions/architecture.js",
   "./js/print/editions/classics.js",
   "./js/print/editions/early.js",
+  "./js/print/editions/envelopes.js",
   "./js/print/editions/landscapes.js",
   "./js/print/editions/marquee.js",
   "./js/print/editions/midcentury.js",
@@ -143,6 +147,7 @@ const FILES = [
   "./js/ui/dialogs.js",
   "./js/ui/dom.js",
   "./js/ui/engraving.js",
+  "./js/ui/envelopes.js",
   "./js/ui/horse.js",
   "./js/ui/install.js",
   "./js/ui/light.js",
@@ -165,6 +170,7 @@ const FILES = [
   "./js/views/closing-stamp.js",
   "./js/views/closing.js",
   "./js/views/club.js",
+  "./js/views/collection.js",
   "./js/views/context.js",
   "./js/views/diary.js",
   "./js/views/dock.js",
@@ -219,6 +225,11 @@ const FILES = [
   "./assets/fonts/playfair-400-900-latin-ext.woff2",
   "./assets/fonts/playfair-400-900-latin.woff2",
   "./assets/paper.webp",
+  "./assets/post/christmas.svg",
+  "./assets/post/hitchcock.svg",
+  "./assets/post/noir.svg",
+  "./assets/post/silent.svg",
+  "./assets/post/winter.svg",
   "./assets/tmdb.svg",
   "./favicon.svg",
   "./icon-180.png",

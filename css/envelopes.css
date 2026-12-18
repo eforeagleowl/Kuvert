@@ -1,0 +1,158 @@
+/* Kuvertsamlingen. All the art fits its frame, from a small stub to the front of the shelf. */
+@layer pages {
+  .post-art,
+  .post-medal {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    width: 100%;
+    min-width: 0;
+    pointer-events: none;
+  }
+  .post-art {
+    aspect-ratio: 600 / 336;
+    overflow: hidden;
+    background: var(--navy);
+    border-radius: 4px;
+    box-shadow: var(--shadow-2);
+  }
+  .post-art.post-hero {
+    aspect-ratio: auto;
+    align-self: stretch;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .post-art .post-scene,
+  .post-art .post-folds {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .post-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--paper-texture) repeat 0 0 / 280px;
+    opacity: .17;
+    mix-blend-mode: multiply;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px #ffefc745, inset 0 -4px 5px -4px #091828bf;
+  }
+  .post-art .post-wax {
+    position: absolute;
+    width: 16%;
+    height: auto;
+    left: 42%;
+    top: 59%;
+    translate: 0 -50%;
+    filter: drop-shadow(1px 3px 2px #25100666);
+  }
+  .post-art .post-label {
+    position: absolute;
+    width: 15.6%;
+    height: auto;
+    right: 4.4%;
+    top: 7.2%;
+    transform: rotate(4deg);
+    filter: drop-shadow(.4px 1px 1.3px #2b1a114d);
+  }
+  .post-art .post-cancel {
+    position: absolute;
+    width: 33%;
+    height: auto;
+    right: 4.5%;
+    top: 11%;
+    transform: rotate(-11deg);
+    color: #162b36;
+    opacity: .83;
+    mix-blend-mode: multiply;
+  }
+  .post-dark .post-cancel {
+    mix-blend-mode: normal;
+    color: #ecdcb7;
+    opacity: .74;
+  }
+  .post-opening :is(.post-wax, .post-folds) {
+    opacity: 0;
+  }
+
+  /* Cover stock, stamps and wax for letters by post. */
+  .post-paper-0 { --post-stock: #ead3a4; }
+  .post-paper-1 { --post-stock: #b6d1dc; }
+  .post-paper-2 { --post-stock: #c1cfa8; }
+  .post-letter {
+    background: linear-gradient(115deg, #ffffff30, transparent 75%, #321c070c), var(--post-stock);
+  }
+  .post-letter::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(8px, 3%);
+    z-index: 1;
+    background: repeating-linear-gradient(-35deg, #af3728 0 10px, #f4ebcb 10px 18px, #326076 18px 28px, #f4ebcb 28px 36px);
+  }
+  .post-letter .post-wax { width: 18%; left: 41%; }
+  .post-letter .post-label { width: 13.5%; top: 6%; }
+  .post-swatch {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    pointer-events: none;
+  }
+  .post-swatch svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 1px 1px #2e100e66);
+  }
+  .post-stock {
+    width: 80%;
+    height: 80%;
+    background: var(--post-stock);
+    border: 1px solid #40281222;
+    box-shadow: 1px 2px 1px #48281124;
+    transform: rotate(-7deg);
+  }
+
+  /* The stamp from each finished programme carries a KLAR cancellation. */
+  .post-medal {
+    aspect-ratio: 200 / 154;
+    filter: drop-shadow(0 3px 2px #40321c36);
+  }
+  .post-commemorative { width: 100%; height: auto; }
+  .post-medal .post-klar {
+    position: absolute;
+    right: -11%;
+    top: -8%;
+    width: 55%;
+    height: auto;
+    transform: rotate(13deg);
+    color: #a02c20;
+    background: #fff3dba6;
+    border-radius: 50%;
+    mix-blend-mode: multiply;
+  }
+
+  /* The programme's front face is the resting state, also used with reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .post-opening .post-wax { animation: post-lift .52s var(--ease) both; }
+    .post-opening .post-folds { animation: post-fold .52s ease both; }
+    .post-opening :is(.post-label, .post-cancel) { animation: post-front .28s .3s both; }
+    .post-press .post-wax { animation: post-press .4s cubic-bezier(.3, 1.4, .54, 1) both; }
+    .post-klar { animation: post-strike .37s cubic-bezier(.3, 1.4, .54, 1) both; }
+  }
+  @keyframes post-lift {
+    0%, 20% { opacity: 1; transform: none; }
+    55% { opacity: 1; transform: translateY(-12%) rotate(-15deg) scale(1.08); }
+    100% { opacity: 0; transform: translateY(-120%) rotate(-40deg) scale(.92); }
+  }
+  @keyframes post-fold {
+    0%, 45% { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(-16%); }
+  }
+  @keyframes post-front { from { opacity: 0; } }
+  @keyframes post-press { from { opacity: 0; transform: scale(1.5); } }
+  @keyframes post-strike { from { opacity: 0; transform: rotate(2deg) scale(1.8); } }
+}

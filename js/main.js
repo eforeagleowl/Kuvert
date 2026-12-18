@@ -224,10 +224,10 @@ part("academyPage", async () => new (await import("./views/academy.js")).Academy
 part("mapPage", async () => (await app.facts, new (await import("./views/linemap.js")).LineMapPage(app)), ["render"], DOORS);
 part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPage(app), ["render"], DOORS);
 part("station", async () => new (await import("./views/station.js")).Station(app), ["show", "hide", "render", "draw"], ["css-station"]);
-part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys"]);
+part("journeys", async () => (await app.facts, new (await import("./views/journeys.js")).Journeys(app)), ["render", "open", "start", "home", "preview", "shareChoice", "invite", "receive", "backup", "restoreFile"], ["css-journeys", "css-handwriting", "css-envelopes", "css-collection"]);
 part("club", async () => new (await import("./views/club.js")).Club(app), ["render", "receive", "check"], ["css-journeys"]);
 // Envelopes by post: one filled for a friend, one from a friend taken in. It uses the Envelopes page's own dialog.
-part("post", async () => new (await import("./views/post.js")).Post(app, await app.journeys.ready()), ["render", "compose", "receive"], ["css-journeys"]);
+part("post", async () => new (await import("./views/post.js")).Post(app, await app.journeys.ready()), ["render", "compose", "receive"], ["css-journeys", "css-handwriting", "css-envelopes", "css-stationery"]);
 /**
  * Fetches every part nobody has asked for yet, one at a time and never during a draw. Once the service
  * worker has the whole app (below) that is a read from the device, and no page waits on its first opening.
@@ -571,6 +571,7 @@ if (!seagal) {
   // Kuvert's own list is named in the page. An envelope, an award list and Galan carry their names in both
   // languages, where the lists live (fetched only when one of them is the list open).
   const editorial = list.id === "builtin" ? null : gala ? (await import("./fun/gala.js")).GALA : (await import("./journeys/upgrade.js")).PACKS.find((p) => p.id === list.id);
+  if (editorial && list.id.startsWith("curated-")) app.envelope = editorial;
   // (GIGA goes by its own name, whatever the list: js/fun/giga.js.)
   const displayName = giga ? "GIGA" : editorial ? localized(editorial.title || editorial.name) : list.name;
   for (const el of document.querySelectorAll("[data-name]")) el.textContent = displayName;

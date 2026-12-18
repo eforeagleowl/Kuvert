@@ -29,16 +29,20 @@ export const PASSPORT_CSS=`.title-orig{display:block;font:13px/1.3 system-ui,san
 export class Passport {
   // Its button stands on the Stats page: js/main.js answers it, fetching this when it's first pressed.
   constructor(app){this.app=app;}
-  show({listId=null}={}) {
+  show({listId=null, films=null, seen=null}={}) {
     let library;
     try{library=exportLibrary(this.app.storage,{store:this.app.store});}catch(e){return this.app.toast.show(t(e.message));}
-    const all=passportRecords(library,{listId}),years=[...new Set(all.map(f=>f.date.slice(0,4)).filter(Boolean))].sort().reverse();
+    // A stamp can be earned across several lists, even before this edition is installed.
+    // Keep its printed keepsake in step with the programme, respecting local unmarks.
+    const ids = films && seen ? new Set(films.filter(f => seen.has(f.id)).map(f => f.id)) : null;
+    const all = ids ? passportRecords(library).filter(f => ids.has(f.id)) : passportRecords(library, { listId });
+    const years = [...new Set(all.map(f => f.date.slice(0, 4)).filter(Boolean))].sort().reverse();
     const collection=CURATED_COLLECTIONS.find(c=>c.id===listId),entry=library.lists.find(l=>l.id===(listId||library.activeList));
-    const progress={watched:entry?.progress.seen.length||0,total:entry?.definition?.films.length||FILMS.length};
+    const progress = { watched: ids?.size ?? entry?.progress.seen.length ?? 0, total: films?.length ?? entry?.definition?.films.length ?? FILMS.length };
     const select=h("select",{id:"passportYear",attrs:{"aria-label":t("Journal period")}},new Option(t("All recorded watches"),""),...years.map(y=>new Option(y,y)));
     const notes=h("input",{type:"checkbox",id:"passportNotes"}),preview=$("passportPrint");
     const paint=()=>{
-      const records=passportRecords(library,{listId,year:select.value||null});
+      const records = select.value ? all.filter(f => f.date.startsWith(select.value + "-")) : all;
       preview.replaceChildren(this.document(records,{year:select.value,notes:notes.checked,collection,progress}));
       $("passportCount").textContent=t("{n} unique films · undated watches appear only in the full journal",{n:records.length});
     };

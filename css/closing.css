@@ -57,6 +57,11 @@
   #kv-close .ks-panel h2 { font-size: clamp(40px, 5.85cqi, 61px); margin: 10px 0 9px; line-height: 1.05; letter-spacing: -.047em; overflow-wrap: anywhere; text-wrap: balance; }
   #kv-close .ks-panel .ks-long { font-size: clamp(30px, 4cqi, 48px); }
   #kv-close .ks-facts { margin: 0; font-size: 16px; color: var(--ks-quiet); line-height: 1.35; overflow-wrap: anywhere; }
+  #kv-close .ks-collection { display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 4px;
+    appearance: none; border: none; background: none; padding: 0;
+    min-height: 44px; font: 600 .96rem/1.18 var(--font-ui); text-align: left; color: var(--ks-red); }
+  #kv-close .ks-collection:hover { text-decoration: underline; text-underline-offset: 4px; }
+  #kv-close .ks-collection svg { width: 18px; height: 18px; flex: none; }
 
   /* Reuse the watched ticket's controls, including the optional Letterboxd rating. */
   #kv-close #watchedPanel { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--ks-hair); gap: 0; grid-template-columns: minmax(0, 1fr); }

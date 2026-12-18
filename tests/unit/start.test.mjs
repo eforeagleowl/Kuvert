@@ -28,7 +28,7 @@ test("each page's own stylesheet is linked without being applied, and every styl
   const page = read("index.html");
   const linked = [...page.matchAll(/<link rel="stylesheet" href="css\/([\w-]+)\.css"( media="not all" id="css-([\w-]+)")?>/g)];
   const late = linked.filter((m) => m[2]).map((m) => m[1]);
-  assert.deepEqual(late.sort(), ["acts", "album", "closing", "closing-album", "closing-stamp", "diary", "doors", "film-edition", "film-journal", "film-year", "giga", "handwriting", "journeys", "library", "paper", "seagal", "settings", "station", "stats"]);
+  assert.deepEqual(late.sort(), ["acts", "album", "closing", "closing-album", "closing-stamp", "collection", "diary", "doors", "envelopes", "film-edition", "film-journal", "film-year", "giga", "handwriting", "journeys", "library", "paper", "seagal", "settings", "station", "stationery", "stats"]);
   for (const m of linked) if (m[2]) assert.equal(m[3], m[1], "the id names the sheet");
   const files = readdirSync(fileURLToPath(new URL("../../css", import.meta.url))).filter((f) => f.endsWith(".css") && f !== "404.css").map((f) => f.slice(0, -4));
   assert.deepEqual(linked.map((m) => m[1]).sort(), files.sort());

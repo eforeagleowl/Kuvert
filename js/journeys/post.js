@@ -1,7 +1,7 @@
 // Envelopes by post: up to five films picked for a friend, sealed in a link. The friend's Kuvert takes the
 // envelope in as an envelope of its own and draws from it one film at a time, like any other. There are no
 // accounts and nothing is sent anywhere: the link is the envelope. Like a sealed invitation
-// (./invitations.js) it is a seal, not encryption: it holds the films, the sender's name and a line, in the
+// (./invitations.js) it is a seal, not encryption: it holds the films, names, note and stationery in the
 // part of the address that stays on the device, and anyone who has the link can open it.
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -12,7 +12,7 @@ export const POST_FILMS = 5,
 const MAX = 6000;
 const UNREADABLE = "That envelope could not be read.";
 
-/** An envelope as it travels: { v: 1, from, note, films: [{ id, t, y }], sent }. Throws what is wrong with it. */
+/** New stationery and presentation choices are optional so older envelopes still open as sealed surprises. */
 export function validatePost(value) {
   if (!value || value.v !== 1 || !Array.isArray(value.films)) throw Error(UNREADABLE);
   if (!value.films.length) throw Error("Put at least one film in the envelope.");
@@ -30,13 +30,27 @@ export function validatePost(value) {
   if (typeof from !== "string" || from.length > POST_FROM) throw Error("Keep your name under 40 characters.");
   if (typeof note !== "string" || note.length > POST_NOTE) throw Error("Keep the line under 180 characters.");
   if (typeof sent !== "string" || (sent && !/^\d{4}-\d{2}-\d{2}$/.test(sent))) throw Error(UNREADABLE);
-  return { v: 1, from: from.trim(), note: note.trim(), films, sent };
+  const post = { v: 1, from: from.trim(), note: note.trim(), films, sent };
+  if (value.to !== undefined) {
+    if (typeof value.to !== "string" || value.to.length > POST_FROM) throw Error(UNREADABLE);
+    if (value.to.trim()) post.to = value.to.trim();
+  }
+  if (value.revealAll !== undefined && typeof value.revealAll !== "boolean") throw Error(UNREADABLE);
+  if (value.revealAll) post.revealAll = true;
+  if (value.stationery !== undefined) {
+    const { paper, wax, stamp } = value.stationery || {};
+    if (![paper, wax, stamp].every((i) => Number.isInteger(i) && i >= 0 && i < 3)) throw Error(UNREADABLE);
+    if (paper || wax || stamp) post.stationery = { paper, wax, stamp };
+  }
+  return post;
 }
 export function encodePost(value) {
   const bytes = encoder.encode(JSON.stringify(validatePost(value)));
   let raw = "";
   for (const b of bytes) raw += String.fromCharCode(b);
-  return btoa(raw).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  const code = btoa(raw).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  if (code.length > MAX) throw Error("The envelope is too large for a link. Try fewer films or a shorter note.");
+  return code;
 }
 export function decodePost(code) {
   if (typeof code !== "string" || !code || code.length > MAX || !/^[A-Za-z0-9_-]+$/.test(code)) throw Error(UNREADABLE);

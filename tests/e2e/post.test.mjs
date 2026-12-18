@@ -40,7 +40,7 @@ test("an envelope by post is filled with up to five films, sealed in a link, and
   await page.evaluate(() => window.kuvert.app.router.show("journeys"));
   await shown(page, "journeys");
   assert.ok(fetched.has("/js/views/post.js"), "the post comes with the Envelopes page");
-  assert.equal(await page.textContent("#postHeading"), "Ett kuvert med posten");
+  assert.equal(await page.textContent("#postHeading"), "Skicka ett kuvert");
   assert.equal(await page.isHidden("#postReceivedBlock"), true);
   await page.click("#postCompose");
   await page.waitForSelector("#journeyDialog[open]");
@@ -111,6 +111,7 @@ test("an envelope by post is filled with up to five films, sealed in a link, and
   assert.equal(await toast(page, /kopierad/), "Kuvertets länk är kopierad.");
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), link);
   // What is in the envelope changes: the link made before is no longer its link.
+  await page.getByRole("button", { name: "Redigera kuvertet" }).click();
   await page.fill("#postNote", "Eller börja var du vill.");
   assert.equal(await page.isHidden("#postOutput"), true);
   // The name is remembered for the next envelope; nothing else is.
@@ -170,7 +171,7 @@ test("an envelope that comes by post is taken in as an envelope of its own, and 
   await page.evaluate(() => window.kuvert.app.router.show("journeys"));
   await shown(page, "journeys");
   await page.waitForSelector("#postReceived li");
-  assert.deepEqual(await page.$$eval("#postReceived li", (lis) => lis.map((li) => [li.dataset.list, li.className, [...li.querySelectorAll("strong, q, span, button")].map((x) => x.textContent).join(" | ")])), [
+  assert.deepEqual(await page.$$eval("#postReceived li", (lis) => lis.map((li) => [li.dataset.list, li.className, [...li.querySelectorAll("strong, q, .fine, button")].map((x) => x.textContent).join(" | ")])), [
     [listId, "post-card here", "By post from Maja | Start with the black-and-white one. | 5 films · 1 watched | Back to Kuvert"],
   ]);
   await Promise.all([page.waitForEvent("load"), page.click("#postReceived button")]);
@@ -207,5 +208,70 @@ test("an envelope that can't be read says so, and changes nothing", async () => 
     assert.deepEqual(await problems(page), []);
     await page.close();
   }
+  await context.close();
+});
+
+test("the writing desk previews a surprise, lets the sender revise it and carries the chosen stationery to the receiver", async () => {
+  const context = await newContext({ viewport: { width: 390, height: 844 } });
+  const page = await openPage(context, "/#journeys");
+  const click = (name) => page.locator("#journeyDialog").getByRole("button", { name, exact: true }).click();
+  const note = "For the long summer evenings. ".repeat(6).trim();
+  await page.click("#postCompose");
+  await page.fill("#postTo", "Åsa");
+  await page.fill("#postFrom", "Olle");
+  await page.fill("#postNote", note);
+  for (const name of ["Linden", "Pine green", "Crescent moon"]) await page.locator(".post-drawer").getByTitle(name).click();
+  assert.equal(await page.textContent(".post-slip strong"), "For Åsa");
+  await page.waitForSelector(".post-cover .post-paper-2");
+  assert.equal(await page.textContent(".post-cover .post-label text:last-of-type"), "25");
+  await click("Choose films");
+  assert.equal(await page.locator(".post-sheet .illustrated-film").count(), 12);
+  await click("Next");
+  await click("Previous");
+  await page.locator(".post-pick").first().click();
+  await click("Back to stationery");
+  await add(page, "casablanca");
+  assert.equal(await page.locator(".post-picked .illustrated-film").count(), 2);
+  await click("Seal the envelope");
+  const link = await page.inputValue("#postOutput textarea");
+  const post = decodePost(link.split("#post=")[1]);
+  assert.deepEqual(post.stationery, { paper: 2, wax: 1, stamp: 1 });
+  assert.equal(post.to, "Åsa");
+  assert.equal(post.revealAll, undefined);
+  await click("Preview as recipient");
+  assert.equal(await page.textContent(".post-notepaper strong"), "For Åsa");
+  assert.equal(await page.locator(".post-contents li").count(), 0);
+  await click("Break the seal");
+  assert.equal(await page.locator(".post-contents li").count(), 1);
+  await click("Reveal next film");
+  assert.equal(await page.locator(".post-contents li").count(), 2);
+  await click("Seal again");
+  assert.equal(await page.locator(".post-contents li").count(), 0);
+  await click("Back to envelope");
+  await click("Edit envelope");
+  assert.equal(await page.inputValue("#postNote"), note);
+  await page.uncheck("#postSurprise");
+  await click("Seal the envelope");
+  const revised = await page.inputValue("#postOutput textarea");
+  assert.equal(decodePost(revised.split("#post=")[1]).revealAll, true);
+  assert.equal(await page.evaluate(() => localStorage.getItem("kuvert:lists")), null);
+  const receiver = await openPage(context, "/" + new URL(revised).hash);
+  await receiver.waitForSelector(".post-arrival .post-paper-2");
+  assert.equal(await receiver.textContent(".post-arrival strong"), "For Åsa");
+  assert.deepEqual(await receiver.locator(".post-contents strong").allTextContents(), post.films.map(f => f.t));
+  await Promise.all([receiver.waitForEvent("load"), receiver.getByRole("button", { name: "Take it in" }).click()]);
+  await started(receiver, { list: postListId(post) });
+  await receiver.evaluate(() => window.kuvert.app.router.show("journeys"));
+  await receiver.waitForSelector("#postReceived .post-paper-2");
+  assert.equal(await receiver.textContent("#postReceived q"), note);
+  const saved = await receiver.evaluate(async id => {
+    const { exportLibrary, validateLibraryBackup } = await import("./js/storage/library-backup.js");
+    const backup = validateLibraryBackup(exportLibrary(localStorage, { store: window.kuvert.app.store }));
+    return backup.lists.find(entry => entry.id === id).definition;
+  }, postListId(post));
+  assert.equal(saved.subtitle, note);
+  assert.deepEqual(saved.stationery, post.stationery);
+  assert.deepEqual(await problems(receiver), []);
+  assert.deepEqual(await problems(page), []);
   await context.close();
 });

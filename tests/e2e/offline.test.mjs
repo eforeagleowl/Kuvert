@@ -110,6 +110,19 @@ test("Kuvert starts offline after one visit", async () => {
     // The premise lines are fetched when a ticket asks for them: offline, from the worker's cache.
     await page.waitForSelector("#pickPremise:not([hidden])");
     assert.match(await page.textContent("#pickPremise"), /^\p{Lu}.{40,160}\.$/u);
+    // Nothing on the Envelopes page was opened before the server went away.
+    await page.evaluate(() => window.kuvert.app.router.show("journeys"));
+    await page.waitForFunction(() => {
+      const covers = [...document.querySelectorAll("#curatedGrid .post-scene")];
+      return covers.length === 5 && covers.every(img => img.naturalWidth > 0);
+    });
+    await page.click("#collectionPassport");
+    assert.equal(await page.locator(".col-book .post-medal").count(), 5);
+    await page.click("#postCompose");
+    await page.fill("#postSearch", "casablanca");
+    await page.click("#postResults button");
+    await page.waitForSelector('.post-picked [data-block="1942-casablanca"]');
+    await page.click("#journeyClose");
     // Annual pages, including the cinema and stamps, must work on their first opening offline.
     await page.evaluate(() => {
       const { store, router } = window.kuvert.app;

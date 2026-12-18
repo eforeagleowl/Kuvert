@@ -212,6 +212,11 @@ for (const [lang, mode, width] of [
         await page.evaluate((d) => document.getElementById(d).close(), id);
       }
       await page.evaluate(() => window.kuvert.app.router.show("journeys"));
+      await page.click("#collectionMine");
+      await check("personal envelopes", "#page-journeys");
+      await page.click("#collectionPassport");
+      await check("collection stamps", "#page-journeys");
+      await page.click("#collectionDiscover");
       // An envelope by post: being filled (two films in, one found, the link made), and one that has come.
       await page.click("#postCompose");
       await page.waitForSelector("#journeyDialog[open]");
@@ -222,6 +227,11 @@ for (const [lang, mode, width] of [
       }
       await page.locator("#journeyContent .btn-primary").click();
       await page.waitForSelector("#postOutput textarea");
+      await check("sealed envelope", "#journeyDialog");
+      await page.click(".post-finished .btn");
+      await check("recipient preview", "#journeyDialog");
+      await page.click(".post-preview .row .btn");
+      await page.click(".post-finished .link");
       await page.fill("#postSearch", "the");
       await check("an envelope being filled", "#journeyDialog");
       await page.evaluate(() => document.getElementById("journeyDialog").close());

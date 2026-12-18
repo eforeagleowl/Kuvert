@@ -1,0 +1,185 @@
+/* Kuvertsamlingen. The folded envelopes and the individual perforated stamps live in envelopes.css. */
+@layer pages {
+  :where(.collection-head, .col-copy, .col-programme, #collectionPersonal) :where(button:not(.btn)) {
+    appearance: none; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit;
+  }
+  .page-journeys, .col-inside { --col-rule: color-mix(in srgb, var(--brass) 26%, transparent); }
+  .page-journeys { container: collection / inline-size; }
+  .collection-head { margin-bottom: clamp(20px, 2.8cqi, 32px); }
+  #postOffice, #postOffice button, .collection-top, #collectionPassport, .col-label, .col-rule, .col-controls,
+  .col-look, .col-direct, .col-line, .col-primary, .col-collect { display: flex; align-items: center; gap: 9px; }
+  #postOffice { gap: clamp(1.3rem, 4.4cqi, 3rem); border-bottom: 1px solid var(--col-rule); }
+  #postOffice button { min-height: 48px; padding: 0 0 5px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 530; }
+  #postOffice button[aria-current] { color: var(--brass); border-bottom-color: currentColor; }
+  #postOffice button:hover, #collectionPassport:hover { color: var(--paper); }
+  .collection-top { justify-content: space-between; margin-top: clamp(21px, 3.4cqi, 36px); flex-wrap: wrap; }
+  .collection-top h1 { font-size: clamp(2rem, 5.2cqi, 3.2rem); line-height: 1.09; letter-spacing: -.039em; }
+  #collectionPassport { min-height: 44px; color: var(--brass); font-weight: 550; }
+  #collectionPassport .icon:last-child, .col-look .icon:last-child, .col-line .icon:last-child, .col-film .icon:last-child {
+    transform: rotate(-90deg); width: 16px; height: 16px; flex: none;
+  }
+  .page-journeys .curated-grid { display: block; margin: 0 0 var(--s-6); }
+  .col-rule { gap: 18px; margin: clamp(24px, 4cqi, 46px) 0 clamp(16px, 2.3cqi, 24px); }
+  .col-rule h2, #receivedHeading { font: 560 clamp(1.4rem, 3cqi, 1.85rem)/1.12 var(--font-display); letter-spacing: -.027em; color: var(--paper); }
+  .col-rule > span { flex: 1; background: var(--col-rule); height: 1px; }
+  .col-rule .crowns, .col-label .crowns { width: 22px; height: 18px; color: inherit; fill: currentColor; }
+  .col-rule .crowns { color: var(--brass); }
+  .page-journeys #postReceivedBlock { margin: 24px 0 32px; }
+  #receivedHeading { margin-bottom: 15px; }
+  [data-shelf=passport] #postReceivedBlock { display: none; }
+  .col-awards, .col-progress, .col-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .col-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 2.45cqi; }
+  .col-hero, .col-tile { position: relative; isolation: isolate; border: 0; border-radius: 5px; }
+  .col-hero, .col-programme { background: linear-gradient(115deg, #fff4db, #f3e5c4); color: #172d3e; box-shadow: 0 12px 22px -10px #020c19b3; }
+  .col-hero { display: grid; grid-template-columns: 42% 58%; }
+  .col-hero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(-35deg, #af3728 0 10px, #f4ebcb 10px 18px, #326076 18px 28px, #f4ebcb 28px 36px); }
+  .col-hero .post-art { grid-column: 2; grid-row: 1; min-height: 30cqi; }
+  .col-hero .col-copy { grid-area: 1 / 1; padding: clamp(28px, 4cqi, 46px) 2.75cqi clamp(28px, 4cqi, 46px) 4.9cqi;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
+  .col-label, .col-total { color: #9c3022; font: 700 .8rem/1.25 var(--font-mono); text-transform: uppercase; letter-spacing: .1em; }
+  .col-copy h2 { font: 550 clamp(1.1rem, 2.21cqi, 1.47rem)/1.16 var(--font-display); letter-spacing: -.024em; text-wrap: balance; overflow-wrap: anywhere; }
+  .col-hero h2 { margin: 15px 0 13px; font-size: clamp(2.2rem, 5.55cqi, 3.8rem); line-height: 1.025; letter-spacing: -.045em; }
+  .col-hero[data-theme="jul"] h2 { font-size: clamp(2.05rem, 4.65cqi, 3.3rem); }
+  .col-caption { color: #505951; font-size: clamp(1rem, 2cqi, 1.23rem); line-height: 1.3; text-wrap: pretty; }
+  .col-hero-count { display: block; margin-top: 9px; font-size: .93rem; color: #873728; }
+  .col-controls { flex-wrap: wrap; gap: 4px 11px; }
+  .col-hero .col-controls { margin-top: clamp(19px, 2.8cqi, 30px); }
+  .col-primary, .col-hero .col-look { background: #142d3e; color: #fff3d9; justify-content: center; gap: 12px;
+    padding: 10px clamp(12px, 2cqi, 21px); font: 580 1.02rem/1.22 var(--font-ui); min-height: 48px; border-radius: 5px; }
+  .col-primary:hover, .col-hero .col-look:hover { background: #254e67; }
+  .col-primary .icon, .col-hero .col-look .icon { color: #edc784; }
+  .col-look { order: -1; }
+  .col-look::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .col-look:focus-visible::after { outline: 3px solid var(--brass); outline-offset: -3px; border-radius: 5px; }
+  .col-direct { position: relative; z-index: 2; min-width: 44px; min-height: 44px; padding: 0 5px; justify-content: center;
+    border-radius: 5px; font-size: .91rem; font-weight: 540; }
+  .col-direct:hover { background: var(--brass-wash); }
+  .col-hero .col-direct { background: #12273c0b; color: #34485a; }
+  .col-hero .col-direct:hover { background: #12273c22; }
+  .col-direct .icon { flex: none; width: 17px; }
+  .col-hero button:focus-visible, .col-programme button:focus-visible, .col-badge:focus-visible { outline: 3px solid #a73825; outline-offset: 2px; }
+  .col-tile { overflow: visible; background: none; display: grid; grid-template-rows: auto 1fr; color: var(--paper); }
+  .col-tile .post-art, .col-intro .post-art { border-radius: 3px; box-shadow: 0 8px 12px -4px #020b19a3, 0 1px 3px #020b1973; }
+  .col-tile .col-copy { display: flex; flex-direction: column; justify-content: space-between; gap: 3px; margin-top: 13px; }
+  .col-tile .col-controls { gap: 1px; justify-content: space-between; }
+  .col-tile .col-look { color: var(--muted); font-size: .91rem; padding-block: 5px; gap: 3px; text-align: left; }
+  .col-tile .col-direct { color: var(--brass); margin-right: -7px; }
+  .col-tile[data-complete=true] .col-look, .col-tile .col-look .icon { color: var(--brass); }
+  .col-tile:has(.col-look:hover) h2 { color: var(--brass); }
+  .col-tile:has(.col-look:hover) .post-art { transform: translateY(-4px) rotate(-1deg); }
+
+  /* A letter on the left, the projectionist's running order on the right. */
+  .journey-dialog:has(.col-inside) { width: min(948px, 100%); padding: clamp(18px, 3.7vw, 42px); background: var(--night); }
+  .journey-dialog:has(.col-inside) .dialog-head { gap: 10px; margin-bottom: 24px; }
+  .journey-dialog:has(.col-inside) #journeyTitle { font: 560 clamp(1.7rem, 4.4vw, 2.75rem)/1.08 var(--font-display); letter-spacing: -.035em; overflow-wrap: anywhere; }
+  .col-inside { display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 55fr); gap: clamp(24px, 4vw, 44px); align-items: start; }
+  .col-intro { color: var(--muted); line-height: 1.42; text-wrap: pretty; }
+  .col-intro .post-art { width: 96%; margin: 6px auto 27px; transform: rotate(-1.5deg); }
+  .col-intro .col-label { color: var(--brass); margin-bottom: 13px; }
+  .col-sign { margin-top: 13px; color: var(--brass); font: 500 1.6rem/1.1 Caveat, cursive; transform: rotate(-2deg); }
+  .col-programme { border-radius: 5px; padding: clamp(18px, 3vw, 33px); }
+  .col-programme h3 { font: 550 1.93rem/1.15 var(--font-display); letter-spacing: -.025em; }
+  .col-total { margin-top: 6px; font-size: .77rem; color: #545d57; }
+  .col-list { margin: 15px 0 20px; padding: 0; list-style: none; border-bottom: 1px solid #142d3e33; }
+  .col-list li { border-top: 1px solid #142d3e33; }
+  .col-film { display: grid; width: 100%; min-height: 54px; padding: 10px 0; align-items: center; text-align: left; line-height: 1.17;
+    font-size: 1.02rem; font-weight: 550; grid-template-columns: 1.4rem minmax(0, 1fr) auto 15px; gap: 10px; }
+  .col-film:hover { color: #a3321f; }
+  .col-film .icon:first-child { color: #973622; border: 1px solid; border-radius: 50%; padding: 2px; }
+  .col-film .title-orig, .col-year, .col-no { font: 450 .86rem/1.28 var(--font-ui); color: #525c57; }
+  .col-no { font-family: var(--font-mono); }
+  .col-film .title-orig { display: block; margin-top: 4px; opacity: 1; }
+  .col-programme .col-primary { width: 100%; }
+  .col-quiet { display: block; margin: 8px auto 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+
+  /* Personal collections and the opened passport. */
+  .col-empty { display: grid; justify-items: center; gap: 16px; text-align: center; margin: 38px auto; }
+  .col-empty .icon { color: var(--brass); width: 42px; height: 42px; }
+  .col-resume { display: grid; grid-template-columns: 32% minmax(0, 1fr); align-items: center; text-align: left; gap: 18px;
+    padding: 16px; background: var(--well); border: 1px solid var(--line); border-radius: 6px; min-height: 122px; }
+  .col-resume:hover { border-color: var(--brass); }
+  .col-resume strong { display: block; color: var(--paper); font: 550 1.33rem/1.15 var(--font-display); letter-spacing: -.024em; overflow-wrap: anywhere; }
+  .col-line { color: var(--muted); font-size: .93rem; line-height: 1.25; margin-top: 7px; }
+  .col-line .icon { margin-left: auto; color: var(--brass); }
+  .col-line .icon:first-child { margin-left: 0; }
+  .col-stubs { display: flex; gap: 4px; margin-top: 11px; }
+  .col-stubs > span { width: min(24px, 11.4%); aspect-ratio: 2/3; background: var(--night); border: 1px dashed var(--faint); }
+  .col-stubs > span:not(:empty) { background: #fff4dc; padding: 2px; border: 0; }
+  .col-stubs svg { width: 100%; height: 100%; display: block; }
+  .col-book { border-radius: 10px; display: grid; grid-template-columns: 1fr 1fr; padding: 9px;
+    box-shadow: inset 0 0 0 2px #38736b, inset 0 0 0 4px #b88d50, 0 16px 24px -12px #020b14b3;
+    background: linear-gradient(90deg, #244f4d, #133936); }
+  .col-leaf { display: grid; min-width: 0; align-content: center; grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: clamp(22px, 3.6cqi, 44px); gap: 27px 18px; border-radius: 4px 0 0 4px;
+    background: linear-gradient(90deg, transparent 88%, #80522723 96%, #6a421e48), #faf0d8; color: #142d3e;
+    box-shadow: 0 2px 0 #94754d, 0 4px 0 #e5ce9d; }
+  .col-leaf + .col-leaf { border-radius: 0 4px 4px 0; background: linear-gradient(90deg, #59372254, #a176452a 6%, transparent 15%), #faf0d8; }
+  .col-leaf header { grid-column: span 2; text-align: center; border-bottom: 1px solid #142d3e38; padding-bottom: 21px; }
+  .col-leaf .crowns { display: block; width: 36px; height: 30px; margin: 0 auto 9px; color: #a93422; fill: currentColor; }
+  .col-leaf h2 { font: 550 clamp(1.75rem, 4cqi, 2.5rem)/1.14 var(--font-display); letter-spacing: -.035em; }
+  .col-leaf header p { margin-top: 9px; color: #515b55; }
+  .col-badge { display: grid; justify-items: center; align-content: start; gap: 6px; overflow-wrap: anywhere; }
+  .col-badge strong { font-size: 1rem; font-weight: 570; line-height: 1.2; }
+  .col-badge .post-medal { width: 82%; margin-bottom: 6px; filter: sepia(.85) saturate(.5); opacity: .51; }
+  .col-badge.is-earned .post-medal { filter: none; opacity: 1; }
+  .col-badge:hover .post-medal { transform: translateY(-3px) rotate(-3deg); }
+  .col-badge > span:last-child { font: 550 .85rem/1.2 var(--font-mono); color: #515b55; }
+  .col-badge.is-earned > span:last-child { color: #a13322; }
+  .col-leaf header + .col-badge { grid-column: span 2; width: 66%; margin: 0 auto; }
+  .col-print { margin-top: 28px; justify-content: center; }
+  .col-collect { justify-content: center; padding: 14px 18px; margin: 0 0 18px; background: var(--surface); border-radius: 6px; color: var(--brass); }
+  @media (prefers-reduced-motion: no-preference) {
+    .col-badge .post-medal, .col-tile .post-art { transition: transform .2s; }
+    .col-collect + .col-book .col-leaf header + .col-badge .post-medal { animation: collect-stamp .46s cubic-bezier(.3,1.35,.6,1) both; }
+    @keyframes collect-stamp { from { opacity: 0; transform: rotate(-11deg) scale(1.2); } }
+  }
+  @media (max-width: 735px) {
+    .col-inside { grid-template-columns: minmax(0, 1fr); }
+    .col-intro .post-art { width: 80%; max-width: 300px; margin-bottom: 20px; }
+    .col-film { font-size: .95rem; grid-template-columns: 20px 1fr 47px 14px; gap: 7px; }
+    .col-year { font-size: .79rem; }
+    .col-year span { display: block; white-space: nowrap; }
+    .col-year i { display: none; }
+  }
+  @container collection (max-width: 750px) {
+    .col-progress { grid-template-columns: 1fr; }
+    .col-tile .col-look { font-size: .85rem; }
+    .col-tile .col-direct { margin-right: -4px; }
+    .col-hero .col-look { font-size: .95rem; gap: 8px; }
+    .col-hero .col-controls { gap: 6px; }
+    .col-leaf { gap: 20px 12px; }
+    .col-badge strong { font-size: .92rem; }
+  }
+  @container collection (max-width: 650px) {
+    #postOffice { justify-content: space-between; gap: 8px; }
+    #postOffice button { font-size: clamp(.81rem, 3.9cqi, 1rem); gap: 6px; }
+    .collection-top { gap: 2px 10px; }
+    .collection-top h1 { font-size: clamp(1.76rem, 8.2cqi, 2.3rem); }
+    #collectionPassport { font-size: .94rem; }
+    .col-hero { grid-template-columns: 1fr; }
+    .col-hero::before { inset: 0 0 auto; width: 100%; height: 6px; }
+    .col-hero .post-art { grid-area: 1 / 1; aspect-ratio: 600/336; }
+    .col-hero .col-copy { grid-area: 2 / 1; padding: 22px 5.6cqi 24px; }
+    .col-hero h2, .col-hero[data-theme="jul"] h2 { font-size: clamp(1.85rem, 7.8cqi, 2.35rem); line-height: 1.08; margin: 9px 0; }
+    .col-hero .col-controls { width: 100%; }
+    .col-hero .col-look { flex: 1 1 auto; }
+    .col-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 4cqi; }
+    .col-tile .col-copy { margin-top: 10px; }
+    .col-awards, .col-book { grid-template-columns: minmax(0, 1fr); }
+    .col-resume { gap: 13px; padding: 13px; }
+    .col-resume strong { font-size: 1.16rem; }
+    .col-book { gap: 3px; }
+    .col-leaf, .col-leaf + .col-leaf { background: #faf0d8; border-radius: 3px; padding: 5cqi; }
+    .col-leaf header, .col-leaf header + .col-badge { grid-column: span 1; align-self: center; padding: 0; width: 100%; border: none; }
+    .col-leaf h2 { font-size: clamp(1.45rem, 6cqi, 2rem); }
+    .col-leaf header p { font-size: .91rem; }
+  }
+  @container collection (max-width: 485px) {
+    #postOffice button .icon { display: none; }
+    .collection-head:has(#collectionPassport:not([hidden])) { margin-bottom: 9px; }
+    .col-tile .col-look { font-size: .84rem; }
+    .col-tile .col-direct:has(.icon:only-child) { margin-left: -5px; }
+    .col-line { font-size: .86rem; }
+  }
+}

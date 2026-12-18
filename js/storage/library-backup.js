@@ -59,7 +59,7 @@ function checkedDefinition(raw, id) {
   assertObject(raw, "list definition");
   if (!safeId(id) || id === "builtin" || raw.id !== id) throw Error("Invalid library list ID.");
   if (typeof raw.name !== "string" || !raw.name.trim() || raw.name.length > 40) throw Error("Invalid library list name.");
-  if (raw.subtitle != null && (typeof raw.subtitle !== "string" || raw.subtitle.length > 120)) throw Error("Invalid library list subtitle.");
+  if (raw.subtitle != null && (typeof raw.subtitle !== "string" || raw.subtitle.length > (id.startsWith("post-") ? 180 : 120))) throw Error("Invalid library list subtitle.");
   if (!Array.isArray(raw.films) || !raw.films.length || raw.films.length > 2000) throw Error("Invalid library films.");
   const ids = new Set();
   for (const f of raw.films) {

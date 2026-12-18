@@ -80,18 +80,20 @@ and the films' posters from TMDB.</sub>
 - **Group night.** Add your friends' friend codes (one short line each, saying only which films they've
   watched), and the draw only picks films none of you has seen.
 - **Your own lists.** Import any film list, or bring your history in from Letterboxd.
-- **Envelopes.** Small curated collections (seven nights of noir, a Swedish winter, first steps into
-  silent cinema, a Hitchcock week, and a Christmas envelope that moves to the front of the shelf from
-  November to Epiphany), each with its own progress, context cards and a printable keepsake when it's
-  done. A film you've watched in one list is watched in every list that has it, and the card of the
-  envelope you're in leads back to Kuvert's own list.
+- **Kuvertsamlingen.** Open **Envelopes → Discover** to browse five illustrated collections.
+  Read the programme and pick a film, or use the shuffle shortcut for a random draw. The Christmas
+  envelope leads the shelf from November to Epiphany. All 33 films have their own prints.
+  **My envelopes** keeps track of progress, including watches from other lists. Finish a collection
+  to earn its commemorative stamp in **Film passport** and print a keepsake.
 - **Award lists.** Every winner of the British Academy's Best Film, 80 films from 1947 to today, as a
   list of its own on the Envelopes page, in the award's own words ("Won at the 36th British Academy Film
   Awards."). Most of them are Kuvert films already, so what you've watched is already ticked. Galan,
   every Best Picture nominee from all 98 ceremonies, is there too.
 - **Sealed invitations.** Send a friend tonight's film as a link or QR code; they break the seal to see it.
-- **Envelopes by post.** Seal up to five films in a link for a friend, with a line from you. It becomes
-  an envelope of its own on their shelf; nothing is sent back, and there are no accounts.
+- **Envelopes by post.** Choose **Send an envelope** to pick up to five films, write a note and
+  choose the paper, wax and stamp. Preview the letter with the titles revealed together or one by one.
+  Share the sealed link or QR code to give a friend an envelope on their shelf. Anyone with the link
+  can read its contents. Nothing is sent back.
 - **The evening in three acts.** Give the film a start time and put it in your calendar. Lights down
   shows only how long is left, with a real intermission when you want one. Then lights up: the stub, and
   one line to remember the film by.

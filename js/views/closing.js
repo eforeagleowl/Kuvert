@@ -43,11 +43,21 @@ export class Closing {
     const title = h("h2", { id: "ks-title", class: film.t.length > 22 ? "ks-long" : "" }, titleParts(film));
     const meta = h("div", { class: "ks-meta" },
       h("span", { class: "ks-kicker", lang: "sv" }, mark("crowns", "crowns", "0 0 24 20"), "Kvällens slut"), this.date);
+    const { envelope, store } = this.app;
+    const collected = envelope && this.app.catalog.films.every(f => store.p.seen.has(f.id));
+    const returnToPost = envelope && button("ks-collection", async () => {
+      $("wpLine").blur();
+      await this.app.router.show("journeys");
+      if (this.app.router.page !== "journeys") return;
+      const journeys = this.app.journeys.loaded;
+      if (collected) journeys.collection.show("passport", envelope.id);
+      else journeys.preview(envelope);
+    }, icon(collected ? "check" : "mail"), collected ? t("Stamp earned · Film passport") : t("Back to programme"), arrow());
     const panel = $("watchedPanel");
     this.ticket = h("article", { class: "ks-ticket", attrs: { "aria-labelledby": title.id } },
       h("div", { class: "ks-paper" }),
       h("div", { class: "ks-stub" }, this.home),
-      h("div", { class: "ks-panel" }, h("header", {}, meta, title, this.facts), panel));
+      h("div", { class: "ks-panel" }, h("header", {}, meta, title, this.facts, returnToPost), panel));
     this.scene.dataset.view = "ticket";
     this.scene.replaceChildren(theatre(), this.ticket);
 

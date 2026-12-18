@@ -75,11 +75,17 @@ to, every line of which 2.0 still does. How it is built is in [ARCHITECTURE.md](
 
 ### Envelopes
 
-- **An envelope by post.** Pick up to five films from the list that is open (by title, or your best in
-  one go), add your name and a line, and seal them in a link with a code to scan. The friend's Kuvert
-  shows who it is from, the line and how many films, sealed; taken in, it becomes an envelope of their
-  own, named for its sender, from which Kuvert draws one film at a time. No accounts; the link is the
-  envelope, and holds nothing else of yours. The same link opened twice is taken in once.
+- **Kuvertsamlingen.** Each of the five illustrated covers opens a programme with an introduction,
+  film titles, years, running times and watch marks. Choose a row to open a particular ticket or
+  start the envelope for a random draw. Return to the main list with **Back to Kuvert** on the shelf.
+- **My envelopes and Film passport.** Your watched films fill in the small prints under each
+  collection. A finished programme earns its own postmarked stamp. Open any stamp to revisit the
+  programme and print a completed collection. Changes to your history update the stamps too.
+- **An envelope by post.** Pick up to five films from the open list by title, illustration or ranking.
+  Personalize the paper, wax and postage, add names and a note, then preview your friend's letter.
+  Choose whether to show all the titles at once or reveal them one at a time. The link contains
+  those details and the date. Anyone with the link can read it. Copy or share it, or scan the QR
+  code when the link fits. Taking in the same envelope twice opens the existing list with its progress.
 
 ### Under the surface
 

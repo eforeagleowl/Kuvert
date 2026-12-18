@@ -57,3 +57,21 @@ test("the same envelope is the same list, so a link opened twice is taken in onc
   assert.deepEqual(def.films.map((f) => f.id), FIVE.map((f) => f.id));
   assert.equal(def.id, id);
 });
+
+test("stationery travels in the link and the list, with the original envelope format as the default", () => {
+  const stationery = { paper: 2, wax: 1, stamp: 1 };
+  const letter = post({ to: "Åsa", note: "ö".repeat(180), revealAll: true, stationery });
+  const received = decodePost(encodePost(letter));
+  assert.deepEqual(received, letter);
+  assert.deepEqual(validatePost(post({ to: "  ", revealAll: false, stationery: { paper: 0, wax: 0, stamp: 0 } })), post());
+  assert.deepEqual(validatePost(post({ stationery: { ...stationery, other: 5 } })).stationery, stationery);
+  const list = buildListDefinition({ id: postListId(received), films: received.films, subtitle: received.note, stationery });
+  assert.deepEqual(list.stationery, stationery);
+  assert.equal(list.subtitle, received.note);
+  for (const invalid of [{ to: 1 }, { to: "x".repeat(41) }, { revealAll: "0" }, { stationery: null }, { stationery: {} },
+    { stationery: { ...stationery, stamp: 3 } }, { stationery: { ...stationery, paper: -1 } }, { stationery: { ...stationery, wax: 1.5 } }]) {
+    assert.throws(() => validatePost(post(invalid)), /could not be read/);
+  }
+  // Never give someone a link that the receiving app cannot decode.
+  assert.throws(() => encodePost(post({ films: FIVE.map(f => ({ ...f, t: String.fromCharCode(1).repeat(200) })) })), /too large/);
+});

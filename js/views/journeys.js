@@ -1,10 +1,10 @@
-import { $, h, s, icon, copyText, keepFocus } from "../ui/dom.js";
+import { $, h, icon, copyText, keepFocus } from "../ui/dom.js";
 import { t, LOCALE, localized } from "../i18n/index.js";
 import { metadataFor } from "../state/facts.js";
 import { localFilm, titleParts } from "../i18n/titles.js";
 import { CURATED_COLLECTIONS } from "../data/curated.js";
 import { AWARD_LISTS } from "../data/award-lists.js";
-import { buildListDefinition, readCustomLists, writeCustomLists, supersede, renameSave } from "../data/lists.js";
+import { buildListDefinition, readCustomLists, writeCustomLists } from "../data/lists.js";
 import { KEYS } from "../compat/keys.js";
 import { invitationURL, decodeInvitation } from "../journeys/invitations.js";
 import { qrLater } from "../journeys/qr-later.js";
@@ -13,13 +13,8 @@ import { exportLibrary, readLibraryBackup, previewLibraryRestore, restoreLibrary
 import { Passport } from "../journeys/passport.js";
 import { GALA, GALA_LIST_ID, galaFilms, enterGala, leaveGala } from "../fun/gala.js";
 import { CEREMONIES } from "../data/ceremonies.js";
-import { POSTERS, POSTERS_AT } from "../data/posters.js";
-import { freshPosters } from "../state/catalog.js";
+import { Collection } from "./collection.js";
 import { listRecords, watchedAcross } from "../state/shared.js";
-import { imageUrl } from "../tmdb/client.js";
-
-// The built-in list's posters, for the envelopes' films that are on it too.
-const BUILTIN_POSTERS = freshPosters(POSTERS, POSTERS_AT);
 
 // What other modules used to find here, where it lived before the page became one that loads when opened.
 export { localized };
@@ -43,6 +38,7 @@ export class Journeys {
   constructor(app) {
     this.app = app;
     this.passport = new Passport(app);
+    this.collection = new Collection(this);
     this.dialog = $("journeyDialog");
     $("journeyClose").addEventListener("click", () => this.dialog.close());
     this.dialog.addEventListener("close", () => { if (this.pendingLibraryRestore) { this.pendingLibraryRestore = null; location.reload(); } });
@@ -88,32 +84,11 @@ export class Journeys {
     if (this.app.seagal) return;
     this.records = null; // read afresh: another list's save may have changed
     keepFocus(() => {
-      $("curatedGrid").replaceChildren(...shelfOrder(CURATED_COLLECTIONS).map((pack, index) => {
-        const seen = this.progress(pack.id), count = pack.films.filter(f => seen.has(f.id)).length;
-        const title = localized(pack.title || pack.name);
-        return h("article", {class:"collection-card", dataset:{theme:pack.art || pack.palette || "kuvert"}},
-          h("div", {class:"collection-art"}, h("span",{class:"collection-number",attrs:{"aria-hidden":"true"},text:"0"+(index+1)}), this.filmStrip(pack.films, seen), h("span",{class:"collection-seal",attrs:{"aria-hidden":"true"},text:pack.badge})),
-          h("div",{class:"collection-copy"},h("p",{class:"kicker",text:t("Curated envelope")}),h("h2",{text:title}),
-            h("p",{text:localized(pack.tagline || pack.introduction || pack.description || pack.subtitle)}),
-            h("p",{class:"fine",text:t("{n} films · {seen} watched",{n:pack.films.length,seen:count})}),
-            h("progress",{max:pack.films.length,value:count,attrs:{"aria-label":t("Collection progress")}}),
-            count === pack.films.length ? h("p",{class:"completion-stamp",text:localized(pack.completion)}) : null,
-            // The envelope you are in leads back to Kuvert's own list; any other one opens.
-            h("div",{class:"row"},this.app.list.id === pack.id ? button("Back to Kuvert",()=>this.home(),"btn btn-primary") : button(this.begun(pack.id) ? "Continue this envelope" : "Start this envelope",()=>this.start(pack),"btn btn-primary"),button("Look inside",()=>this.preview(pack))),
-            count === pack.films.length ? button("Print your keepsake",()=>this.passport.show({listId:pack.id})) : null));
-      }), ...AWARD_LISTS.map((list) => this.awardCard(list)), this.galaCard());
-      $("clubTeaser").hidden = !this.app.club?.available;
+      this.collection.render(shelfOrder(CURATED_COLLECTIONS), () => [
+        ...AWARD_LISTS.map((list) => this.awardCard(list)), this.galaCard(),
+      ]);
+      $("clubTeaser").hidden = this.collection.page !== "discover" || !this.app.club?.available;
     });
-  }
-  // An envelope's films as little stubs: the poster where there is one, else the year. Watched ones are ticked.
-  filmStrip(films, seen) {
-    return h("ol",{class:"collection-films",attrs:{"aria-label":t("The films in this envelope")}},...films.map(f=>{
-      const path=this.app.store.posterPath(f.id) || BUILTIN_POSTERS[f.id]?.[1], name=localFilm(f).t+" ("+f.y+")";
-      return h("li",{class:seen.has(f.id)?"seen":"",title:name},
-        path?h("img",{alt:"",src:imageUrl("w92",path),crossOrigin:"anonymous",loading:"lazy",decoding:"async",on:{error:e=>e.target.remove()}}):null,
-        h("span",{attrs:{"aria-hidden":"true"},text:String(f.y)}),
-        h("span",{class:"sr-only",text:name+(seen.has(f.id)?t(", watched"):"")}));
-    }));
   }
   // An award list (js/data/award-lists.js): every winner of one prize. What you've watched in other lists counts.
   awardCard(list) {
@@ -140,6 +115,8 @@ export class Journeys {
         h("div",{class:"row"},here?button("Leave the gala",go(leaveGala),"btn btn-primary"):button(this.begun(GALA_LIST_ID)?"Back to the gala":"Enter the gala",go(enterGala),"btn btn-primary"))));
   }
   preview(pack, kind = "envelope") {
+    this.records = null;
+    if (kind === "envelope" && CURATED_COLLECTIONS.some(p => p.id === pack.id)) return this.collection.programme(pack);
     const here = this.app.list.id === pack.id;
     this.open(localized(pack.title || pack.name),h("p",{text:localized(pack.curatorNote || pack.introduction || pack.subtitle)}),
       h("ol",{class:"journey-film-list"},...pack.films.map(f=>h("li",{},h("strong",{},...titleParts(localFilm(f))),h("span",{text:f.y+" · "+(metadataFor(f.id)?.runtime || "—")+" min"})))),

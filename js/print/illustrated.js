@@ -12,6 +12,7 @@ import { nominees } from "./editions/nominees.js";
 import { selections } from "./editions/selections.js";
 import { classics } from "./editions/classics.js";
 import { marquee } from "./editions/marquee.js";
+import { envelopes } from "./editions/envelopes.js";
 
 // These prints belong to one film across all lists and translations. Match the
 // canonical ID only: the broad subject rules below also match sequels and remakes.
@@ -24,6 +25,7 @@ const prints = new Map([
   ...Object.entries(selections),
   ...Object.entries(classics),
   ...Object.entries(marquee),
+  ...Object.entries(envelopes),
   ["1942-casablanca", casablanca],
   ["1965-the-sound-of-music", soundOfMusic],
   ["1972-the-godfather", godfather],
@@ -41,7 +43,7 @@ const prints = new Map([
 export const hasPrint = (film) => prints.has(film.id);
 
 // The illustrated edition. Each film gets the same little print on every list, in either language.
-// Every film in the main collection has its own block. Other titles get a subject and inks
+// Every film in the main collection and curated envelopes has its own block. Other titles get a subject and inks
 // from the film id. No fonts, poster request, shared SVG ids or outside references.
 let temporary;
 export function isIllustrated() {

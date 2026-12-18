@@ -1,32 +1,16 @@
 /* The Envelopes page, the film club, and the dialogs they open (an envelope's films, an invitation, the passport).
    Linked from the start without being applied; turned on when any of them is first asked for (js/lazy.js). */
 @layer pages {
-  .curated-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; margin: 24px 0 48px; }
   .collection-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  /* The envelope's films as a row of little stubs across its band: posters where there are some. */
   .collection-art { position: relative; display: flex; align-items: center; min-height: 116px; padding: 30px 92px 14px 18px; overflow: hidden; background: linear-gradient(135deg,#1a1c28,#070f19); border-bottom: 1px solid var(--brass-lo); }
-  .collection-films { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .collection-films li { position: relative; display: grid; place-items: end center; width: 40px; height: 60px; overflow: hidden; border: 1px solid #e3c36e59; border-radius: 3px; background: linear-gradient(180deg,#f3ebd91a,#f3ebd908); color: #f3ebd9; font: 10px/1 var(--font-mono); }
-  .collection-films li > span[aria-hidden] { position: relative; padding-bottom: 5px; }
-  .collection-films li img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .collection-films li:has(img) > span[aria-hidden] { display: none; }
-  .collection-films li.seen { border-color: #e3c36e; }
-  .collection-films li.seen::after { content: '✓'; position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #e3c36e; color: #1a1c28; font: 700 9px/1 var(--font-ui); }
   .gala-years { color: #f3ebd9; font: 600 1.6rem/1 var(--font-display); letter-spacing: .06em; }
   [data-theme='gala'] .collection-art { background: radial-gradient(ellipse at 30% 0,#ebc86e30,transparent 70%),linear-gradient(140deg,#3a2b1f,#0c0907); }
   [data-theme='gala'] .collection-seal { background: #a52a33; }
-  /* The Christmas envelope: fir green, a little snow, a red seal. */
-  [data-theme='jul'] .collection-art { background: radial-gradient(circle at 22% 30%,#f3ebd92e 0 1.5px,transparent 2px) 0 0/34px 34px,radial-gradient(circle at 70% 72%,#f3ebd91f 0 1px,transparent 1.5px) 0 0/26px 26px,linear-gradient(140deg,#1f3d2e,#0a1510); }
-  [data-theme='jul'] .collection-seal { background: #a8322b; }
   /* BAFTA Best Film: bronze on black. */
   [data-theme='bafta'] .collection-art { background: radial-gradient(ellipse at 78% 110%,#b9793a55,transparent 62%),linear-gradient(140deg,#23262c,#0b0c0e); }
   [data-theme='bafta'] .collection-seal { background: #8a5a2b; }
   .collection-number { position: absolute; top: 14px; left: 18px; font: 13px var(--font-mono); color: #e3c36e; }
   .collection-seal { position: absolute; bottom: 20px; right: 18px; z-index: 2; padding: 10px; font: 11px var(--font-mono); letter-spacing: .15em; color: #f3ebd9; border: 1px dashed #f3ebd9; border-radius: 50%; background: #9a3e39; transform: rotate(-10deg); }
-  [data-theme='vinter'] .collection-art { background: radial-gradient(ellipse at 50% 0,#737f9650,transparent 80%),linear-gradient(130deg,#192b42,#0d1727); }
-  [data-theme='falu'] .collection-art { background: linear-gradient(140deg,#4d2525,#151518); }
-  /* Hitchcock Week: Vertigo's green, and the circles of its titles. */
-  [data-theme='skog'] .collection-art { background: repeating-radial-gradient(circle at 50% 46%,#e3c36e17 0 1.5px,transparent 1.5px 17px),radial-gradient(ellipse at 50% 46%,#2f6b4f90,transparent 75%),linear-gradient(140deg,#16352a,#08140f); }
   .collection-copy { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
   .collection-copy h2 { color: var(--paper); font: 600 2rem/1.05 var(--font-display); }
   .collection-copy > p:not(.kicker,.fine) { font-size: .94rem; color: var(--muted); }
@@ -82,11 +66,7 @@
   .filter-alternatives { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   @media(max-width:900px) { .curated-grid { grid-template-columns: 1fr; } }
   /* Envelopes by post (js/views/post.js): the counter on the Envelopes page, what has come, and the dialog an envelope is filled in. */
-  .post-office { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 18px 32px; padding: 28px; margin-bottom: 28px; }
-  .post-office h2 { font: 600 2.3rem var(--font-display); color: var(--paper); margin: 8px 0 12px; }
-  .post-office-words p:not(.kicker) { max-width: 62ch; color: var(--muted); }
   .post-received { grid-column: 1 / -1; padding-top: 18px; border-top: 1px solid var(--line-soft); }
-  .post-received h3 { margin: 0 0 10px; color: var(--muted); font: 600 var(--fs-2) / 1.2 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
   .post-received ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
   .post-card { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 6px 14px; padding: 12px 16px; border: 1px solid var(--line-soft); border-radius: var(--r-2); background: color-mix(in oklab, var(--surface-2) 70%, transparent); }
   .post-card.here { border-color: var(--brass-lo); }
@@ -105,15 +85,9 @@
   .post-quick { margin: 0; font-size: var(--fs-2); }
   .post-from { color: var(--paper); font: 600 var(--fs-5) / 1.2 var(--font-display); }
   .journey-content blockquote { margin: 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--brass-lo); color: var(--text); font: italic 500 var(--fs-4) / 1.4 var(--font-display); overflow-wrap: anywhere; }
-  @media(max-width:760px) { .club-teaser { flex-direction: column; align-items: start; } #clubBody .card { padding: 20px; } .post-office { grid-template-columns: minmax(0,1fr); padding: 20px; } .post-card { grid-template-columns: auto minmax(0,1fr); } .post-card .btn { grid-column: 2; justify-self: start; } }
-  /* On a phone an envelope's films overlap into one row, like stubs fanned in a hand, and its card is tighter. */
+  @media(max-width:760px) { .club-teaser { flex-direction: column; align-items: start; } #clubBody .card { padding: 20px; } .post-card { grid-template-columns: auto minmax(0,1fr); } .post-card .btn { grid-column: 2; justify-self: start; } }
   @media(max-width:520px) {
-    .curated-grid { gap: 16px; margin-top: 16px; }
     .collection-art { min-height: 0; padding: 30px 84px 14px 18px; }
-    .collection-films { flex-wrap: nowrap; gap: 0; }
-    .collection-films li { flex: none; width: 44px; height: 66px; box-shadow: -4px 0 8px -2px rgb(0 0 0 / .6); }
-    .collection-films li + li { margin-left: -12px; }
-    .collection-films li.seen::after { right: auto; left: 2px; }
     .collection-copy { padding: 16px 18px 18px; gap: 10px; }
     .collection-copy h2 { font-size: 1.6rem; }
   }

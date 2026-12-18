@@ -223,7 +223,7 @@ part("paperPage", async () => (await app.facts, new (await import("./views/paper
 // Three more pages of Stats (they wear its styles and the diary's way back): Your Academy, the line map of
 // the list, which shows who directed what, and the shelf of horses.
 const DOORS = ["css-stats", "css-diary", "css-doors"];
-part("academyPage", async () => new (await import("./views/academy.js")).AcademyPage(app), ["render"], DOORS);
+part("academyPage", async () => new (await import("./views/academy.js")).AcademyPage(app), ["render", "openRematch"], [...DOORS, "css-academy"]);
 part("mapPage", async () => (await app.facts, new (await import("./views/linemap.js")).LineMapPage(app)), ["render"], DOORS);
 part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPage(app), ["render"], DOORS);
 part("station", async () => {
@@ -366,6 +366,7 @@ function place(name, { focus = true, push = true, animate = true } = {}) {
       else a.removeAttribute("aria-current");
     if (from === "station") app.station.hide();
     if (from === "foyer") app.foyer.leave();
+    if (from === "academy") app.academyPage.leave();
     if ((from === "library" || from === "foyer") && $("printViewer").open) $("printViewer").close("navigate");
     if (from === "album") app.album.leave();
     if (from === "tonight" && name !== "tonight") app.closing?.loaded?.leave();

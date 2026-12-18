@@ -1,165 +1,221 @@
-// Your Academy's page (js/state/academy.js has the rules): a wall of the award's years. A year whose films
-// you have all seen is yours to decide; a decided year shows the history you would have written, beside
-// the one that was. Nothing new is kept: your vote is the verdict on the winner's stub. A page of Stats,
-// fetched when first opened.
-import { $, h, keepFocus } from "../ui/dom.js";
-import { t, ordinal, plural } from "../i18n/index.js";
+// Din akademi and Returmatch draw on the same verdicts as the winner's ticket.
+// Only an explicit seal writes a vote. Drafts live on this page and expire when
+// the underlying verdict, eligibility, or active pair changes.
+import { $, h, icon, keepFocus } from "../ui/dom.js";
+import { t, swedish, plural } from "../i18n/index.js";
 import { academyYears, academySummary } from "../state/academy.js";
+import { standing } from "../state/rematch.js";
+import { ballot, heading } from "./ballot.js";
 
-const SHOWS = ["all", "vote", "decided", "watch"];
+const say = (en, sv) => swedish ? sv : en;
+const shows = ["all", "vote", "decided", "watch"];
+const labels = { all: t("Every year"), vote: t("To vote"), decided: t("Decided"), watch: t("Still to watch") };
+const choice = (key, selected, run, ...children) =>
+  h("button", { type: "button", dataset: { key }, attrs: { "aria-pressed": String(selected) }, on: { click: run } }, children);
+const version = (year, duel) => JSON.stringify([year.c, year.state, year.pick?.id, duel?.rival.id, duel?.stage]);
 
 export class AcademyPage {
   constructor(app) {
     this.app = app;
-    this.show = null; // which years are shown: the ones waiting for a vote, when the page opens on some
-    this.changing = null; // the ceremony whose decision is being changed
+    this.show = null;
+    this.c = null;
+    this.duel = false;
+    this.draft = null;
     this.sharing = false;
+    this.request = 0;
     $("academyShare").addEventListener("click", () => this.share());
+    $("academyYear").setAttribute("aria-label", say("Choose a film year", "Välj filmår"));
+    $("ak-years").setAttribute("aria-label", say("Film years", "Filmår"));
+    $("academyYear").addEventListener("change", e => this.select(Number(e.target.value)));
+    $("ak-academy").addEventListener("click", () => {
+      if (this.duel) this.leave();
+      else this.request++;
+      this.render();
+    });
+    $("ak-rematch").addEventListener("click", () => this.openRematch());
   }
+
   years() {
     return academyYears(this.app.store.p, this.app.catalog);
   }
-  /** The prize goes to a film: the winner keeps it, or another takes it. A verdict in the save, like any other. */
-  give(year, film) {
-    const { store, toast } = this.app,
-      keeps = film === year.winner;
-    this.changing = null;
-    const undo = store.judge(year.winner.id, keeps ? "yes" : "no", keeps ? null : film.id);
-    this.app.play("stamp");
-    toast.show(keeps ? t("{year}: {title} keeps it.", { year: year.year, title: film.t }) : t("{year}: yours goes to {title}.", { year: year.year, title: film.t }), undo);
-    this.settle(year.c, "academy-change-" + year.c);
+
+  leave() {
+    this.request++;
+    this.draft = null;
+    this.duel = false;
   }
-  /**
-   * A plaque has just changed what it holds (films to choose from, or the choice made): it is painted now,
-   * and the keyboard goes to what took the place of the button that was pressed.
-   */
-  settle(c, key) {
-    this.paint();
-    const plaque = $("academyWall").querySelector('li[data-year="' + c + '"]');
-    (plaque?.querySelector('[data-key="' + key + '"]') || plaque?.querySelector('[aria-pressed="true"]') || plaque?.querySelector("button"))?.focus({ preventScroll: true });
+
+  async openRematch() {
+    const { app } = this, id = ++this.request;
+    if (app.seagal || this.duel) return;
+    let rematch;
+    try { rematch = await app.rematch.ready(); }
+    catch { return app.toast.show(t("That couldn't be fetched. Check your connection and try again.")); }
+    if (id !== this.request || app.router.page !== "academy") return;
+    const pair = rematch.start();
+    if (!pair) return;
+    this.duel = true;
+    this.draft = null;
+    this.c = pair.winner.c;
+    this.show = "all";
+    app.render();
+    $("ak-rematch").focus({ preventScroll: true });
   }
-  /** A decided year, undecided again. */
-  clear(year) {
-    const { store, toast } = this.app;
-    this.changing = null;
-    // The same verdict said twice is taken back (js/state/store.js), and the film that should have won with it.
-    const undo = store.setVerdict(year.winner.id, store.p.verdicts[year.winner.id]);
-    toast.show(t("{year} is undecided again.", { year: year.year }), undo);
-    this.settle(year.c, "");
+
+  select(c) {
+    if (this.c !== c) this.draft = null;
+    this.c = c;
+    this.render();
   }
-  render() {
-    keepFocus(() => this.paint());
-  }
-  paint() {
-    const { catalog, stage, store } = this.app,
-      years = this.years(),
-      sum = academySummary(years);
-    $("academyEmpty").hidden = years.length > 0;
-    $("academyBody").hidden = !years.length;
-    if (!years.length) return;
+
+  // Keep a small, sliding row of years. The select reaches every ceremony in
+  // the filter without making a wall of hundreds of illustrated candidates.
+  navigation(years, visible, index) {
+    const sum = academySummary(years);
     $("academySummary").textContent = sum.decided
       ? t("{decided} decided · {overturned} overturned", { decided: plural(sum.decided, "year"), overturned: sum.overturned }) + (sum.open ? " · " + t("{n} waiting for your vote", { n: sum.open }) : "")
       : sum.open
         ? t("{n} waiting for your vote", { n: sum.open })
-        : catalog.prize
-          ? t("Watch every film of a year, and its {prize} is yours to give.", { prize: catalog.prize })
+        : this.app.catalog.prize
+          ? t("Watch every film of a year, and its {prize} is yours to give.", { prize: this.app.catalog.prize })
           : t("Watch every film of a year, and its prize is yours to give.");
-    $("academyShare").hidden = !years.some((year) => year.state === "decided" && year.pick);
-    // Which years to show.
-    const counts = { all: years.length, vote: sum.open, decided: sum.decided, watch: sum.watching },
-      labels = { all: t("Every year"), vote: t("To vote"), decided: t("Decided"), watch: t("Still to watch") };
-    if (!counts[this.show]) this.show = this.show === null && sum.open ? "vote" : "all";
-    $("academyShow").replaceChildren(
-      ...SHOWS.filter((show) => show === "all" || counts[show]).map((show) =>
-        h(
-          "button",
-          {
-            type: "button",
-            dataset: { key: "academy-show-" + show },
-            attrs: { "aria-pressed": String(this.show === show) },
-            on: {
-              click: () => {
-                this.show = show;
-                this.render();
-              },
-            },
-          },
-          labels[show] + " ",
-          h("span", { class: "n", text: String(counts[show]) }),
-        ),
-      ),
-    );
-    const film = (year, f) =>
-      h(
-        "button",
-        {
-          class: "plaque-film" + (f === year.winner ? " won" : ""),
-          type: "button",
-          dataset: { key: "academy-" + year.c + "-" + f.id },
-          attrs: { "aria-pressed": String(year.pick === f) },
-          on: { click: () => this.give(year, f) },
-        },
-        h("span", { text: f.t }),
-        f === year.winner ? h("small", { text: t("won on the night") }) : null,
-      );
-    const link = (text, key, run, label = null) => h("button", { class: "link", type: "button", text, dataset: { key }, attrs: label ? { "aria-label": label } : {}, on: { click: run } });
-    const plaque = (year) => {
-      const head = h("header", {}, h("b", { text: String(year.year) }), h("span", { text: t("the {ord} {ceremony}", { ord: ordinal(year.c), ceremony: catalog.ceremonyName }) })),
-        changing = this.changing === year.c && year.state === "decided";
-      // Yours to decide: every film of the year, to give it to. (Also a decided year being changed.)
-      if (year.state === "vote" || changing)
-        return h(
-          "li",
-          { class: "plaque voting", dataset: { year: String(year.c) } },
-          head,
-          h("p", { class: "plaque-ask", text: t("Which gets it from you?") }),
-          h("div", { class: "plaque-films", attrs: { role: "group", "aria-label": t("The films of {year}", { year: year.year }) } }, ...year.films.map((f) => film(year, f))),
-          changing
-            ? h(
-                "p",
-                { class: "plaque-links" },
-                link(t("Leave it as it is"), "academy-leave-" + year.c, () => {
-                  this.changing = null;
-                  this.settle(year.c, "academy-change-" + year.c);
-                }),
-                link(t("Clear my vote"), "academy-clear-" + year.c, () => this.clear(year)),
-              )
-            : null,
-        );
-      if (year.state === "decided")
-        return h(
-          "li",
-          { class: "plaque decided" + (year.agreed ? " agreed" : " overturned"), dataset: { year: String(year.c) } },
-          head,
-          h("p", { class: "plaque-yours" }, h("small", { text: year.agreed ? t("Yours, as on the night") : t("Yours") }), h("strong", { text: year.pick ? year.pick.t : t("Not {title}", { title: year.winner.t }) })),
-          year.agreed ? null : h("p", { class: "plaque-theirs" }, h("small", { text: t("On the night") }), h("span", { text: year.winner.t })),
-          h(
-            "p",
-            { class: "plaque-links" },
-            link(
-              t("Change"),
-              "academy-change-" + year.c,
-              () => {
-                this.changing = year.c;
-                this.settle(year.c, "");
-              },
-              t("Change your choice for {year}", { year: year.year }),
-            ),
-          ),
-        );
-      // Films still to watch: a dot for each, and the next one can go on tonight's ticket from here.
-      const next = year.films.find((f) => !store.p.seen.has(f.id));
-      return h(
-        "li",
-        { class: "plaque watching", dataset: { year: String(year.c) } },
-        head,
-        h("p", { class: "plaque-pips", attrs: { "aria-hidden": "true" } }, ...year.films.map((f) => h("i", { class: store.p.seen.has(f.id) ? "seen" : "" }))),
-        h("p", { class: "plaque-left", text: t("{seen} of {films} seen", { seen: year.seen, films: plural(year.films.length, "film") }) }),
-        h("p", { class: "plaque-links" }, link(t("Open {title}", { title: next.t }), "academy-open-" + year.c, () => stage.openFilm(next.id))),
-      );
+    $("academyShare").hidden = !years.some(year => year.state === "decided" && year.pick);
+    const counts = { all: years.length, vote: sum.open, decided: sum.decided, watch: sum.watching };
+    $("academyShow").replaceChildren(...shows.filter(key => counts[key]).map(key =>
+      choice("academy-show-" + key, this.show === key, () => {
+        this.show = key;
+        this.render();
+      }, labels[key] + " ", h("span", { class: "n", text: String(counts[key]) }))));
+    const picker = $("academyYear");
+    picker.replaceChildren(...visible.map(y =>
+      h("option", { value: y.c, text: y.year + " · " + labels[y.state] })));
+    picker.value = String(this.c);
+    picker.hidden = visible.length <= 4;
+    const start = Math.max(0, Math.min(index - 1, visible.length - 4));
+    const step = (dir, title) => {
+      const year = visible[index + dir];
+      return h("button", { type: "button", class: "ak-step", disabled: !year, attrs: { "aria-label": title },
+        dataset: { key: "ak-step-" + dir }, on: { click: () => this.select(year.c) } }, icon("chevron"));
     };
-    $("academyWall").replaceChildren(...years.filter((year) => this.show === "all" || year.state === this.show).map(plaque));
+    $("ak-years").replaceChildren(
+      ...(visible.length > 4 ? [step(-1, say("Previous year", "Föregående år"))] : []),
+      ...visible.slice(start, start + 4).map(y => {
+        const el = choice("ak-year-" + y.c, y.c === this.c, () => this.select(y.c), String(y.year),
+          y.state === "decided" && icon("check"));
+        el.setAttribute("aria-label", y.year + " · " + labels[y.state]);
+        return el;
+      }),
+      ...(visible.length > 4 ? [step(1, say("Next year", "Nästa år"))] : []));
   }
+
+  render() {
+    keepFocus(() => this.paint());
+  }
+
+  paint() {
+    const { app } = this;
+    const years = this.years();
+    $("academyEmpty").hidden = !!years.length;
+    $("academyBody").hidden = !years.length;
+    $("ak-modes").hidden = !years.length || app.seagal;
+    if (!years.length) return;
+    const duel = this.duel ? standing(app.store.p, app.catalog, app.rematch.current) : null;
+    if (this.duel && !duel) this.leave();
+    if (!this.show) this.show = years.some(y => y.state === "vote") ? "vote" : "all";
+    if (this.show !== "all" && !years.some(y => y.state === this.show)) this.show = "all";
+    const visible = years.filter(y => this.show === "all" || y.state === this.show);
+    // The first undecided year with a watch is a useful place to resume. A
+    // fresh main collection opens on the three prints from the 1985 ballot.
+    const year = visible.find(y => y.c === (duel ? duel.winner.c : this.c)) ||
+      visible.find(y => y.state === "watch" && y.seen) || visible.find(y => y.year === 1985) || visible[0];
+    this.c = year.c;
+    const index = visible.indexOf(year);
+    const nextYear = visible.length > 1 && visible[(index + 1) % visible.length];
+    const stamp = version(year, duel);
+    if (this.draft?.stamp !== stamp) this.draft = null;
+    const state = duel ? duel.stage : this.draft && year.state === "decided" ? "vote" : year.state;
+    $("ak-academy").setAttribute("aria-pressed", String(!duel));
+    $("ak-rematch").setAttribute("aria-pressed", String(!!duel));
+    $("ak").classList.toggle("ak-duel", !!duel);
+    $("ak-line").hidden = $("ak-tools").hidden = !!duel;
+    $("academyHeading").textContent = duel ? "Returmatch" : "Din akademi";
+    $("ak-category").textContent = [app.catalog.prize, year.year].filter(Boolean).join(" · ");
+    $("ak-invite").textContent = heading(year, state, duel);
+    if (!duel) this.navigation(years, visible, index);
+
+    const sheet = $("academyBallot");
+    sheet.dataset.year = String(year.c);
+    sheet.dataset.state = state;
+    const edit = (picked, focus) => {
+      this.draft = { stamp, picked };
+      this.render();
+      if (focus) (sheet.querySelector('[aria-pressed="true"]') || sheet.querySelector("button.ak-film"))?.focus();
+    };
+    const actions = {
+      choose: film => edit(film.id, false),
+      change: () => edit(year.pick?.id, true),
+      cancel: () => this.settle(year.c),
+      clear: () => this.commit(year, null, null),
+      seal: film => this.commit(year, duel, film),
+      open: film => duel ? app.rematch.openFilm(duel) : this.openFilm(film),
+      stop: () => {
+        if (app.rematch.callOff(duel)) $("ak-academy").focus({ preventScroll: true });
+        else this.render();
+      },
+      next: () => {
+        this.select(nextYear.c);
+        $("academyHeading").focus();
+      },
+    };
+    sheet.replaceChildren(ballot({ year, state, duel, seen: app.store.p.seen, picked: this.draft?.picked,
+      ceremonyName: app.catalog.ceremonyName, nextYear, actions }));
+  }
+
+  async openFilm(film) {
+    const { stage, store, dialogs, router } = this.app;
+    if (stage.busy) return;
+    const saved = store.p.current;
+    if (!stage.open && stage.saved() && saved !== film.id) {
+      if (!await dialogs.replaceSaved(film)) return;
+      if (router.page !== "academy" || stage.busy || stage.open || store.p.current !== saved || store.p.seen.has(film.id)) return;
+    }
+    stage.openFilm(film.id);
+  }
+
+  // A second tab or a synced ticket can invalidate a ballot while it is open.
+  commit(year, duel, film) {
+    const { store, toast, rematch } = this.app;
+    store.reconcileStorage();
+    const live = this.years().find(y => y.c === year.c);
+    if (!live || version(live, duel) !== version(year, duel)) return this.render();
+    if (duel) {
+      if (film && rematch.vote(duel, film === year.winner)) this.settle(year.c);
+      else this.render();
+      return;
+    }
+    const winner = year.winner.id;
+    if (!film) {
+      if (live.state !== "decided") return;
+      const undo = store.setVerdict(winner, store.p.verdicts[winner]);
+      toast.show(t("{year} is undecided again.", { year: year.year }), undo);
+    } else {
+      if (live.state === "watch" || !live.films.includes(film) || this.draft?.picked !== film.id) return;
+      const keeps = film === year.winner;
+      const undo = store.judge(winner, keeps ? "yes" : "no", keeps ? null : film.id);
+      this.app.play("stamp");
+      toast.show(keeps ? t("{year}: {title} keeps it.", { year: year.year, title: film.t }) : t("{year}: yours goes to {title}.", { year: year.year, title: film.t }), undo);
+    }
+    this.show = "all";
+    this.settle(year.c);
+  }
+
+  settle(c) {
+    this.draft = null;
+    this.select(c);
+    const sheet = $("academyBallot");
+    (sheet.querySelector('[data-key="academy-change-' + c + '"]') || sheet.querySelector("button"))?.focus({ preventScroll: true });
+  }
+
   /** The history you would have written, as a picture for the group chat. */
   async share() {
     const { app } = this,

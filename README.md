@@ -110,9 +110,11 @@ and the films' posters from TMDB.</sub>
   with your backups and sync.
 - **Letters to yourself.** Write to the you who has watched more films. The letter is sealed, and Kuvert
   hands it over when its time has come: at a film you name, at the last one, or a year from today.
-- **Your Academy and the rematch.** Once you have seen every film of a year, its prize is yours to give:
-  the history you would have written, to share as a picture. A rematch puts a winner and a film it beat
-  on two evenings of yours, and then asks for your vote.
+- **Din akademi.** Open Your Academy from Stats or Foajén. Choose a film year and watch the films
+  on its ballot. Select an illustrated print, then use **Seal my vote** to award the golden Dala horse.
+  Compare the two winners, change or clear your vote, or share your awards history as a picture.
+- **Returmatch.** Draw a winner and a film it beat. Tonight and the full ballot keep the same pair
+  while you watch both films. Your vote counts in Din akademi and on the winner’s ticket.
 - **The line map and a shelf of horses.** The list as a transit map: decades are lines, films are
   stations, and directors run across. And a horse for every list you keep; a list watched to the end
   retires its horse to the top shelf, in a pattern made from the stars you gave.

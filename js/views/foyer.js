@@ -9,7 +9,7 @@ import { createHall } from "../foyer/hall.js";
 import { programme, visiblePick, latestWatch } from "../foyer/programme.js";
 
 const say = (en, sv) => swedish ? sv : en;
-const routes = { collections: "journeys", letters: "diary", rematch: "tonight", draw: "tonight", journal: "stats", yearbook: "stats" };
+const routes = { collections: "journeys", letters: "diary", rematch: "academy", draw: "tonight", journal: "stats", yearbook: "stats" };
 
 function directory(app, go, film, recent) {
   const { store, catalog, list, stage } = app;
@@ -121,11 +121,6 @@ export class Foyer {
       $("letterText").focus({ preventScroll: true });
       $("lettersBlock").scrollIntoView({ block: "start" });
     }
-    if (key === "rematch") {
-      if (app.rematch.loaded?.current) {
-        app.slips.bring("rematch");
-        $("rematch").querySelector("button")?.focus();
-      } else await app.rematch.draw();
-    }
+    if (key === "rematch") await app.academyPage.openRematch();
   }
 }

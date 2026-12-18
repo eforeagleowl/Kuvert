@@ -37,15 +37,19 @@ test("Stats gives the projector's runtime as one phrase, and the board answers t
   await context.close();
 });
 
-/** A plaque of Your Academy, as it reads. */
-const plaque = (page, c) =>
-  page.evaluate((c) => {
-    const li = document.querySelector('#academyWall li[data-year="' + c + '"]');
-    return li && { cls: li.className, head: li.querySelector("header").textContent, text: [...li.querySelectorAll("p")].map((p) => p.textContent), buttons: [...li.querySelectorAll("button")].map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? " ✓" : "")) };
-  }, c);
+/** Every film on the current ballot has its own illustrated print. */
+async function ballot(page, ceremony, state, titles) {
+  const sheet = page.locator("#academyBallot");
+  assert.equal(await page.inputValue("#academyYear"), String(ceremony));
+  assert.equal(await sheet.getAttribute("data-year"), String(ceremony));
+  assert.equal(await sheet.getAttribute("data-state"), state);
+  assert.deepEqual(await sheet.locator(".ak-film .ak-caption strong").allTextContents(), titles);
+  assert.equal(await sheet.locator(".ak-film .illustrated-film").count(), titles.length);
+}
 
-test("Your Academy: a year seen whole is yours to decide, and your vote is the verdict on the winner's stub", async () => {
+test("Your Academy: a year seen whole is yours to decide, and your vote is the verdict on the winner's stub", async (t) => {
   const context = await newContext();
+  t.after(() => context.close());
   const fetched = new Set();
   context.on("request", (r) => fetched.add(new URL(r.url()).pathname));
   const page = await openPage(context, "/", { cold: true });
@@ -53,6 +57,8 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   await page.click('.tabs a[data-route="stats"]');
   await shown(page, "stats");
   assert.ok(!fetched.has("/js/views/academy.js") && !fetched.has("/js/state/academy.js"));
+  assert.ok(!fetched.has("/assets/academy/stage.svg"));
+  assert.equal(await page.getAttribute("#css-academy", "media"), "not all");
   assert.equal(await page.getAttribute("#css-doors", "media"), "not all");
   // A postage stamp on each door, decorative so it adds nothing to the link's spoken name.
   assert.deepEqual(await page.$$eval('.doors .door-print[aria-hidden="true"]', (art) => art.map((s) => s.parentNode.dataset.route)), ["diary", "paper", "academy", "map", "horses"]);
@@ -64,6 +70,9 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   await page.click("#doorAcademy");
   await shown(page, "academy");
   assert.ok(fetched.has("/js/views/academy.js"));
+  assert.equal(await page.getAttribute("#css-academy", "media"), "all");
+  await page.waitForFunction(() => performance.getEntriesByType("resource").some((r) => r.name.endsWith("/assets/academy/stage.svg")));
+  assert.ok(fetched.has("/assets/academy/stage.svg"));
   assert.equal(await page.getAttribute("#css-doors", "media"), "all");
   // The keyboard is taken to the page's heading (on the frame after the page is in place).
   await page.waitForFunction(() => document.activeElement.id === "academyHeading");
@@ -78,61 +87,91 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   });
   assert.equal(await page.textContent("#academySummary"), "Watch every film of a year, and its Best Picture is yours to give.");
   assert.deepEqual(await page.$$eval("#academyShow button", (bs) => bs.map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? " ✓" : ""))), ["Every year " + years + " ✓", "Still to watch " + years]);
-  assert.equal(await page.$$eval("#academyWall li.watching", (li) => li.length), years);
+  assert.equal(await page.locator("#academyYear option").count(), years);
   assert.equal(await page.isHidden("#academyShare"), true);
   // Casablanca is a film of 1942 that won among the films of 1943: its year is 1943.
-  const [winner, rival] = casablanca.films;
+  const { c, films } = casablanca, [winner, rival] = films;
+  const titles = films.map((f) => f.t);
+  const choose = (id) => page.locator('[data-key="academy-' + c + '-' + id + '"]');
+  const verdict = () => page.evaluate((id) => {
+    const { verdicts, snubs } = window.kuvert.app.store.p;
+    return [verdicts[id] ?? null, snubs[id] ?? null];
+  }, winner.id);
+  const sealed = page.locator("#academyBallot .ak-film:has(.ak-seal) .ak-caption strong");
   assert.equal(casablanca.year, 1943);
-  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque watching", head: "1943the 16th Academy Awards", text: ["", "0 of " + casablanca.films.length + " films seen", "Open Casablanca"], buttons: ["Open Casablanca"] });
+  await page.selectOption("#academyYear", String(c));
+  await ballot(page, c, "watch", titles);
+  assert.match(await page.textContent("#academyYear option:checked"), /1943/);
+  assert.equal(await page.textContent("#academyBallot .ak-id"), "the 16th Academy Awards");
+  assert.equal(await page.textContent("#academyBallot .ak-choice"), "0 of " + films.length + " films seen");
+  assert.equal(await page.textContent('[data-key="academy-open-' + c + '"]'), "Open Casablanca");
+  assert.equal(await page.isHidden("#ak-seal"), true);
+  assert.equal(await page.isVisible("#academyBallot .ak-seal"), false);
   // The next film of a year goes on tonight's ticket from here.
-  await page.click('#academyWall li[data-year="' + casablanca.c + '"] button');
+  await page.click('[data-key="academy-open-' + c + '"]');
   await shown(page, "tonight");
   await page.waitForFunction(() => window.kuvert.app.stage.open && !window.kuvert.app.stage.busy);
   assert.equal(await page.evaluate(() => window.kuvert.app.store.p.current), "1942-casablanca");
 
   // Every film of the year seen: it is yours to vote on, and the page opens on the years that are.
-  await page.evaluate((ids) => ids.forEach((id) => window.kuvert.app.store.markSeen(id, true)), casablanca.films.map((f) => f.id));
+  await page.evaluate((ids) => ids.forEach((id) => window.kuvert.app.store.markSeen(id, true)), films.map((f) => f.id));
   await page.reload();
   await started(page);
   await page.evaluate(() => window.kuvert.app.router.show("academy"));
   await shown(page, "academy");
   assert.equal(await page.textContent("#academySummary"), "1 waiting for your vote");
   assert.deepEqual(await page.$$eval("#academyShow button", (bs) => bs.map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? " ✓" : ""))), ["Every year " + years, "To vote 1 ✓", "Still to watch " + (years - 1)]);
-  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque voting", head: "1943the 16th Academy Awards", text: ["Which gets it from you?"], buttons: ["Casablancawon on the night", ...casablanca.films.slice(1).map((f) => f.t)] });
-  // Another film takes it: a verdict in the save, as the stub gives one.
-  await page.click('[data-key="academy-' + casablanca.c + "-" + rival.id + '"]');
+  await ballot(page, c, "vote", titles);
+  assert.ok(await page.isDisabled("#ak-seal"));
+  // Selecting a print is a draft. Only sealing it changes the winner's verdict.
+  await choose(rival.id).click();
+  assert.equal(await choose(rival.id).getAttribute("aria-pressed"), "true");
+  assert.deepEqual(await verdict(), [null, null]);
+  await page.click("#ak-seal");
   assert.equal(await toast(page, /^1943/), "1943: yours goes to " + rival.t + ".");
-  assert.deepEqual(await page.evaluate((id) => [window.kuvert.app.store.p.verdicts[id], window.kuvert.app.store.p.snubs[id]], winner.id), ["no", rival.id]);
-  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque decided overturned", head: "1943the 16th Academy Awards", text: ["Yours" + rival.t, "On the nightCasablanca", "Change"], buttons: ["Change"] });
+  assert.deepEqual(await verdict(), ["no", rival.id]);
+  await ballot(page, c, "decided", [winner.t, rival.t]);
+  assert.deepEqual(await sealed.allTextContents(), [rival.t]);
+  assert.equal(await page.getAttribute('[data-key="academy-show-all"]', "aria-pressed"), "true");
   assert.equal(await page.textContent("#academySummary"), "1 year decided · 1 overturned");
-  assert.equal(await page.getAttribute('[data-key="academy-change-' + casablanca.c + '"]', "aria-label"), "Change your choice for 1943");
+  assert.equal(await page.getAttribute('[data-key="academy-change-' + casablanca.c + '"]', "aria-label"), "Change vote for 1943");
   // Changed: the films again, yours marked; the winner keeps it after all. The keyboard stays where it was.
   await page.focus('[data-key="academy-change-' + casablanca.c + '"]');
   await page.keyboard.press("Enter");
-  assert.deepEqual((await plaque(page, casablanca.c)).buttons, ["Casablancawon on the night", rival.t + " ✓", ...casablanca.films.slice(2).map((f) => f.t), "Leave it as it is", "Clear my vote"]);
+  await ballot(page, c, "vote", titles);
+  assert.equal(await choose(rival.id).getAttribute("aria-pressed"), "true");
   assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "academy-" + casablanca.c + "-" + rival.id, "the keyboard is on the film that has it");
+  await choose(winner.id).click();
   await page.focus('[data-key="academy-leave-' + casablanca.c + '"]');
   await page.keyboard.press("Enter");
-  assert.equal((await plaque(page, casablanca.c)).cls, "plaque decided overturned");
+  await ballot(page, c, "decided", [winner.t, rival.t]);
+  assert.deepEqual(await verdict(), ["no", rival.id]);
   assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "academy-change-" + casablanca.c);
   await page.click('[data-key="academy-change-' + casablanca.c + '"]');
-  await page.focus('[data-key="academy-' + casablanca.c + "-" + winner.id + '"]');
-  await page.keyboard.press("Enter");
+  await choose(winner.id).press("Enter");
+  assert.equal(await choose(winner.id).getAttribute("aria-pressed"), "true");
+  assert.deepEqual(await verdict(), ["no", rival.id]);
+  await page.press("#ak-seal", "Enter");
   assert.equal(await toast(page, /keeps it/), "1943: Casablanca keeps it.");
-  assert.deepEqual(await page.evaluate((id) => [window.kuvert.app.store.p.verdicts[id], window.kuvert.app.store.p.snubs[id] ?? null], winner.id), ["yes", null]);
-  assert.deepEqual(await plaque(page, casablanca.c), { cls: "plaque decided agreed", head: "1943the 16th Academy Awards", text: ["Yours, as on the nightCasablanca", "Change"], buttons: ["Change"] });
+  assert.deepEqual(await verdict(), ["yes", null]);
+  await ballot(page, c, "decided", [winner.t]);
+  assert.deepEqual(await sealed.allTextContents(), [winner.t]);
   await frame(page);
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "academy-change-" + casablanca.c, "and stays on the plaque once it is decided");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "academy-change-" + casablanca.c, "and stays on the ballot once it is decided");
   assert.equal(await page.textContent("#academySummary"), "1 year decided · 0 overturned");
   // The toast's Undo takes the vote back to what it was.
   await page.click("#undoBtn");
-  await page.waitForFunction((c) => document.querySelector('#academyWall li[data-year="' + c + '"]').classList.contains("overturned"), casablanca.c);
+  await sealed.filter({ hasText: rival.t }).waitFor();
+  assert.deepEqual(await verdict(), ["no", rival.id]);
+  assert.deepEqual(await sealed.allTextContents(), [rival.t]);
   // Cleared: undecided again.
   await page.click('[data-key="academy-change-' + casablanca.c + '"]');
   await page.click('[data-key="academy-clear-' + casablanca.c + '"]');
   assert.equal(await toast(page, /undecided/), "1943 is undecided again.");
-  assert.deepEqual(await page.evaluate((id) => [window.kuvert.app.store.p.verdicts[id] ?? null, window.kuvert.app.store.p.snubs[id] ?? null], winner.id), [null, null]);
-  assert.equal((await plaque(page, casablanca.c)).cls, "plaque voting");
+  assert.deepEqual(await verdict(), [null, null]);
+  await ballot(page, c, "vote", titles);
+  assert.equal(await page.getAttribute('[data-key="academy-show-all"]', "aria-pressed"), "true");
+  assert.ok(await page.isDisabled("#ak-seal"));
 
   // A verdict given on a winner's stub decides its year here too, with no film named.
   await page.evaluate(() => {
@@ -141,11 +180,16 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   });
   await frame(page);
   const rocky = await page.evaluate(() => window.kuvert.app.catalog.byId.get("1976-rocky").c);
-  assert.deepEqual((await plaque(page, rocky)).text, ["YoursNot Rocky", "On the nightRocky", "Change"]);
+  await page.selectOption("#academyYear", String(rocky));
+  await ballot(page, rocky, "decided", ["Rocky"]);
+  assert.match(await page.textContent("#academyBallot"), /Not Rocky/);
+  assert.equal(await page.isHidden("#academyShare"), true);
   // Decide Casablanca's year again, and share the history: a picture, 1080 wide.
   await page.click('[data-key="academy-show-vote"]');
-  assert.equal(await page.$$eval("#academyWall li", (li) => li.length), 1);
-  await page.click('[data-key="academy-' + casablanca.c + "-" + rival.id + '"]');
+  assert.equal(await page.locator("#academyYear option").count(), 1);
+  await ballot(page, c, "vote", titles);
+  await choose(rival.id).click();
+  await page.click("#ak-seal");
   await toast(page, /yours goes to/);
   assert.equal(await page.isVisible("#academyShare"), true);
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#academyShare")]);
@@ -155,7 +199,6 @@ test("Your Academy: a year seen whole is yours to decide, and your vote is the v
   assert.equal(png.readUInt32BE(16), 1080, "the picture's width");
   assert.equal(await toast(page, /Picture saved/), "Picture saved as kuvert-my-academy.png.");
   assert.deepEqual(await problems(page), []);
-  await context.close();
 });
 
 test("Your Academy is for a list that follows an award: another list has no door to it", async () => {

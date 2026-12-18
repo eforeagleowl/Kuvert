@@ -182,6 +182,21 @@ test("Kuvert starts offline after one visit", async () => {
       const faces = await document.fonts.load("500 28px Caveat", " ÅÄÖéč");
       return faces.length === 2 && document.fonts.check("500 28px Caveat");
     }), true, "the font can be used again offline after the download");
+    // First entry to the ceremony, all prints and the award seal work offline.
+    await page.evaluate(async () => {
+      const { store, catalog, router } = window.kuvert.app;
+      for (const f of catalog.ceremonyFilms(58)) store.markSeen(f.id, true);
+      await router.show("academy");
+      const stage = new Image();
+      stage.src = "assets/academy/stage.svg";
+      await stage.decode();
+    });
+    await page.click('[data-key="academy-show-all"]');
+    await page.selectOption("#academyYear", "58");
+    await page.click('[data-key="academy-58-1985-the-color-purple"]');
+    await page.click("#ak-seal");
+    await page.locator(".ak-seal").evaluate(img => img.decode());
+    assert.equal(await page.locator("#academyBallot .illustrated-film").count(), 2);
     assert.deepEqual(errors, []);
   } finally {
     await close();

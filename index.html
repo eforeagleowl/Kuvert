@@ -72,6 +72,7 @@
 <link rel="stylesheet" href="css/closing-album.css" media="not all" id="css-closing-album">
 <link rel="stylesheet" href="css/acts.css" media="not all" id="css-acts">
 <link rel="stylesheet" href="css/doors.css" media="not all" id="css-doors">
+<link rel="stylesheet" href="css/academy.css" media="not all" id="css-academy">
 <link rel="stylesheet" href="css/after.css">
 <!-- <preload> written by tools/stamp.mjs (npm run stamp); do not edit by hand. -->
 <link rel="modulepreload" href="js/ui/dom.js">
@@ -1003,23 +1004,38 @@
 
   <!-- ============================================================ YOUR ACADEMY (a page of Stats: js/views/academy.js) -->
   <section class="page page-academy" id="page-academy" aria-labelledby="academyHeading" hidden>
-    <header class="page-head">
-      <p class="kicker" lang="sv">Din akademi</p>
-      <h1 class="page-title" id="academyHeading" tabindex="-1">Your Academy</h1>
-      <p class="page-lede">Once you have seen every film of a year, its prize is yours to give: to the film that won on the night, or to one it beat. This is the history you would have written.</p>
-    </header>
-    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
-    <p class="fine doors-note" id="academyEmpty" hidden>This list has no years to decide. Your Academy is for a list that follows an award: its winners, and the films they beat.</p>
-    <div id="academyBody">
-      <p class="doors-summary" id="academySummary" role="status"></p>
-      <div class="row academy-bar">
-        <div class="seg" id="academyShow" role="group" aria-label="Which years to show"></div>
-        <button class="btn btn-sm" id="academyShare" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share your history</button>
+    <div id="ak">
+      <div class="ak-nav">
+        <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+        <div class="ak-modes" id="ak-modes" role="group" lang="sv" aria-label="Din akademi" hidden>
+          <button type="button" id="ak-academy" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>Din akademi</button>
+          <button type="button" id="ak-rematch" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>Returmatch</button>
+        </div>
       </div>
-      <ol class="plaques" id="academyWall"></ol>
+      <header class="ak-hero">
+        <div class="ak-title">
+          <div id="ak-category" class="ak-over"></div>
+          <h1 lang="sv" id="academyHeading" tabindex="-1">Din akademi</h1>
+          <p id="ak-invite"></p>
+        </div>
+      </header>
+      <p class="fine doors-note" id="academyEmpty" hidden>This list has no years to decide. Your Academy is for a list that follows an award: its winners, and the films they beat.</p>
+      <div id="academyBody">
+        <div class="ak-line" id="ak-line">
+          <div class="ak-years" id="ak-years" role="group"></div>
+          <select id="academyYear"></select>
+        </div>
+        <section id="academyBallot" class="ak-vote" aria-labelledby="ak-question"></section>
+        <div class="ak-tools" id="ak-tools">
+          <p id="academySummary" role="status"></p>
+          <div class="ak-filters">
+            <div class="seg" id="academyShow" role="group" aria-label="Which years to show"></div>
+            <button class="btn btn-sm" id="academyShare" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Share your history</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
-
   <!-- ============================================================ THE LINE MAP (a page of Stats: js/views/linemap.js) -->
   <section class="page page-map" id="page-map" aria-labelledby="mapHeading" hidden>
     <header class="page-head">

@@ -5,7 +5,7 @@ import { wrap } from "./shop.js";
 
 const W = 1080;
 const ground = (h, c) => [{ k: "rect", x: 0, y: 0, w: W, h, fill: { lin: [0, 0, 0, h], stops: [[0, c.night], [1, c.deep]] } }];
-const brand = (h, c) => [...horse(W / 2 - 150, h - 96, 54, 5, c), { k: "text", x: W / 2 - 84, y: h - 58, text: "KUVERT", size: 30, face: "body", weight: 600, fill: c.paper, track: 0.22 }];
+const brand = (h, c) => [...horse(W / 2 - 150, h - 96, 54, 5, c, { coat: c.brass }), { k: "text", x: W / 2 - 84, y: h - 58, text: "KUVERT", size: 30, face: "body", weight: 600, fill: c.paper, track: 0.22 }];
 
 /**
  * The history you would have written: each year you have decided, the film you gave it to, and under it

@@ -2319,6 +2319,98 @@
   .slip .notice-head h2 {
     font: 600 1.15rem / 1.2 var(--font-display);
   }
+  /* A miniature ballot on the rematch slip. Both prints stay together on a phone. */
+  .rematch {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .rm-head, #rematchAcademy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rm-head {
+    flex-wrap: wrap;
+    border-bottom: 3px double var(--paper-line);
+  }
+  .rm-head .crowns {
+    width: 20px;
+    height: 17px;
+    color: var(--stamp);
+  }
+  .rm-title {
+    font: 600 1.25rem / 1.15 var(--font-display);
+  }
+  #rematchAcademy {
+    min-height: 44px;
+    margin-left: auto;
+    gap: 4px;
+    font-weight: 600;
+    color: var(--stamp);
+    text-decoration: none;
+  }
+  #rematchAcademy:hover { text-decoration: underline; }
+  #rematchAcademy .icon { transform: rotate(-90deg); width: 14px; }
+  .rm-pair {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 6px 0;
+  }
+  .rm-film { padding-inline: 12px; }
+  .rm-film:last-child { border-left: 1px dashed var(--paper-line); }
+  .rm-print {
+    position: relative;
+    width: min(78px, 22vw);
+    margin: 0 auto 10px;
+    box-shadow: 1px 3px 6px #3325144a;
+  }
+  .rm-print .illustrated-film { display: block; aspect-ratio: 2 / 3; height: auto; }
+  .rm-seen {
+    position: absolute;
+    bottom: 6px;
+    right: -6px;
+    transform: rotate(-5deg);
+    padding: 2px 7px;
+    background: var(--stamp);
+    border: 1px solid var(--paper);
+    color: var(--paper);
+    font: 700 var(--fs-1) / 1.15 var(--font-mono);
+    text-transform: uppercase;
+  }
+  .rm-film small {
+    color: var(--stamp);
+    font-size: var(--fs-1);
+    font-weight: 650;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .rm-film strong { display: block; font: 600 var(--fs-4) / 1.15 var(--font-display); }
+  .rm-vs {
+    position: absolute;
+    top: min(58px, 16.5vw);
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    aspect-ratio: 1;
+    background: var(--ink);
+    border: 3px double var(--brass);
+    border-radius: 50%;
+    color: var(--brass);
+    font: 650 var(--fs-2) / 1 var(--font-display);
+  }
+  #rematchText { border-top: 1px dashed var(--paper-line); padding-top: 10px; }
+  #rematchActions { justify-content: center; }
+  #rematchActions .btn { min-height: 44px; white-space: normal; padding-block: 7px; max-width: 100%; }
+  #rematchActions:has(> :nth-child(3)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  #rematchActions > :nth-child(3) { grid-column: 1 / -1; justify-self: center; }
   /* On this day (js/state/memory.js): the film you watched when this evening last came round. */
   .memory .link {
     font: italic 600 1.12rem var(--font-display);

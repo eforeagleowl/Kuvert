@@ -30,6 +30,15 @@ test("a rematch: a winner and a film it beat, watched one after the other, and t
     return { winner: { id: w.id, t: w.t }, rival: { id: r.rival, t: app.catalog.byId.get(r.rival).t }, ceremony: w.c };
   });
   assert.equal(await page.textContent("#rematchTitle"), winner.t + " or " + rival.t + "?");
+  assert.equal(await page.locator("#rematch .illustrated-film").count(), 2);
+  assert.deepEqual(await page.locator(".rm-film strong").allTextContents(), [winner.t, rival.t]);
+  assert.equal(await page.locator(".rm-seen").count(), 0);
+  assert.equal(await page.getAttribute("#rematchAcademy", "href"), "#academy");
+  await page.click("#rematchAcademy");
+  await page.waitForSelector(".ak-vs");
+  assert.deepEqual(await page.locator(".ak-caption strong").allTextContents(), [winner.t, rival.t]);
+  await page.goBack();
+  await page.waitForSelector("#rematchAcademy");
   const nth = ceremony + (ceremony % 10 === 1 && ceremony !== 11 ? "st" : ceremony % 10 === 2 && ceremony !== 12 ? "nd" : ceremony % 10 === 3 && ceremony !== 13 ? "rd" : "th");
   assert.equal(await page.textContent("#rematchText"), winner.t + " beat " + rival.t + " at the " + nth + " Academy Awards. Watch them both, then say which should have won.");
   assert.deepEqual(await page.$$eval("#rematchActions button", (bs) => bs.map((b) => b.textContent)), ["Open " + winner.t, "Call it off"]);
@@ -41,6 +50,7 @@ test("a rematch: a winner and a film it beat, watched one after the other, and t
   await watch(page);
   await page.waitForFunction((title) => document.querySelector("#rematchActions button")?.textContent === "Open " + title, rival.t);
   assert.match(await page.textContent("#rematchText"), /One to go, then say which should have won\.$/);
+  assert.equal(await page.locator(".rm-seen").count(), 1);
   // Another evening: the rematch is where it was left.
   await page.reload();
   await started(page, { cold: true });
@@ -51,6 +61,7 @@ test("a rematch: a winner and a film it beat, watched one after the other, and t
   await watch(page);
   // Both seen: the vote.
   await page.waitForFunction(() => document.querySelectorAll("#rematchActions button").length === 3);
+  assert.equal(await page.locator(".rm-seen").count(), 2);
   assert.equal(await page.textContent("#rematchText"), "You have seen them both. The " + nth + " Academy Awards gave it to " + winner.t + ". Who gets it from you?");
   assert.deepEqual(await page.$$eval("#rematchActions button", (bs) => bs.map((b) => b.textContent)), [winner.t, rival.t, "Call it off"]);
   await page.click("#rematchActions button:nth-child(2)");
@@ -106,4 +117,49 @@ test("a rematch can be called off; a winner judged elsewhere ends it; the depot 
   const there = await openPage(depot, "/");
   assert.deepEqual(await there.evaluate(() => [document.getElementById("rematchLink").hidden, document.getElementById("rematch").hidden]), [true, true]);
   await depot.close();
+});
+
+test("The Swedish rematch slip keeps its pair, protects unopened tickets and rejects stale choices", async (t) => {
+  const context = await newContext({ viewport: { width: 320, height: 680 } });
+  t.after(() => context.close());
+  await context.addInitScript(() => localStorage.setItem("kuvert:lang", "sv"));
+  const page = await openPage(context, "/");
+  await page.evaluate(() => {
+    const { store, stage } = window.kuvert.app;
+    store.pick("1942-casablanca");
+    stage.syncPick();
+    Math.random = () => 0;
+  });
+  await page.click("#rematchLink");
+  await page.waitForSelector("#rematchAcademy");
+  assert.deepEqual(await page.locator(".rm-film small").allTextContents(), ["Vinnare", "Utmanare"]);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click("#rematchActions button");
+  await page.click("#confirmNo");
+  assert.equal(await page.evaluate(() => window.kuvert.app.store.p.current), "1942-casablanca");
+  // If one film is marked seen elsewhere during confirmation, the old choice cannot replace the ticket.
+  await page.click("#rematchActions button");
+  await page.waitForSelector("#confirmDialog[open]");
+  const pair = await page.evaluate(() => {
+    const { store, rematch } = window.kuvert.app;
+    const pair = rematch.current;
+    store.markSeen(pair.winner, true);
+    return pair;
+  });
+  await page.click("#confirmYes");
+  await page.waitForSelector(".rm-seen");
+  assert.equal(await page.evaluate(() => window.kuvert.app.store.p.current), "1942-casablanca");
+  await page.click("#rematchActions button");
+  await page.click("#confirmYes");
+  await page.waitForFunction(() => window.kuvert.app.stage.open && !window.kuvert.app.stage.busy);
+  assert.equal(await page.evaluate(() => window.kuvert.app.store.p.current), pair.rival);
+  await watch(page);
+  await page.waitForSelector("#rematchActions button:nth-child(3)");
+  // Reopening a vote-ready pair does not redraw. A second click after the vote cannot change it.
+  assert.deepEqual(await page.evaluate(() => {
+    const { store, rematch } = window.kuvert.app;
+    const state = rematch.start();
+    return [state.winner.id, state.rival.id, rematch.vote(state, true), rematch.vote(state, false), store.p.verdicts[state.winner.id]];
+  }), [pair.winner, pair.rival, true, false, "yes"]);
+  assert.deepEqual(await problems(page), []);
 });

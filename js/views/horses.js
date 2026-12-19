@@ -1,23 +1,53 @@
-// The shelf of horses (js/state/horses.js): one horse for each list on this device, in that list's own
-// colours, painted as far as the list is watched. Finished lists stand on the top shelf, each in the
-// pattern its stars made. Drawn by the print shop. A page of Stats, fetched when first opened.
-import { $, h } from "../ui/dom.js";
-import { t, plural, LOCALE } from "../i18n/index.js";
-import { toSvg, inks, toCanvas, toBlob } from "../print/shop.js";
-import { horse, starPattern } from "../print/paper.js";
-import { horsePortrait } from "../print/horse-portrait.js";
+// Dalahästar. Only the colour is a preference. A preview changes the illustration
+// on the bench, never the list, the saved progress or the horse in the cabinet.
+import { $, h, s, keepFocus, icon } from "../ui/dom.js";
+import { swedish, t, plural } from "../i18n/index.js";
+import { toSvg } from "../print/shop.js";
+import { artisanHorse, PAINTS } from "../print/artisan.js";
 import { horseOf, shelved } from "../state/horses.js";
+import { choosePaint, paintFor } from "../state/horse-paints.js";
 import { listSaves } from "../state/shared.js";
-import { readCustomLists, SEAGAL_LIST_ID, slugify } from "../data/lists.js";
-import { download } from "../storage/files.js";
+import { readCustomLists, SEAGAL_LIST_ID } from "../data/lists.js";
 import { KUVERT, PALETTES } from "../data/catalogue.js";
-import { PAINT_NAMES } from "../state/stats.js";
+import { nextPaint } from "../state/stats.js";
 import { dateFull } from "../state/dates.js";
+import { KEYS } from "../compat/keys.js";
+import { readEnvironment, setEnvironment, resolveEnvironment, seasons } from "../station/environment.js";
+import { workshop } from "../ui/workshop.js";
+import { showCabinet, showPortrait } from "./horse-cabinet.js";
+
+const say = (en, sv) => swedish ? sv : en;
+const steps = ["Wood", "Base coat", "Harness", "Saddle", "Kurbits", "Gold"];
+const names = ["Trä", "Grundfärg", "Sele", "Sadel", "Kurbits", "Gulddetaljer"];
+const stepName = i => say(steps[i], names[i]);
+const views = {
+  winter: say("Advent star, candles and a Nativity scene", "Adventsstjärna, ljus och en julkrubba"),
+  spring: say("Tulips and birch twigs hung with painted eggs", "Tulpaner och påskris med målade ägg"),
+  summer: say("Wildflowers and a Swedish flag by the lake", "Ängsblommor och en svensk flagga vid sjön"),
+  autumn: say("Apples and a lantern in the autumn sun", "Äpplen och en lykta i höstsolen"),
+};
+
+function glyph(d) {
+  return s("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, s("path", { d }));
+}
 
 export class HorsesPage {
   constructor(app) {
     this.app = app;
+    this.room = "work";
+    this.preview = null;
+    const room = (id, label, controls, d) => h("button", {
+      type: "button", dataset: { room: id }, attrs: { "aria-controls": controls },
+      on: { click: () => this.open(id) },
+    }, glyph(d), label);
+    $("horseRooms").replaceChildren(
+      room("work", say("Workshop", "Verkstaden"), "horseWorkshop", "M7 14L17.5 3.4C21 .3 23 3 20.5 6.1L11.6 18M8 13L13 16M7.3 14C1.6 15 5 19 1.5 21C7.5 22 11 21 11.6 18Z"),
+      room("cabinet", say("Cabinet", "Samlingen"), "horseCabinet", "M3 3H21V20H3ZM2 3H22M3 12H21M5 20V22M19 20V22M6 7V10M9 6V10M12 7V10M14 14V17M17 14V17"));
+    this.onStorage = ({ key }) => {
+      if (!key || key === KEYS.station("season") || key === KEYS.station("still") || key === KEYS.lists || key.startsWith(KEYS.horsePaint("")) || key.startsWith(KEYS.list("")) || key === KEYS.builtin) this.render();
+    };
   }
+
   /** Every list's horse: the open list's from the store (it may be ahead of the save), the others from their saves. */
   horses() {
     const { storage, store, list } = this.app;
@@ -39,77 +69,123 @@ export class HorsesPage {
           progress = JSON.parse(storage.getItem(one.key) || "null");
         } catch {}
       const palette = one.id === list.id ? list.palette : one.id === "builtin" ? KUVERT.palette : custom[one.id]?.palette;
-      out.push({ ...horseOf({ id: one.id, name: one.name, ids: one.ctx.ids }, progress), palette: PALETTES[palette] || null, open: one.id === list.id });
+      const paint = paintFor(store, { id: one.id, palette });
+      out.push({ ...horseOf({ id: one.id, name: one.name, ids: one.ctx.ids }, progress),
+        palette: PALETTES[palette] || null, paint: paint.id, open: one.id === list.id });
     }
     return shelved(out);
   }
-  card(one) {
-    // The list's own colours, where it has some; the house's otherwise.
-    const p = one.palette,
-      c = p ? { ...inks(), paper: p.paper, ink: p.ink, brass: p.brass, velvet: p.velvet, blue: p.blue, deep: p.deep } : inks(),
-      paint = t(PAINT_NAMES[one.stage]),
-      pattern = one.retired ? starPattern(one.ratings, one.id, c) : [],
-      drawing = { w: 110, h: 98, marks: horse(5, 4, 100, one.stage, c, { pattern }), label: one.retired ? t("{name}'s horse, retired", { name: one.name }) : t("{name}'s horse: {paint}", { name: one.name, paint }) };
-    return h(
-      "li",
-      { class: "shelf-horse" + (one.retired ? " retired" : "") + (one.open ? " open" : ""), dataset: { list: one.id } },
-      toSvg(drawing),
-      h("strong", { text: one.name }),
-      h("span", { class: "fine", text: one.retired ? (one.since ? t("Retired {day}", { day: dateFull(one.since) }) : t("Watched to the end")) : t("{seen} of {total} · {paint}", { seen: one.seen, total: one.total, paint }) }),
-      one.retired && one.ratings.length ? h("span", { class: "fine", text: t("Its pattern is your stars: {n} of them", { n: one.ratings.length }) }) : null,
-      one.open ? h("span", { class: "fine shelf-here", text: t("The list that is open") }) : h("button", { class: "link", type: "button", text: t("Open this list"), dataset: { key: "shelf-open-" + one.id }, on: { click: () => this.app.settings.switchList(one.id) } }),
-      one.retired ? h("button", {
-        type: "button", class: "btn portrait-open", dataset: { key: "portrait-" + one.id }, text: t("Horse portrait"),
-        attrs: { "aria-haspopup": "dialog", "aria-label": t("Horse portrait · {name}", { name: one.name }) },
-        on: { click: () => this.portrait(one, c) },
-      }) : null,
-    );
+
+  leave() {
+    window.removeEventListener("storage", this.onStorage);
+    this.dialog?.close();
+    this.room = "work";
+    this.selected = this.arrived = this.snapshot = null;
+    this.preview = null;
   }
-  portrait(one, c) {
-    const title = t("Horse portrait · {name}", { name: one.name }),
-      caption = t("{films} watched", { films: plural(one.total, "film") }).toLocaleUpperCase(LOCALE),
-      label = [title, caption, one.since ? t("Retired {day}", { day: dateFull(one.since) }) : ""].filter(Boolean).join(". "),
-      drawing = horsePortrait(one, c, { label, caption });
-    const status = h("p", { class: "fine", attrs: { role: "status" } }),
-      save = h("button", { type: "button", class: "btn btn-primary", text: t("Save PNG") }),
-      close = h("button", { type: "button", class: "btn", text: t("Close"), on: { click: () => dialog.close() } });
-    const dialog = h("dialog", { class: "horse-portrait", attrs: { "aria-label": title } },
-      toSvg(drawing), h("div", { class: "row" }, save, close), status);
-    save.addEventListener("click", async () => {
-      if (save.getAttribute("aria-busy") === "true") return;
-      save.setAttribute("aria-busy", "true");
-      try {
-        await document.fonts.ready;
-        const file = "kuvert-" + (slugify(one.name).slice(0, 70) || "dala") + "-horse.png";
-        const image = await toBlob(toCanvas(drawing, { scale: 4.5 }));
-        if (!image) throw Error();
-        if (!dialog.open) return;
-        download(image, file, "image/png");
-        status.textContent = t("Picture saved as {file}.", { file });
-      } catch {
-        status.textContent = t("The image couldn't be made.");
-      } finally {
-        save.removeAttribute("aria-busy");
-      }
-    });
-    const leave = () => dialog.close();
-    window.addEventListener("popstate", leave);
-    dialog.addEventListener("close", () => {
-      window.removeEventListener("popstate", leave);
-      dialog.remove();
-    }, { once: true });
-    document.body.append(dialog);
-    dialog.showModal();
+
+  open(room, selected = this.selected, arrived = false) {
+    this.room = room;
+    this.selected = selected;
+    this.arrived = arrived ? selected : null;
+    this.preview = null;
+    this.render();
+    // A click on a horse or the ceremony button replaces the focused control.
+    const target = arrived ? $("horseArrival").querySelector("button") : $("horseRooms").querySelector('[data-room="' + room + '"]');
+    if (target && document.activeElement !== target) target.focus();
   }
+
+  inspect(one, certificate = false) {
+    this.dialog = showPortrait(this, one, certificate);
+  }
+
+  colour(one, id) {
+    const saved = choosePaint(this.app.store, one.id, id);
+    if (!saved) this.app.toast.show(say("This colour will last for this visit.", "Färgen sparas bara under det här besöket."));
+    // Bare wood has no pigment. Show a labelled sample of the first coat.
+    if ((this.preview ?? one.stage) === 0) this.preview = 1;
+    this.render();
+    this.app.announce(PAINTS.find(p => p.id === id).name);
+  }
+
+  paints(one, env, season) {
+    const chips = PAINTS.map(({ id, name, color }) => h("button", {
+      type: "button", dataset: { key: "paint-" + id, paint: id },
+      attrs: { "aria-label": name, "aria-pressed": String(id === one.paint) },
+      on: { click: () => this.colour(one, id) },
+    }, h("span", { class: "dh-pigment", style: { "--pigment": color } }, icon("check")), h("span", { text: name })));
+    const picker = h("select", {
+      id: "horseSeason", dataset: { key: "horse-season" }, attrs: { "aria-label": say("Season", "Årstid") },
+      on: { change: () => { setEnvironment(this.app, "season", picker.value); this.render(); } },
+    }, seasons.map(([value, en, sv]) => h("option", { value, text: say(en, sv) })));
+    picker.value = env.season;
+    const [, en, sv] = seasons.find(([key]) => key === season);
+    return h("div", { class: "dh-controls" },
+      h("strong", { class: "dh-smallname", text: PAINTS.find(p => p.id === one.paint).name }),
+      h("div", { class: "dh-chips", attrs: { role: "group", "aria-label": say("Horse colour", "Hästens färg") } }, chips),
+      h("label", { class: "dh-weather" }, icon("calendar"), h("span", { text: say(en, sv) }), icon("chevron"), picker));
+  }
+
+  ledger(one, shown) {
+    const sample = shown !== one.stage;
+    const stages = steps.map((_, i) => h("button", {
+      type: "button", dataset: { key: "horse-step-" + i, step: i },
+      attrs: { "aria-pressed": String(i === shown), "aria-current": one.stage === i ? "step" : null },
+      on: { click: () => { this.preview = i === one.stage ? null : i; this.render(); } },
+    }, h("span", { class: "dh-stud" }, toSvg(artisanHorse(one, i))), stepName(i)));
+    const next = nextPaint(one.seen, one.total);
+    const caption = say("Stage ", "Steg ") + (shown + 1) + " / 6 · " + names[shown];
+    const milestone = next
+      ? say(plural(next.need - one.seen, "film") + " until " + ["the base coat", "the harness", "the saddle", "kurbits", "the gold details"][one.stage],
+          plural(next.need - one.seen, "film") + " kvar till " + stepName(one.stage + 1).toLowerCase())
+      : one.since ? t("Retired {day}", { day: dateFull(one.since) }) : t("Watched to the end");
+    const finish = h("button", {
+      type: "button", class: "dh-primary", dataset: { key: "horse-finish" },
+      on: { click: () => {
+        if (!sample && one.retired) return this.open("cabinet", one.id, true);
+        this.preview = sample ? null : 5;
+        this.render();
+      } },
+    }, sample ? icon("chevron") : glyph("M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4ZM19 2V8M16 5H22"),
+    sample ? say("Back to my horse", "Till min häst") : one.retired ? say("Place in cabinet", "Ställ i skåpet") : say("Preview finish", "Se slutresultat"));
+    return h("section", { class: "dh-book", attrs: { "aria-labelledby": "dh-list" } },
+      h("header", { class: "dh-heading" },
+        h("div", { class: "dh-status" }, h("h2", { id: "dh-list", text: one.name }),
+          h("span", { class: "dh-ink", text: one.seen + say(" of ", " av ") + plural(one.total, "film") })),
+        finish),
+      h("div", { class: "dh-stages", style: { "--progress": 20 * one.stage + "%" }, attrs: { role: "group", "aria-label": say("Painting stages", "Målningssteg") } }, stages),
+      h("div", { class: "dh-milestone", attrs: { role: "status" } },
+        h("span", { class: "dh-caption", text: sample ? say("Preview · ", "Förhandsvisning · ") + stepName(shown) : caption }),
+        h("span", { text: sample ? say("Your horse · ", "Din häst · ") + stepName(one.stage) + " · " + milestone : milestone })));
+  }
+
   render() {
-    const horses = this.horses(),
-      retired = horses.filter((one) => one.retired),
-      going = horses.filter((one) => !one.retired);
-    $("horsesTop").replaceChildren(...retired.map((one) => this.card(one)));
-    $("horsesTopBlock").hidden = !retired.length;
-    $("horsesStable").replaceChildren(...going.map((one) => this.card(one)));
-    $("horsesStableBlock").hidden = !going.length;
-    $("horsesSummary").textContent = (horses.length === 1 ? t("One horse so far.") : t("{n} horses.", { n: horses.length })) + (retired.length ? " " + (retired.length === 1 ? t("One has retired.") : t("{n} have retired.", { n: retired.length })) : "");
-    $("horsesAlone").hidden = horses.length > 1;
+    const horses = this.horses();
+    const current = horses.find(h => h.open);
+    if (!current) return;
+    window.addEventListener("storage", this.onStorage);
+    const one = horses.find(h => h.id === this.selected) || current;
+    const env = readEnvironment(this.app), { season } = resolveEnvironment(env);
+    // Incidental app renders should not replay the ceremony, reset focus or reprint the whole shelf.
+    const snapshot = JSON.stringify([this.room, one.id, this.arrived, this.preview, season, env.season, env.still, horses]);
+    if (snapshot === this.snapshot) return;
+    this.snapshot = snapshot;
+    if (this.dialog?.open) this.dialog.close();
+    if (this.app.horse.paint?.id !== current.paint) {
+      this.app.horse.setPaint(PAINTS.find(p => p.id === current.paint));
+      this.app.horse.render();
+    }
+    const work = this.room === "work";
+    $("horseWorkshop").hidden = !work;
+    $("horseCabinet").hidden = work;
+    for (const b of $("horseRooms").children) b.setAttribute("aria-pressed", String(b.dataset.room === this.room));
+    keepFocus(() => {
+      if (!work) return showCabinet(this, horses);
+      const shown = this.preview ?? one.stage;
+      const label = [one.name, stepName(shown), views[season]].join(" · ");
+      const mural = workshop(toSvg(artisanHorse(one, shown)), season, label, shown === 5 && !env.still);
+      if (shown !== one.stage) mural.append(h("span", { class: "dh-preview", text: say("Preview", "Förhandsvisning") }));
+      $("horseWorkshop").replaceChildren(mural, this.paints(one, env, season), this.ledger(one, shown));
+    });
   }
 }

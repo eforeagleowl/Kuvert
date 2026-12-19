@@ -7,6 +7,10 @@
   size: A4;
   margin: 0;
 }
+@page certificate {
+  size: A4 landscape;
+  margin: 12mm;
+}
 @media print {
   /* White paper to the very edge: the app's own dark ground is not for printing. */
   html[data-printing],
@@ -18,11 +22,24 @@
     color-scheme: light !important;
   }
   html[data-printing] body > :not(.print-root) {
+    /* A dialog's discrete exit transition can otherwise keep its proof on top of the sheet. */
+    transition: none !important;
     display: none !important;
+  }
+  html[data-printing] dialog::backdrop {
+    display: none !important;
+    transition: none !important;
   }
   html[data-printing] .print-root {
     display: block !important;
     page: sheet;
+  }
+  html[data-printing="certificate"] .print-root {
+    page: certificate;
+  }
+  html[data-printing="certificate"] .print-sheet {
+    width: 100%;
+    max-height: 184mm;
   }
   .print-sheet {
     display: block;

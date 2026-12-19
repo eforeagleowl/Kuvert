@@ -5,6 +5,8 @@
 // Swedish calendar (js/state/calendar.js), and dresses for its days: candles on Lucia, flowers at Midsummer.
 import { $, s, reduceMotion } from "./dom.js";
 import { paintStage, nextPaint, PAINT_NAMES, plural } from "../state/stats.js";
+import { paintFor } from "../state/horse-paints.js";
+import { KEYS } from "../compat/keys.js";
 import { isLateNight } from "../state/dates.js";
 import { occasion } from "../state/calendar.js";
 import { ownDay } from "../state/memory.js";
@@ -70,6 +72,12 @@ export class Horse {
       this.el.title = "Target acquired";
       return;
     }
+    this.setPaint(paintFor(store, store.list));
+    window.addEventListener("storage", ({ key }) => {
+      if (key && key !== KEYS.horsePaint(store.list.id)) return;
+      this.setPaint(paintFor(store, store.list));
+      this.render();
+    });
     // The station's conductor gives way to the horse's own calendar on holidays.
     if (!document.documentElement.dataset.mode) {
       $("stationHorse").querySelector(".dala")?.append(s("g", { class: "conductor" },
@@ -112,6 +120,13 @@ export class Horse {
     follow();
     trot?.finished.then(follow, () => {});
   }
+  setPaint(paint) {
+    this.paint = paint;
+    document.documentElement.style.setProperty("--horse-coat", paint.color);
+  }
+  stageName(stage) {
+    return stage === 1 && this.paint?.id && this.paint.id !== "falurod" ? this.paint.name : t(PAINT_NAMES[stage]);
+  }
   // Called on every render: paint the horse to match progress.
   render() {
     if (this.seagal) return;
@@ -124,15 +139,15 @@ export class Horse {
     this.dress();
     this.el.title =
       "Dalahäst · " +
-      t(PAINT_NAMES[stage]) +
-      (next ? t(". Next: the {paint} at {films}.", { paint: t(next.name), films: plural(next.need, "film") }) : t(". Fully painted.")) +
+      this.stageName(stage) +
+      (next ? t(". Next: the {paint} at {films}.", { paint: this.stageName(stage + 1), films: plural(next.need, "film") }) : t(". Fully painted.")) +
       (this.today ? " " + WEARS[this.today.id]() : this.own ? " " + t("Today it wears a paper crown, for a day of its own.") : this.costume ? " " + this.costume.wears() : "") +
       (this.own ? " " + t("{years} ago today you watched your first film here.", { years: plural(this.own.years, "year") }) : "");
     if (this.stage !== null && stage > this.stage) {
       // A new coat of paint, earned just now.
       if (!reduceMotion()) this.el.classList.add("painted");
       this.speak("Nymålad!");
-      this.announce(t("The dala horse got its {paint}.", { paint: t(PAINT_NAMES[stage]) }));
+      this.announce(t("The dala horse got its {paint}.", { paint: this.stageName(stage) }));
     }
     this.stage = stage;
     this.sleepy();

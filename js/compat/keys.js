@@ -13,6 +13,7 @@ export const KEYS = Object.freeze({
   reveal: "kuvert:reveal", // the speed of the envelope on this device
   illustrated: "kuvert:illustrated", // use the illustrated edition on tickets and in the album
   album: (listId) => "kuvert:album:" + listId, // device-only cover inscription, bookmark and layout
+  horsePaint: (listId) => "kuvert:horse-paint:" + listId, // colour only, never a watch count or a preview
   filterPresets: (listId) => "kuvert:filter-presets:" + listId,
   welcomed: "kuvert:welcomed", // "1" once the welcome card is dismissed
   mode: "kuvert:mode", // "seagal" while SEAGAL mode is on, "giga" while GIGA is

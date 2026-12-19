@@ -333,13 +333,24 @@ test("a shelf of horses: one for every list, in its own colours, and the top she
   await shown(page, "stats");
   await page.click("#doorHorses");
   await shown(page, "horses");
-  // One list: one horse, bare wood, and a word on how to get another.
+  // The first coat is only a preview until the first film is watched.
+  const toCabinet = () => page.click('#horseRooms [data-room="cabinet"]');
+  assert.equal(await page.locator("#horseWorkshop [data-paint]").count(), 6);
+  assert.equal(await page.getAttribute("#horseWorkshop [aria-current=step]", "data-step"), "0");
+  await page.click('[data-paint="falurod"]');
+  await page.waitForSelector(".dh-preview");
+  await page.click('[data-step="5"]');
+  assert.equal(await page.textContent(".dh-caption"), "Preview · Gold");
+  assert.equal(await page.evaluate(() => window.kuvert.app.store.p.seen.size), 0);
+  await toCabinet();
   assert.equal(await page.textContent("#horsesSummary"), "One horse so far.");
   assert.equal(await page.isVisible("#horsesAlone"), true);
   assert.equal(await page.isHidden("#horsesTopBlock"), true);
-  assert.deepEqual(await page.$$eval("#horsesStable li", (lis) => lis.map((li) => [li.dataset.list, li.className, li.querySelector("svg").getAttribute("aria-label"), [...li.querySelectorAll("strong, span")].map((x) => x.textContent).join(" | ")])), [
-    ["builtin", "shelf-horse open", "Kuvert's horse: bare wood", "Kuvert | 0 of 275 · bare wood | The list that is open"],
-  ]);
+  assert.equal(await page.getAttribute("#horsesStable li", "data-stage"), "0");
+  assert.equal(await page.textContent("#horsesStable small"), "0 / 275 films");
+  await page.click('[data-key="portrait-builtin"]');
+  assert.equal(await page.locator("dialog[open]").getByText("View certificate").count(), 0);
+  await page.keyboard.press("Escape");
 
   // Two more lists. One is watched to the end, with stars on every film; the other is begun.
   const open = async (id) => {
@@ -371,31 +382,29 @@ test("a shelf of horses: one for every list, in its own colours, and the top she
   await page.evaluate(() => window.kuvert.app.store.markSeen("1942-casablanca", true));
   await page.evaluate(() => window.kuvert.app.router.show("horses"));
   await shown(page, "horses");
+  await toCabinet();
   assert.equal(await page.textContent("#horsesSummary"), "3 horses. One has retired.");
   assert.equal(await page.isHidden("#horsesAlone"), true);
-  const cards = await page.$$eval(".shelf-horse", (lis) => lis.map((li) => [li.parentElement.id, li.dataset.list, li.className, li.querySelector("svg").getAttribute("aria-label"), [...li.querySelectorAll("strong, span, button")].map((x) => x.textContent).join(" | ")]));
+  const cards = await page.$$eval(".shelf-horse", lis => lis.map(li => [li.parentElement.id, li.dataset.list,
+    li.dataset.stage, li.dataset.paint, li.querySelector("strong").textContent, li.querySelector("small").textContent]));
   const here = await page.evaluate(() => window.kuvert.app.store.p.seen.size);
   assert.ok(here >= 1 && here <= 5, "watched on this list: " + here);
   assert.deepEqual(cards, [
-    ["horsesTop", "noir", "shelf-horse retired", "Six nights of noir's horse, retired", "Six nights of noir | Retired 6 Jun 2026 | Its pattern is your stars: 6 of them | Open this list | Horse portrait"],
-    ["horsesStable", "kurosawa", "shelf-horse", "Summer of Kurosawa's horse: harness", "Summer of Kurosawa | 1 of 4 · harness | Open this list"],
-    // (A film of the other lists that this list has too came along as watched: one record across lists.)
-    ["horsesStable", "builtin", "shelf-horse open", "Kuvert's horse: red coat", "Kuvert | " + here + " of 275 · red coat | The list that is open"],
+    ["horsesTop", "noir", "5", "skogsgron", "Six nights of noir", "6 Jun 2026"],
+    ["horsesStable", "kurosawa", "2", "dalabla", "Summer of Kurosawa", "1 / 4 films"],
+    ["horsesStable", "builtin", "1", "falurod", "Kuvert", here + " / 275 films"],
   ]);
-  // Each in its list's own colours; the retired one wears a mark for each of its six stars, on its coat.
+  // The three carvings share an outline clip. Only the finished one has an inlaid border.
   const paint = await page.evaluate(async () => {
-    const { PALETTES } = await import("./js/data/catalogue.js");
-    // The horse's marks: its body in wood, the grain, then the body again in the coat's colour.
-    const coat = (id) => document.querySelector('.shelf-horse[data-list="' + id + '"] svg > g > path:nth-of-type(2)')?.getAttribute("fill")?.toLowerCase();
-    const worn = document.querySelector('.shelf-horse[data-list="noir"] svg [clip-path]');
-    return { noir: [coat("noir"), PALETTES.skog.velvet.toLowerCase()], kuvert: [coat("builtin"), PALETTES.kuvert.velvet.toLowerCase()], marks: worn ? worn.children.length : 0, others: document.querySelectorAll(".shelf-horse:not(.retired) svg [clip-path]").length };
+    const { PAINTS } = await import("./js/print/artisan.js");
+    return [...document.querySelectorAll(".shelf-horse")].map(li => {
+      const expected = PAINTS.find(p => p.id === li.dataset.paint);
+      const coat = li.querySelector("svg > g > path:nth-of-type(2)")?.getAttribute("fill");
+      const marks = li.querySelector("svg [clip-path] [clip-path]")?.children.length || 0;
+      return [coat === expected.color, marks];
+    });
   });
-  assert.equal(paint.noir[0], paint.noir[1]);
-  assert.equal(paint.kuvert[0], paint.kuvert[1]);
-  assert.notEqual(paint.noir[0], paint.kuvert[0]);
-  assert.deepEqual([paint.marks, paint.others], [6, 0]);
-  // Only a finished horse sits for a portrait. The proof belongs to that horse, even on another list.
-  assert.equal(await page.locator(".portrait-open").count(), 1);
+  assert.deepEqual(paint, [[true, 6], [true, 0], [true, 0]]);
   await page.click('[data-key="portrait-noir"]');
   const dialog = page.getByRole("dialog", { name: "Horse portrait · Six nights of noir" });
   assert.equal(await dialog.isVisible(), true);
@@ -407,11 +416,35 @@ test("a shelf of horses: one for every list, in its own colours, and the top she
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   assert.equal(await page.evaluate(() => document.activeElement.dataset.key), "portrait-noir");
+  await page.click('[data-key="portrait-noir"]');
+  await dialog.getByRole("button", { name: "View certificate" }).click();
+  const certificate = page.getByRole("dialog", { name: "Certificate of completion · Six nights of noir" });
+  const [file] = await Promise.all([page.waitForEvent("download"), certificate.getByRole("button", { name: "Save PNG" }).click()]);
+  assert.equal(file.suggestedFilename(), "kuvert-six-nights-of-noir-certificate.png");
+  const certificateBytes = readFileSync(await file.path());
+  assert.deepEqual([certificateBytes.readUInt32BE(16), certificateBytes.readUInt32BE(20)], [3360, 2520]);
+  await page.evaluate(() => { window.print = () => {
+    window.printed = [document.documentElement.dataset.printing, document.querySelector("#printRoot svg").getAttribute("aria-label")];
+  }; });
+  await certificate.getByRole("button", { name: "Print certificate" }).click();
+  assert.equal(await page.evaluate(() => window.printed[0]), "certificate");
+  assert.match(await page.evaluate(() => window.printed[1]), /All 6 films watched.*6 Jun 2026/);
+  await page.emulateMedia({ media: "print" });
+  assert.deepEqual(await page.evaluate(() => [...document.body.children].filter(el => el.checkVisibility()).map(el => el.id || [el.tagName,el.className,getComputedStyle(el).display])), ["printRoot"]);
+  const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1");
+  assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length, 1);
+  const [,, width, height] = pdf.match(/\/MediaBox\s*\[\s*([\d.\s]+)\]/)[1].trim().split(/\s+/).map(Number);
+  assert.ok(width > height, "the certificate prints on a landscape page");
+  await page.emulateMedia({ media: "screen" });
+  await page.waitForFunction(() => !("printing" in document.documentElement.dataset));
+  assert.equal(await page.locator("#printRoot svg").count(), 0);
+  await certificate.getByRole("button", { name: "Horse portrait" }).click();
   // A horse opens its list.
   await Promise.all([page.waitForEvent("load"), page.click('[data-key="shelf-open-noir"]')]);
   await started(page, { list: "noir" });
   await page.evaluate(() => window.kuvert.app.router.show("horses"));
   await shown(page, "horses");
+  await toCabinet();
   assert.deepEqual(await page.$$eval(".shelf-horse", (lis) => lis.map((li) => [li.dataset.list, li.classList.contains("open")])), [["noir", true], ["kurosawa", false], ["builtin", false]]);
   assert.deepEqual(await problems(page), []);
   await context.close();

@@ -4,9 +4,10 @@
 import { $, h } from "../ui/dom.js";
 import { t, plural, LOCALE } from "../i18n/index.js";
 import { toSvg, inks, stockFor } from "../print/shop.js";
+import { printSheets } from "../print/printer.js";
 import { ticket } from "../print/paper.js";
 import { ticketSheets, foldHorse, yearBook, PER_SHEET } from "../print/sheets.js";
-import { paintStage, PAINT_NAMES } from "../state/stats.js";
+import { paintStage } from "../state/stats.js";
 import { metadataFor } from "../state/facts.js";
 import { reviewYears, pickYear, yearReview } from "../state/year.js";
 import { passportRecords } from "../journeys/passport.js";
@@ -110,11 +111,12 @@ export class PaperPage {
   horseSheet() {
     return foldHorse({
       c: this.c,
+      coat: this.app.horse.paint?.color,
       stage: this.stage,
       words: {
         title: t("A dala horse to fold"),
         steps: [t("Cut along the outer line."), t("Fold along the dotted line, the paint outside."), t("Stand it on its four legs.")],
-        name: this.app.list.name + " · " + t(PAINT_NAMES[this.stage]),
+        name: this.app.list.name + " · " + this.app.horse.stageName(this.stage),
         foot: t("Kuvert · painted as far as yours is"),
       },
     });
@@ -123,7 +125,7 @@ export class PaperPage {
     $("paperHorseBlock").hidden = this.app.seagal; // at the depot there is no horse to fold
     if (this.app.seagal) return;
     $("paperHorse").replaceChildren(toSvg(this.horseSheet(), { cls: "sheet" }));
-    $("paperHorseNote").textContent = t("It is painted as far as yours is: {paint}.", { paint: t(PAINT_NAMES[this.stage]) });
+    $("paperHorseNote").textContent = t("It is painted as far as yours is: {paint}.", { paint: this.app.horse.stageName(this.stage) });
   }
 
   // ---------------------------------------------------------------- the year as a book
@@ -193,17 +195,6 @@ export class PaperPage {
   // ---------------------------------------------------------------- the printer
   /** Sends sheets to the printer: they alone are on the paper (css/paper.css), each one a page. */
   print(sheets) {
-    if (!sheets.length) return;
-    const root = $("printRoot"),
-      html = document.documentElement;
-    root.replaceChildren(...sheets.map((sheet) => toSvg(sheet, { cls: "print-sheet" })));
-    html.dataset.printing = "";
-    const done = () => {
-      delete html.dataset.printing;
-      root.replaceChildren();
-      removeEventListener("afterprint", done);
-    };
-    addEventListener("afterprint", done);
-    window.print();
+    printSheets(sheets);
   }
 }

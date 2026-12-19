@@ -4,7 +4,7 @@
 import { $, h, keepFocus } from "../ui/dom.js";
 import { t, plural } from "../i18n/index.js";
 import { paintedHorse } from "../ui/horse.js";
-import { starText, paintStage, PAINT_NAMES, rankedFilms, recentWatched } from "../state/stats.js";
+import { starText, paintStage, rankedFilms, recentWatched } from "../state/stats.js";
 import { defaultWatchDate, dayLong, clockLabel, isoToDate, isoDay, validDate } from "../state/dates.js";
 import { say, listed } from "../state/diary-words.js";
 
@@ -139,7 +139,7 @@ export class DiaryPage {
       h(
         "dl",
         { class: "then-list" },
-        ...(this.horse ? [fact(t("The horse"), t(PAINT_NAMES[stage]))] : []),
+        ...(this.horse ? [fact(t("The horse"), this.app.horse.stageName(stage))] : []),
         ...(latest ? [fact(t("Latest film"), latest.t + (stars ? " · " + starText(stars) : ""))] : []),
         ...(top ? [fact(t("Top of your ranking"), top.t)] : []),
         ...(since > 0 && this.then !== range.days ? [fact(t("Since then"), t("{films} more", { films: plural(since, "film") }))] : []),

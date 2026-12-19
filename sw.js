@@ -8,7 +8,7 @@
 // small on purpose: no libraries, and nothing but the app and its posters is ever cached.
 
 // <stamp> written by tools/stamp.mjs (npm run stamp); do not edit by hand.
-const VERSION = "b7ddf771a1f6";
+const VERSION = "913332670840";
 const FILES = [
   "./",
   "./manifest.webmanifest",
@@ -39,6 +39,7 @@ const FILES = [
   "./css/giga.css",
   "./css/hall.css",
   "./css/handwriting.css",
+  "./css/horses.css",
   "./css/journeys.css",
   "./css/library.css",
   "./css/linjekarta.css",
@@ -52,6 +53,7 @@ const FILES = [
   "./css/tokens.css",
   "./css/tonight.css",
   "./css/wide.css",
+  "./css/workshop.css",
   "./js/boot.js",
   "./js/club/client.js",
   "./js/club/service.js",
@@ -95,6 +97,7 @@ const FILES = [
   "./js/journeys/upgrade.js",
   "./js/lazy.js",
   "./js/main.js",
+  "./js/print/artisan.js",
   "./js/print/code.js",
   "./js/print/destinations.js",
   "./js/print/editions/architecture.js",
@@ -116,6 +119,7 @@ const FILES = [
   "./js/print/pages-pdf.js",
   "./js/print/paper.js",
   "./js/print/pictures.js",
+  "./js/print/printer.js",
   "./js/print/shapes.js",
   "./js/print/sheets.js",
   "./js/print/shop.js",
@@ -132,6 +136,7 @@ const FILES = [
   "./js/state/film-year.js",
   "./js/state/filters.js",
   "./js/state/group.js",
+  "./js/state/horse-paints.js",
   "./js/state/horses.js",
   "./js/state/letters.js",
   "./js/state/linemap.js",
@@ -173,6 +178,7 @@ const FILES = [
   "./js/ui/sounds.js",
   "./js/ui/stars.js",
   "./js/ui/toast.js",
+  "./js/ui/workshop.js",
   "./js/update.js",
   "./js/vendor/QRCODE-LICENSE.txt",
   "./js/vendor/qrcode.js",
@@ -202,6 +208,7 @@ const FILES = [
   "./js/views/filters.js",
   "./js/views/foyer.js",
   "./js/views/group.js",
+  "./js/views/horse-cabinet.js",
   "./js/views/horses.js",
   "./js/views/journeys.js",
   "./js/views/letters.js",
@@ -258,6 +265,7 @@ const FILES = [
   "./assets/station/clock.svg",
   "./assets/station/platform.svg",
   "./assets/tmdb.svg",
+  "./assets/workshop/bench.svg",
   "./favicon.svg",
   "./icon-180.png",
   "./icon-192.png",

@@ -180,6 +180,7 @@ test("an envelope that comes by post is taken in as an envelope of its own, and 
   assert.equal(await page.evaluate((id) => window.kuvert.app.store.p.seen.has(id), first), true);
   await page.evaluate(() => window.kuvert.app.router.show("horses"));
   await shown(page, "horses");
+  await page.click('#horseRooms [data-room="cabinet"]');
   assert.deepEqual(await page.$$eval(".shelf-horse", (lis) => lis.map((li) => li.dataset.list).sort()), ["builtin", listId].sort());
   await page.evaluate(() => window.kuvert.app.router.show("journeys"));
   await shown(page, "journeys");

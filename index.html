@@ -73,6 +73,8 @@
 <link rel="stylesheet" href="css/acts.css" media="not all" id="css-acts">
 <link rel="stylesheet" href="css/doors.css" media="not all" id="css-doors">
 <link rel="stylesheet" href="css/academy.css" media="not all" id="css-academy">
+<link rel="stylesheet" href="css/workshop.css" media="not all" id="css-workshop">
+<link rel="stylesheet" href="css/horses.css" media="not all" id="css-horses">
 <link rel="stylesheet" href="css/after.css">
 <!-- <preload> written by tools/stamp.mjs (npm run stamp); do not edit by hand. -->
 <link rel="modulepreload" href="js/ui/dom.js">
@@ -89,13 +91,14 @@
 <link rel="modulepreload" href="js/i18n/index.js">
 <link rel="modulepreload" href="js/i18n/titles.js">
 <link rel="modulepreload" href="js/state/dates.js">
+<link rel="modulepreload" href="js/state/horse-paints.js">
+<link rel="modulepreload" href="js/compat/keys.js">
 <link rel="modulepreload" href="js/state/calendar.js">
 <link rel="modulepreload" href="js/state/memory.js">
 <link rel="modulepreload" href="js/ui/outfits.js">
 <link rel="modulepreload" href="js/state/facts.js">
 <link rel="modulepreload" href="js/print/shapes.js">
 <link rel="modulepreload" href="js/ui/sounds.js">
-<link rel="modulepreload" href="js/compat/keys.js">
 <link rel="modulepreload" href="js/data/lists.js">
 <link rel="modulepreload" href="js/state/store.js">
 <link rel="modulepreload" href="js/compat/serialize.js">
@@ -300,6 +303,7 @@
             <p class="fine" id="finaleRuntimeNote"></p>
             <div class="row">
               <button class="btn btn-ink" id="finaleStats" type="button">See your watchthrough</button>
+              <button class="btn btn-paper" id="finaleHorse" type="button" hidden>See your golden horse</button>
               <button class="btn btn-paper" id="finaleClose" type="button">Close envelope</button>
             </div>
           </section>
@@ -1070,24 +1074,32 @@
     </section>
   </section>
 
-  <!-- ============================================================ A SHELF OF HORSES (a page of Stats: js/views/horses.js) -->
+  <!-- ============================================================ DALAHÄSTAR (js/views/horses.js) -->
   <section class="page page-horses" id="page-horses" aria-labelledby="horsesHeading" hidden>
-    <header class="page-head">
-      <p class="kicker" lang="sv">Hästhyllan</p>
-      <h1 class="page-title" id="horsesHeading" tabindex="-1">A shelf of horses</h1>
-      <p class="page-lede">Every list you keep has a horse of its own, in the list's own colours, painted as far as the list is watched. Watch a list to the end and its horse retires to the top shelf, in a pattern made from the stars you gave.</p>
+    <h1 class="sr-only" lang="sv" id="horsesHeading" tabindex="-1">Dalahästar</h1>
+    <header class="dh-nav">
+      <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
+      <div id="horseRooms" role="group" aria-labelledby="horsesHeading"></div>
     </header>
-    <a class="way-back" href="#stats" data-route="stats"><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg><span data-sg="Debrief">Your watchthrough</span></a>
-    <p class="doors-summary" id="horsesSummary" role="status"></p>
-    <section class="block" id="horsesTopBlock" aria-labelledby="horsesTopHeading" hidden>
-      <div class="block-head"><h2 id="horsesTopHeading">The top shelf</h2><span class="fine">Retired: their lists are watched to the end.</span></div>
-      <ul class="shelf" id="horsesTop"></ul>
+    <div class="dh-work" id="horseWorkshop"></div>
+    <section id="horseCabinet" aria-labelledby="cabinetHeading" hidden>
+      <header class="dh-heading">
+        <div><h2 id="cabinetHeading">Collector’s cabinet</h2><p id="horsesSummary" role="status"></p></div>
+        <div id="horseArrival"></div>
+      </header>
+      <div class="dh-cabinet">
+        <div class="dh-cornice"><svg class="crowns" viewBox="0 0 24 20" aria-hidden="true"><use href="#crowns"/></svg></div>
+        <section id="horsesTopBlock" aria-labelledby="horsesTopHeading" hidden>
+          <h3 id="horsesTopHeading">The top shelf</h3>
+          <ul class="dh-shelf" id="horsesTop"></ul>
+        </section>
+        <section id="horsesStableBlock" aria-labelledby="horsesStableHeading" hidden>
+          <h3 id="horsesStableHeading">Still being painted</h3>
+          <ul class="dh-shelf" id="horsesStable"></ul>
+        </section>
+      </div>
+      <p class="fine doors-note" id="horsesAlone" hidden>One list, one horse. Start an envelope, or add a list of your own, and it gets a horse too.</p>
     </section>
-    <section class="block" id="horsesStableBlock" aria-labelledby="horsesStableHeading">
-      <div class="block-head"><h2 id="horsesStableHeading">Still being painted</h2></div>
-      <ul class="shelf" id="horsesStable"></ul>
-    </section>
-    <p class="fine doors-note" id="horsesAlone" hidden>One list, one horse. Start an envelope, or add a list of your own, and it gets a horse too.</p>
   </section>
 
   <!-- ============================================================ SETTINGS -->

@@ -139,5 +139,12 @@ test("the last film hands off to the completed collection, even after a trip bac
   await page.click("#wpDone");
   await page.waitForSelector("#finale");
   assert.equal(await page.isVisible("#kv-close"), false);
+  await page.click("#finaleHorse");
+  await page.waitForSelector("#horseWorkshop .dh-gilding");
+  assert.equal(await page.textContent(".dh-heading [data-key=horse-finish]"), "Place in cabinet");
+  await page.click('[data-key="horse-finish"]');
+  await page.click("#horseArrival button");
+  await page.waitForSelector("dialog.dh-certificate[open]");
+  assert.match(await page.textContent("#horseProofTitle"), /Certificate of completion.*Kuvert/);
   assert.deepEqual(await problems(page), []);
 });

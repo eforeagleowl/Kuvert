@@ -284,6 +284,8 @@ export const MORE_SV = {
   "Every list you keep has a horse of its own, in the list's own colours, painted as far as the list is watched. Watch a list to the end and its horse retires to the top shelf, in a pattern made from the stars you gave.":
     "Varje lista du har får en egen häst, i listans egna färger, målad så långt som listan är sedd. Se en lista till slutet, så flyttar hästen upp på översta hyllan, i ett mönster gjort av stjärnorna du gav.",
   "The top shelf": "Översta hyllan",
+  "Collector’s cabinet": "Samlarskåpet",
+  "See your golden horse": "Se din guldsmyckade häst",
   "Retired: their lists are watched to the end.": "Pensionerade: deras listor är sedda till slutet.",
   "Still being painted": "Målas fortfarande",
   "One list, one horse. Start an envelope, or add a list of your own, and it gets a horse too.": "En lista, en häst. Börja på ett kuvert eller lägg till en egen lista, så får den också en häst.",

@@ -199,6 +199,7 @@ export class Settings {
         storage.removeItem(app.list.storageKey);
         storage.removeItem(KEYS.diary(app.list.id)); // its diary goes with it
         storage.removeItem(KEYS.album(app.list.id));
+        storage.removeItem(KEYS.horsePaint(app.list.id));
       } catch {}
       storage.setItem(KEYS.activeList, "builtin");
       location.reload();

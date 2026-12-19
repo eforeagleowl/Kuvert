@@ -29,7 +29,7 @@ Fifteen things, each a part of the app that can be read on its own:
 | 10 | **The station as the big screen.** The departure board put up for the room, with tonight's film and the time it starts. | `js/station/bigscreen.js` |
 | 11 | **Letters to yourself.** Sealed until the hundredth film, the last one, or a year from today. | `js/state/letters.js`, `js/views/letters.js` |
 | 12 | **Envelopes by post.** Up to five films for a friend, sealed in a link. | `js/journeys/post.js`, `js/views/post.js` |
-| 13 | **A shelf of horses.** One for every list, and the top shelf for a list watched to the end. | `js/state/horses.js`, `js/views/horses.js` |
+| 13 | **Dalahästar.** Workshop previews, per-list colours, earned cabinet shelves, portraits and certificates. | `js/state/horses.js`, `js/state/horse-paints.js`, `js/views/horses.js`, `js/views/horse-cabinet.js`, `js/print/artisan.js`, `js/print/horse-portrait.js` |
 | 14 | **The year as a book.** A year of film nights, printed. | `js/print/sheets.js`, `js/views/paper.js` |
 | 15 | **Kuvert on paper.** Tickets to cut out, with a code that marks the film watched; a horse to fold. | `js/print/sheets.js`, `js/print/code.js`, `js/views/paper.js` |
 | 16 | **The horse notices the film.** A cowboy hat for a western; for a horror film it hides. | `js/ui/costumes.js`, `js/ui/horse.js` |

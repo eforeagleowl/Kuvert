@@ -68,6 +68,7 @@ document.documentElement.dataset.translated = "";
 const storage = safeStorage();
 const seagal = document.documentElement.dataset.mode === "seagal";
 const giga = document.documentElement.dataset.mode === "giga";
+if (seagal) PAGES.splice(PAGES.indexOf("horses"), 1);
 if (seagal || giga) {
   for (const name of ["album", "foyer"]) PAGES.splice(PAGES.indexOf(name), 1);
 } else $("albumDoor").hidden = false;
@@ -225,7 +226,7 @@ part("paperPage", async () => (await app.facts, new (await import("./views/paper
 const DOORS = ["css-stats", "css-diary", "css-doors"];
 part("academyPage", async () => new (await import("./views/academy.js")).AcademyPage(app), ["render", "openRematch"], [...DOORS, "css-academy"]);
 part("mapPage", async () => (await app.facts, new (await import("./views/linemap.js")).LineMapPage(app)), ["render"], DOORS);
-part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPage(app), ["render"], DOORS);
+part("horsesPage", async () => new (await import("./views/horses.js")).HorsesPage(app), ["render"], [...DOORS, "css-workshop", "css-horses", "css-handwriting", "css-paper"]);
 part("station", async () => {
   const { Station } = await import("./views/station.js");
   const central = gala || seagal ? null : (await import("./station/central.js")).Central;
@@ -366,6 +367,7 @@ function place(name, { focus = true, push = true, animate = true } = {}) {
       else a.removeAttribute("aria-current");
     if (from === "station") app.station.hide();
     if (from === "foyer") app.foyer.leave();
+    if (from === "horses") app.horsesPage.leave();
     if (from === "academy") app.academyPage.leave();
     if ((from === "library" || from === "foyer") && $("printViewer").open) $("printViewer").close("navigate");
     if (from === "album") app.album.leave();

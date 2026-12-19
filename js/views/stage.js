@@ -119,6 +119,7 @@ export class Stage {
     on("changeMatch", () => this.changeMatch());
     on("editMoods", () => this.shown && this.app.dialogs.editMoods(this.shown.id));
     on("finaleStats", () => this.app.router.show("stats"));
+    on("finaleHorse", () => this.app.router.show("horses"));
     on("finaleClose", () => this.close());
     on("backdropBtn", () => this.app.dialogs.lightbox($("backdrop")));
     $("wpShould").addEventListener("change", (e) => this.shown && this.store.setSnub(this.shown.id, e.target.value));
@@ -1078,6 +1079,7 @@ export class Stage {
   updateFinale() {
     const data = finaleData(this.store.p, this.app.catalog);
     $("viewFinale").hidden = !data;
+    $("finaleHorse").hidden = !data || this.app.seagal;
     if (!this.finale) return;
     if (!data) {
       this.clearFinale();

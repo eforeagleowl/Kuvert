@@ -170,7 +170,7 @@
     transition: opacity 0.9s var(--ease);
   }
   .dala .h-coat {
-    fill: var(--velvet);
+    fill: var(--horse-coat, var(--velvet));
   }
   .dala .h-eye ellipse {
     fill: var(--paper);

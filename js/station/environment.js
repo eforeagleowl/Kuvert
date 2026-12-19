@@ -1,4 +1,4 @@
-// The foyer and Stockholm C share one view of the day on this device. Keep the original
+// The foyer, workshop and Stockholm C share the season on this device. Keep the original
 // station keys so existing choices follow the visitor into the foyer, even on a new list.
 import { KEYS } from "../compat/keys.js";
 

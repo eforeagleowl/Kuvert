@@ -115,9 +115,12 @@ and the films' posters from TMDB.</sub>
   Compare the two winners, change or clear your vote, or share your awards history as a picture.
 - **Returmatch.** Draw a winner and a film it beat. Tonight and the full ballot keep the same pair
   while you watch both films. Your vote counts in Din akademi and on the winner’s ticket.
-- **The line map and a shelf of horses.** The list as a transit map: decades are lines, films are
-  stations, and directors run across. And a horse for every list you keep; a list watched to the end
-  retires its horse to the top shelf, in a pattern made from the stars you gave.
+- **The line map.** Decades are lines, films are stations and directors run across them.
+- **Dalahästar.** From Stats or Foajén, visit the seasonal workshop and choose one of six colours for
+  each list. This device remembers your paint. Preview any stage from bare wood to gold. Your watched
+  films determine what appears in the cabinet. Select a horse to save its portrait or take it to the
+  bench. A finished list earns a place on the top shelf, a pattern drawn from your ratings and a
+  certificate you can print or save as a PNG.
 - **The big screen.** The station's board for the room: tonight's film, and when it starts.
 - **Kuvert on paper.** Tickets to cut out and draw from a jar (scan the code on a stub and the film is
   marked watched), a dala horse to fold, and the year as a book.

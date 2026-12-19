@@ -360,6 +360,7 @@ function planRestore(storage, snapshot, mode, liveStore = null) {
     if (complete.lists.some((x) => x.id === entry.id)) continue;
     writes.set(KEYS.diary(entry.id), null);
     writes.set(KEYS.album(entry.id), null);
+    writes.set(KEYS.horsePaint(entry.id), null);
   }
   const summary = {
     mode, lists: complete.lists.length, newLists: complete.lists.filter((x) => !before.has(x.id)).length,
